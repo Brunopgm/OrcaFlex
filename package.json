@@ -7,11 +7,49 @@
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    "postinstall": "nuxt prepare"
+    "postinstall": "nuxt prepare",
+    "lint": "eslint .",
+    "typecheck": "nuxt typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@nuxt/ui": "^4.13.2",
+    "@tiptap/core": "^3.35.2",
+    "@tiptap/extension-bubble-menu": "^3.35.2",
+    "@tiptap/extension-code": "^3.35.2",
+    "@tiptap/extension-collaboration": "^3.35.2",
+    "@tiptap/extension-drag-handle": "^3.35.2",
+    "@tiptap/extension-drag-handle-vue-3": "^3.35.2",
+    "@tiptap/extension-floating-menu": "^3.35.2",
+    "@tiptap/extension-horizontal-rule": "^3.35.2",
+    "@tiptap/extension-image": "^3.35.2",
+    "@tiptap/extension-mention": "^3.35.2",
+    "@tiptap/extension-node-range": "^3.35.2",
+    "@tiptap/extension-placeholder": "^3.35.2",
+    "@tiptap/markdown": "^3.35.2",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
+    "@tiptap/suggestion": "^3.35.2",
+    "@tiptap/vue-3": "^3.35.2",
     "nuxt": "^4.7.1",
+    "tailwindcss": "^4.3.5",
     "vue": "^3.5.46",
     "vue-router": "^5.5.3"
+  },
+  "devDependencies": {
+    "@nuxt/eslint": "^1.17.0",
+    "@nuxt/test-utils": "^4.5.0",
+    "@playwright/test": "^1.66.0",
+    "@vue/test-utils": "^2.6.0",
+    "eslint": "^10.17.0",
+    "happy-dom": "^21.0.4",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.1"
+  },
+  "engines": {
+    "node": "^22.21.0 || ^24.11.0 || >=26.0.0"
   }
 }
