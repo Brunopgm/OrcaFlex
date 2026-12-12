@@ -6,7 +6,13 @@ Aplicação de orçamentos em Vue.js. Idioma do projeto: português (pt-BR).
 
 - Tela de **simulação** de orçamento, sem salvar.
 - O usuário pode **salvar** o orçamento depois, se quiser.
-- Orçamento simples: calculado **somente por quantidade de produtos**.
+- Orçamento de janelas: cada modelo é composto por componentes, e o preço é calculado por **quantidade** e **metragem quadrada (m²)**.
+
+Detalhes e premissas a confirmar em `docs/design.md`.
+
+## Stack
+
+Vue 3 + Vite + TypeScript. Testes: Vitest + Vue Test Utils (unitário e componente) e **Playwright** (E2E automatizado). Firebase é **futuro e apenas documentado** em `docs/design.md`, ainda não implementado.
 
 ## Fase atual
 
