@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { modelsUsingItem } from '#shared/catalog/rules'
-import type { Item } from '#shared/catalog/types'
+import type { Item, Model } from '#shared/catalog/types'
 
 useHead({ title: 'Cadastros' })
 
@@ -24,6 +24,19 @@ const editingItemLockedBy = computed(() =>
 function openItem(item?: Item) {
   editingItem.value = item
   itemDialogOpen.value = true
+}
+
+const modelDialogOpen = ref(false)
+const editingModel = ref<Model>()
+
+function openModel(model?: Model) {
+  editingModel.value = model
+  modelDialogOpen.value = true
+}
+
+async function onModelSaved() {
+  await refresh()
+  toast.add({ title: 'Modelo salvo.', color: 'success', icon: 'i-lucide-check' })
 }
 
 async function onItemSaved() {
@@ -66,20 +79,31 @@ async function onItemSaved() {
         </div>
       </template>
       <template #models>
-        <div class="grid gap-4 md:grid-cols-2">
-          <CatalogModelCard
-            v-for="model in catalog.models"
-            :key="model.id"
-            :model="model"
-            :items="catalog.items"
-          />
+        <div class="flex flex-col gap-4">
+          <div class="flex justify-end">
+            <UButton
+              icon="i-lucide-plus"
+              size="xl"
+              label="Novo modelo"
+              @click="openModel()"
+            />
+          </div>
+          <div class="grid gap-4 md:grid-cols-2">
+            <CatalogModelCard
+              v-for="model in catalog.models"
+              :key="model.id"
+              :model="model"
+              :items="catalog.items"
+              @edit="openModel(model)"
+            />
+          </div>
+          <p
+            v-if="catalog.models.length === 0"
+            class="text-muted"
+          >
+            Nenhum modelo cadastrado.
+          </p>
         </div>
-        <p
-          v-if="catalog.models.length === 0"
-          class="text-muted"
-        >
-          Nenhum modelo cadastrado.
-        </p>
       </template>
     </UTabs>
 
@@ -93,6 +117,12 @@ async function onItemSaved() {
       :locked-by="editingItemLockedBy"
       :saving-disabled="savingDisabled"
       @saved="onItemSaved"
+    />
+    <CatalogModelDialog
+      v-model:open="modelDialogOpen"
+      :model="editingModel"
+      :saving-disabled="savingDisabled"
+      @saved="onModelSaved"
     />
   </section>
 </template>

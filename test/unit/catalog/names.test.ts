@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isNameTaken, normalizeName } from '#shared/catalog/names'
+import { isNameTaken, matchesSearch, normalizeName } from '#shared/catalog/names'
 
 describe('normalizeName', () => {
   it('ignores case, accents and surrounding spaces', () => {
@@ -26,5 +26,17 @@ describe('isNameTaken', () => {
   it('ignores the entry being edited', () => {
     expect(isNameTaken('vidro a', entries, 'a')).toBe(false)
     expect(isNameTaken('vidro a', entries, 'b')).toBe(true)
+  })
+})
+
+describe('matchesSearch', () => {
+  it('matches any part of the name ignoring case and accents', () => {
+    expect(matchesSearch('Kit de instalação padrão', 'INSTALACAO')).toBe(true)
+    expect(matchesSearch('Fechadura/trinco', ' trin ')).toBe(true)
+    expect(matchesSearch('Roldanas', 'vidro')).toBe(false)
+  })
+
+  it('matches everything for an empty search', () => {
+    expect(matchesSearch('Puxador', '  ')).toBe(true)
   })
 })

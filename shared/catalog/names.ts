@@ -12,3 +12,8 @@ export function isNameTaken(
   const wanted = normalizeName(name)
   return entries.some(entry => entry.id !== exceptId && normalizeName(entry.name) === wanted)
 }
+
+/** True when the name contains the search text, ignoring case, accents and surrounding spaces. */
+export function matchesSearch(name: string, search: string): boolean {
+  return normalizeName(name).includes(normalizeName(search))
+}
