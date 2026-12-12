@@ -4,9 +4,12 @@ Aplicação de orçamentos em Vue.js. Idioma do projeto: português (pt-BR).
 
 ## Produto (versão inicial)
 
-- Tela de **simulação** de orçamento, sem salvar.
-- O usuário pode **salvar** o orçamento depois, se quiser.
-- Orçamento de janelas: cada modelo é composto por componentes, e o preço é calculado por **quantidade** e **metragem quadrada (m²)**.
+- App **genérico** de orçamento de produtos. O exemplo de uso é uma vidraçaria orçando janelas, mas o produto pode ser qualquer coisa composta de itens cadastrados.
+- Cada orçamento tem **nome, telefone e e-mail do cliente** e a **data atual**, preenchida automaticamente.
+- Tela de **simulação**: dá para simular sem salvar, e salvar depois se quiser.
+- Em "Adicionar produto" o usuário escolhe um **modelo fechado** existente ou cria um **produto personalizado**, montado com itens previamente cadastrados. Pode criar vários personalizados.
+- O preço é calculado por **quantidade** e **metragem quadrada (m²)**.
+- Lista de **orçamentos salvos**: número, cliente, valor e lápis para editar (abre um modal com todos os dados), com filtro por telefone.
 
 Detalhes e premissas em `docs/design.md`. Próximos passos em `docs/roadmap.md`.
 
@@ -25,6 +28,7 @@ Só interface, com **dados fixos** e sem base de dados. Base, servidor de APIs, 
 3. **TDD.** Teste que falha, código mínimo, refatorar. YAGNI e DRY.
 4. **Commits pequenos e frequentes**, um por passo.
 5. **Verificação antes de declarar pronto.** Só se diz que funciona o que foi rodado.
+6. **Responsivo sempre.** Toda tela funciona em celular, iPad e desktop.
 
 ## Agentes
 
@@ -40,4 +44,4 @@ O relatório do validador começa com o bloco `COMUNICAR AO USUÁRIO` (contrato 
 ## Segurança
 
 - Nenhum segredo no repositório. Configuração via variáveis de ambiente; `.env` no `.gitignore`; `.env.example` sem valores.
-- Sem dados reais de clientes em testes, fixtures ou logs.
+- Nome, telefone e e-mail de clientes são dados pessoais: só dados fictícios em testes, fixtures e logs.

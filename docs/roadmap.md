@@ -23,13 +23,13 @@ Ordem definida pelo usuário. Cada etapa terá um **plano detalhado próprio**, 
 
 ## 4. Cadastro de materiais e modelos
 
-- **Objetivo:** tela para cadastrar materiais (componentes) e modelos de janela, incluindo modelos de preço fechado.
+- **Objetivo:** tela para cadastrar itens (materiais, como Vidro A com preço por m² ou roldana com preço por unidade) e modelos fechados, incluindo os de preço fechado. Os itens cadastrados alimentam os produtos personalizados da simulação.
 - **Depende de:** etapas 2 e 3.
 - **Detalhamento:** a cargo do usuário.
 
 ## 5. Tela de orçamento (simulação)
 
-- **Objetivo:** tela de simulação com quantidade e metragem, subtotais e total na hora, e opção de salvar o orçamento.
+- **Objetivo:** tela de simulação com dados do cliente, adição de produto (modelo fechado ou personalizado), quantidade e metragem, subtotais e total na hora, e opção de salvar. Inclui a lista de orçamentos salvos, com filtro por telefone e edição pelo lápis.
 - **Depende de:** etapas 1 e 2; para usar dados reais, também 3 e 4.
 - **Detalhamento:** a cargo do usuário.
 
