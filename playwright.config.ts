@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const baseURL = 'http://localhost:3000'
+// Tests run against a production build on its own port, so a running dev server is never reused.
+const port = 3100
+const baseURL = `http://localhost:${port}`
 
 // Every screen must work on phone, tablet and desktop (see docs/business/spec.md).
 export default defineConfig({
@@ -19,9 +21,9 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } }
   ],
   webServer: {
-    command: 'npm run dev',
+    command: `npm run build && PORT=${port} node .output/server/index.mjs`,
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000
+    reuseExistingServer: false,
+    timeout: 300_000
   }
 })

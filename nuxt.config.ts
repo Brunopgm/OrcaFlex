@@ -5,6 +5,12 @@ export default defineNuxtConfig({
   // From the Firebase phase on, server routes under server/api run on the Nuxt server.
   ssr: false,
   css: ['~/assets/css/main.css'],
+  // The approved layout is light only.
+  ui: { colorMode: false },
+  // The quotes screen is the app's home.
+  routeRules: {
+    '/': { redirect: { to: '/orcamentos', statusCode: 302 } }
+  },
   app: {
     head: {
       htmlAttrs: { lang: 'pt-BR' },
@@ -14,5 +20,6 @@ export default defineNuxtConfig({
     }
   },
   compatibilityDate: '2025-07-15',
-  devtools: { enabled: true }
+  // @nuxt/devtools is not installed; enabling it only shows an install prompt.
+  devtools: { enabled: false }
 })
