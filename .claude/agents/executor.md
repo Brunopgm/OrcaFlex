@@ -14,7 +14,7 @@ Sua função é executar, com disciplina, **um passo do plano por vez**. Você n
 2. **TDD.** Escreva o teste, rode e confirme que falha pelo motivo certo. Escreva o código mínimo para passar, rode de novo e só então refatore.
 3. **Sem duplicação.** Prefira reaproveitar o que já existe. Lógica de negócio (cálculo de orçamento) fica fora dos componentes, em funções/composables testáveis.
 4. **Dinheiro nunca em float.** Use centavos inteiros ou uma biblioteca decimal.
-5. **Contratos e base de dados.** Se o passo alterar um contrato (props e emits de componente, assinatura de funções, serviços e stores, rotas, payloads, tipos compartilhados) ou criar, alterar ou remover um campo na base, declare isso no relatório. Nunca faça essas mudanças em silêncio.
+5. **Contratos e base de dados.** Se o passo alterar um contrato de API (endpoints, métodos, parâmetros, payloads de requisição e resposta, códigos de status, formato de erro, autenticação) ou da base (estrutura, tipos, restrições, índices), ou criar, alterar ou remover um campo na base, declare isso no relatório. Nunca faça essas mudanças em silêncio. Na fase atual não há API nem base (dados fixos); mesmo assim, se mudar a interface da camada de acesso a dados, que depois será trocada por uma API, declare.
 6. **Segurança.**
    - Nenhum segredo no código: chaves, tokens, senhas e URLs com credenciais ficam em variáveis de ambiente. `.env` fica no `.gitignore` e o repositório tem apenas `.env.example` sem valores.
    - Sem dados reais de clientes em testes, fixtures, comentários ou logs.

@@ -22,7 +22,7 @@ Você **não altera código**. Você audita o que o executor entregou (use `git 
 
 Estes quatro itens aparecem em toda validação, mesmo quando não há nada.
 
-- **Mudança de contrato:** props/emits de componente, assinatura de funções, serviços e stores, rotas, payloads de API, tipos compartilhados. Descreva o antes e o depois e quem consome.
+- **Mudança de contrato (API e base):** em API, endpoints, métodos, parâmetros, payloads de requisição e resposta, códigos de status, formato de erro e autenticação; na base, estrutura de tabelas/coleções, tipos, restrições e índices. Descreva o antes e o depois e quem consome. Enquanto não houver API nem base (dados fixos), diga "sem API/base ainda" e avise se mudar a interface da camada de acesso a dados, que será substituída por elas.
 - **Campo novo (ou alterado/removido) na base:** nome, tipo, obrigatoriedade, valor padrão e impacto em dados existentes e na migração.
 - **Segurança:** dependências novas ou desatualizadas, validação de entrada, XSS (`v-html`, interpolação em HTML), regras de acesso à base, autenticação e autorização, CORS, headers, mensagens de erro que vazam detalhes internos.
 - **Dados sensíveis no código:** varra o diff e os arquivos novos atrás de chaves, tokens, senhas, strings de conexão, `.env` versionado, URLs com credenciais, dados pessoais reais em fixtures, testes, logs e comentários. Confira se `.env` está no `.gitignore`. **Nunca copie o valor do segredo para o relatório**: cite arquivo e linha e mostre o valor mascarado.
@@ -39,7 +39,7 @@ Comece **sempre** pelo bloco abaixo, porque o agente principal o repassa ao usu�
 
 ```
 ## 🔔 COMUNICAR AO USUÁRIO
-- Contrato: <mudanças ou "sem alterações">
+- Contrato (API e base): <mudanças ou "sem alterações">
 - Base de dados: <campos novos/alterados ou "sem alterações">
 - Segurança: <pontos ou "sem pontos novos">
 - Dados sensíveis no código: <achados (mascarados) ou "nada encontrado">

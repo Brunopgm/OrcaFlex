@@ -8,6 +8,10 @@ Aplicação de orçamentos em Vue.js. Idioma do projeto: português (pt-BR).
 - O usuário pode **salvar** o orçamento depois, se quiser.
 - Orçamento simples: calculado **somente por quantidade de produtos**.
 
+## Fase atual
+
+Só interface, com **dados fixos** e sem base de dados. Base, servidor de APIs, hospedagem e demais decisões ficam para depois.
+
 ## Como trabalhamos (princípios do Superpowers)
 
 1. **Brainstorming antes de código.** Uma pergunta por vez, até o desenho estar claro e aprovado pelo usuário.
@@ -25,7 +29,7 @@ Ciclo de cada passo: **executor entrega, validador audita**. Se reprovar, volta 
 
 ### Regra do agente principal
 
-O relatório do validador começa com o bloco `COMUNICAR AO USUÁRIO` (contrato, base de dados, segurança, dados sensíveis). O agente principal **repassa esse bloco ao usuário a cada validação**, sem resumir nem omitir, inclusive quando estiver vazio.
+O relatório do validador começa com o bloco `COMUNICAR AO USUÁRIO` (contrato de API e base, campos novos na base, segurança, dados sensíveis). O agente principal **repassa esse bloco ao usuário a cada validação**, sem resumir nem omitir, inclusive quando estiver vazio.
 
 ## Segurança
 
