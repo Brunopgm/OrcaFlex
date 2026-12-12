@@ -1,47 +1,33 @@
 # OrcaFlex
 
-Aplicação de orçamentos em Vue.js. Idioma do projeto: português (pt-BR).
+Quoting app for the Brazilian market: build quotes from catalog items and fixed models, priced by quantity and m², then save, edit and send them via WhatsApp. UI in Brazilian Portuguese.
 
-## Produto (versão inicial)
-
-- App **genérico** de orçamento de produtos. O exemplo de uso é uma vidraçaria orçando janelas, mas o produto pode ser qualquer coisa composta de itens cadastrados.
-- Cada orçamento tem **nome, telefone e e-mail do cliente** e a **data atual**, preenchida automaticamente.
-- Tela de **simulação**: dá para simular sem salvar, e salvar depois se quiser.
-- Em "Adicionar produto" o usuário escolhe um **modelo fechado** existente ou cria um **produto personalizado**, montado com itens previamente cadastrados. Pode criar vários personalizados.
-- O preço é calculado por **quantidade** e **metragem quadrada (m²)**.
-- Lista de **orçamentos salvos**: número, cliente, valor e lápis para editar (abre um modal com todos os dados), com filtro por telefone.
-
-Detalhes e premissas em `docs/design.md`. Próximos passos em `docs/roadmap.md`.
+- Business rules: [docs/business/spec.md](docs/business/spec.md)
+- Architecture: [docs/architecture/overview.md](docs/architecture/overview.md)
+- Decisions: [docs/decisions/](docs/decisions/)
 
 ## Stack
 
-Vue 3 + Vite + TypeScript. Testes: Vitest + Vue Test Utils (unitário e componente) e **Playwright** (E2E automatizado). Firebase é **futuro e apenas documentado** em `docs/design.md`, ainda não implementado.
+Nuxt 4 (single app, browser-rendered, API in `server/api`), Nuxt UI v4, TypeScript, Vitest, Playwright.
 
-## Fase atual
+## Requirements
 
-Só interface, com **dados fixos** e sem base de dados. Base, servidor de APIs, hospedagem e demais decisões ficam para depois.
+Node `^22.21.0 || ^24.11.0 || >=26.0.0`.
 
-## Como trabalhamos (princípios do Superpowers)
+## Commands
 
-1. **Brainstorming antes de código.** Uma pergunta por vez, até o desenho estar claro e aprovado pelo usuário.
-2. **Plano.** Tarefas pequenas, cada uma com arquivos, teste e verificação definidos.
-3. **TDD.** Teste que falha, código mínimo, refatorar. YAGNI e DRY.
-4. **Commits pequenos e frequentes**, um por passo.
-5. **Verificação antes de declarar pronto.** Só se diz que funciona o que foi rodado.
-6. **Responsivo sempre.** Toda tela funciona em celular, iPad e desktop.
+```bash
+npm install
+npm run dev          # http://localhost:3000
+npm run lint
+npm run typecheck
+npm test             # Vitest (unit + Nuxt environment)
+npx playwright install chromium   # once, before e2e
+npm run test:e2e     # Playwright: phone, tablet, desktop
+npm run build
+```
 
-## Agentes
+## Security
 
-- `executor` (`.claude/agents/executor.md`): executa um passo do plano por vez.
-- `validator` (`.claude/agents/validator.md`): audita cada entrega, somente leitura.
-
-Ciclo de cada passo: **executor entrega, validador audita**. Se reprovar, volta ao executor. Só avança quando aprovado.
-
-### Regra do agente principal
-
-O relatório do validador começa com o bloco `COMUNICAR AO USUÁRIO` (contrato de API e base, campos novos na base, segurança, dados sensíveis). O agente principal **repassa esse bloco ao usuário a cada validação**, sem resumir nem omitir, inclusive quando estiver vazio.
-
-## Segurança
-
-- Nenhum segredo no repositório. Configuração via variáveis de ambiente; `.env` no `.gitignore`; `.env.example` sem valores.
-- Nome, telefone e e-mail de clientes são dados pessoais: só dados fictícios em testes, fixtures e logs.
+- No secrets in the repository. Configuration via environment variables; `.env` is git-ignored.
+- Customer name, phone and email are personal data: fictitious data only in tests, fixtures and logs.

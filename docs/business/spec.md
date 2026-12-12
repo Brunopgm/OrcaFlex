@@ -125,19 +125,21 @@ Every screen and dialog works on phone (~390 px), tablet (768–1024 px) and des
 
 ## 6. Constraints
 
-- **Phase 1:** hardcoded catalog, quotes kept in memory (lost on reload), no database, API or login.
-- Screens access data only through a data-access layer (repository) so it can later be replaced by an API/Firebase without touching the screens. Changes to that interface are reported as future API contract changes.
+- **Stack:** Nuxt 4 single app (see `docs/decisions/0001-nuxt-single-app.md`). Pages render in the browser (`ssr: false`); the backend is Nuxt server routes under `server/api`.
+- **Phase 1:** hardcoded catalog and quotes kept in the server's memory behind `server/api` routes (survive a page reload, lost on server restart). No database and no login.
+- Pages access data only through the `server/api` routes. Those routes are the API contract: when Firestore arrives only the server code changes, not the pages. Any change to a route's path, method, payload or errors is reported as a contract change.
 - Customer name, phone and email are personal data: fictitious data only in tests, fixtures and logs; never logged.
 - No secrets in the repo: configuration via environment variables, `.env` git-ignored, `.env.example` without values.
 
 ## 7. Future (documented, not built)
 
-- **Firebase/Firestore**: collections `items`, `models`, `quotes`. Access rules require authentication (never `if true`). A digits-only phone field (and likely an index) for filtering. `VITE_*` environment variables.
+- **Firebase/Firestore**: collections `items`, `models`, `quotes`, accessed only from Nuxt server routes with the Firebase Admin SDK. Firestore rules deny all direct client access (never `if true`). Service-account credentials live in Nuxt private runtime config (environment variables), never in client code. A digits-only phone field (and likely an index) for filtering.
+- **Hosting** must run server code (e.g. Firebase App Hosting, Cloud Functions, Vercel); static-only hosting is not enough. Not decided yet.
 - Until login exists, the database holds only fictitious data (or the local emulator).
 
 ## 8. Roadmap (user-defined order)
 
-1. Project foundation (stack, conventions, AI workflow via TJ).
+1. Project foundation (stack, conventions, AI workflow via TJ) — **in progress** on `feat/setup-project`.
 2. Visual mockup — **done** (approved layout above).
 3. Firestore setup.
 4. Catalog screen (items and models).
@@ -147,7 +149,7 @@ Every screen and dialog works on phone (~390 px), tablet (768–1024 px) and des
 
 ## 9. Out of scope (phase 1)
 
-Discounts, login and roles, email sending, database, API, hosting, multiple measurements per item within one line.
+Discounts, login and roles, email sending, database, hosting, multiple measurements per item within one line.
 
 ## 10. Open questions
 

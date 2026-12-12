@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test'
 
 const baseURL = 'http://localhost:3000'
 
-// Every screen must work on phone, tablet and desktop (see docs/business-spec.md).
+// Every screen must work on phone, tablet and desktop (see docs/business/spec.md).
 export default defineConfig({
   testDir: './test/e2e',
   fullyParallel: true,
