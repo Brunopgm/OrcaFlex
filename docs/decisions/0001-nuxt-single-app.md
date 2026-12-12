@@ -11,7 +11,7 @@ OrcaFlex needs a UI now and a backend later (Firestore). The original plan was a
 
 - Use **Nuxt 4** as the only application. Pages and API live in one repository and one deployment.
 - Pages render in the browser (`ssr: false`): the app is a private tool with no SEO need.
-- The backend is Nuxt server routes under `server/api`. From the Firebase phase on, all data access goes through them. (Phase 1 storage: see `0002-phase-1-local-storage.md`.)
+- From the Firebase phase on, the backend is Nuxt server routes under `server/api`, and all data access goes through them. (Phase 1 storage: see `0002-phase-1-local-storage.md`.)
 - When Firestore is added, server routes use the Firebase Admin SDK with credentials in private runtime config. Firestore rules deny direct client access.
 - UI library: **Nuxt UI v4** (TJ default), with the `pt_br` locale.
 

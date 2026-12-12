@@ -1,6 +1,6 @@
 # OrcaFlex — Business Spec
 
-Status: **approved** on 2026-12-12 (TJ brainstorming). Amended 2026-12-12: catalog editable in phase 1; phase-1 data in `localStorage`.
+Status: **approved** on 2026-12-12 (TJ brainstorming). Amended 2026-12-12: catalog editable in phase 1 with editing rules; phase-1 data in `localStorage` with failure, multi-tab and save rules.
 Approved layout: https://claude.ai/artifact/ApSKtCt7QhWQWhZ496zPF7 (screens: Simulação desktop and phone, Orçamentos salvos, Cadastro de itens e modelos).
 
 ## 1. Problem and outcome
@@ -85,6 +85,7 @@ Rules:
 - A saved quote **keeps the prices it was made with**; its total never changes when the catalog changes.
 - Products added while editing a saved quote use the current catalog prices.
 - The same applies to a quote being built (not yet saved): each line keeps the items and prices it had when it was added, even if the catalog entry is later edited or deleted.
+- Changing a line's quantity or measurements recalculates it with its own snapshot prices, never with current catalog prices, even if its model or items no longer exist in the catalog.
 
 ### Quote record
 
@@ -134,11 +135,14 @@ Every screen and dialog works on phone (~390 px), tablet (768–1024 px) and des
 - **Stack:** Nuxt 4 single app (see `docs/decisions/0001-nuxt-single-app.md`). Pages render in the browser (`ssr: false`). From the Firebase phase on, the backend is Nuxt server routes under `server/api`.
 - **Phase 1 storage (`docs/decisions/0002-phase-1-local-storage.md`):** catalog and quotes are saved in the browser's `localStorage`. No server API, database or login yet. Data stays in that browser only and survives reloads.
   - On first use (nothing stored yet), the sample catalog from section 3 is loaded.
-  - Stored data carries a schema version.
-  - **Unreadable data** (corrupted or unknown version): keep a backup copy of the original, show a warning, and start from the sample catalog and an empty quote list. The original is never overwritten silently.
+  - The catalog and the saved quotes are stored under **separate keys**, each with a schema version. Data saved by an older known version is converted to the current one; only corrupted data or an unknown version counts as unreadable.
+  - **Unreadable data:** keep **one** backup copy of the original under a backup key (a newer backup replaces the older one), show a warning, and start from the sample catalog and an empty quote list. The original is never overwritten silently. If the backup cannot be written (e.g. storage full), the original is left in place untouched, the user is warned, and the app works in memory for that session.
   - **Save fails** (storage full or blocked, e.g. private browsing): show an error and keep what is on screen, so nothing typed is lost.
-  - **Several tabs:** when another tab saves, the open tabs reload the stored data; the quote number is taken from the latest stored data at the moment of saving.
-  - **Moving to Firebase:** phase-1 `localStorage` data is deleted, not imported (it holds fictitious data only). Quote numbers restart on the server.
+  - **The quote being built is not stored**; only saved quotes and the catalog are ("nada é guardado até você clicar em Salvar", approved layout). Reloading the page discards an unsaved quote.
+  - **Saving:** each save re-reads the latest stored data and changes only the record being saved (one quote, or one item or model). It never writes back a whole list held in the tab's memory.
+  - **Several tabs:** when another tab saves, only the saved lists are refreshed (catalog and saved quotes). The quote being built, open dialogs and half-filled forms are never touched. The quote number is taken from the latest stored data at the moment of saving.
+  - **Accepted risk (phase 1):** two tabs saving at almost the same moment can still overwrite each other or get the same quote number.
+  - **Moving to Firebase:** phase-1 `localStorage` data, including backup copies, is deleted, not imported (it holds fictitious data only). Quote numbers restart on the server.
 - Pages and components access data only through a **data-access interface** (repository). Phase 1 implements it with `localStorage`; the Firebase phase replaces it with calls to `server/api` without changing the screens. Any change to that interface is reported as a future API contract change.
 - Customer name, phone and email are personal data: fictitious only in tests and fixtures; never logged. `localStorage` is unencrypted on the device and anyone using the same browser can see it, and phase 1 has no option to erase it from the app: until Firebase and login exist, use fictitious customer data only.
 - Never render user-entered content as HTML (no `v-html` with user data).
@@ -168,9 +172,9 @@ Screens (4, 5) arrive before login (6): until login exists, use only fictitious 
 
 ## 9. Test strategy
 
-- **Unit (Vitest):** pricing (fixed model, fixed price, custom product, per-m² and per-unit items), half-up rounding per line, invalid input (empty, zero, negative, text, very large), name/phone filter, catalog rules (blocked delete, unit change only when unused), `localStorage` repository (first-use seed, schema version, unreadable data kept as backup, failed save, quote number from latest data).
-- **Component (Vitest, Nuxt environment):** customer fields, line subtotals and total, add-product dialog, saved-quotes table, edit dialog, catalog dialogs.
-- **End-to-end (Playwright) on phone, tablet and desktop:** fill in the customer, adjust quantity and measurements, add a fixed model, create two custom products, save, filter by name and by phone, edit via the pencil, create and edit a catalog item and see it in the add-product dialog, reload the page and still see the saved quote and the catalog change, and "Salvar e enviar" opening the WhatsApp link.
+- **Unit (Vitest):** pricing (fixed model, fixed price, custom product, per-m² and per-unit items), half-up rounding per line, invalid input (empty, zero, negative, text, very large), name/phone filter, catalog rules (blocked delete, unit change only when unused), price snapshot (saved quotes and lines in a quote being built keep their prices after the catalog entry is edited or deleted, including when quantity or measurements change), `localStorage` repository (first-use seed, separate keys, schema version and conversion of older versions, unreadable data kept as a single backup, backup that cannot be written, failed save, each save changes only its record, quote number from latest data).
+- **Component (Vitest, Nuxt environment):** customer fields, line subtotals and total, add-product dialog, saved-quotes table, edit dialog, catalog dialogs (including the blocked-delete message), and the "unreadable data" warning and "save failed" error shown to the user.
+- **End-to-end (Playwright) on phone, tablet and desktop:** fill in the customer, adjust quantity and measurements, add a fixed model, create two custom products, save, filter by name and by phone, edit via the pencil, create and edit a catalog item and see it in the add-product dialog, reload the page and still see the saved quote and the catalog change, edit a catalog price and see that a saved quote and a line already in the quote being built keep their prices, save in one tab and see the saved lists refresh in a second tab without losing the quote being built there, and "Salvar e enviar" opening the WhatsApp link.
 - **Responsiveness checks in E2E:** on every screen and dialog, no horizontal page scroll and touch targets ≥ 44 px.
 - Each E2E test starts with empty `localStorage` (a fresh Playwright browser context).
 - Each implementation step starts with a failing test (TDD).

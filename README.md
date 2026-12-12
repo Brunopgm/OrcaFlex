@@ -12,7 +12,7 @@ Nuxt 4 (single app, browser-rendered; phase 1 stores data in `localStorage`, `se
 
 ## Requirements
 
-Node `^22.21.0 || ^24.11.0 || >=26.0.0`.
+Node `^22.22.3 || ^24.15.0 || >=26.0.0` (required by Nuxt 4.7).
 
 ## Commands
 
