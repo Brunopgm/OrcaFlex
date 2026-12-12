@@ -1,6 +1,6 @@
 # OrcaFlex — Business Spec
 
-Status: **approved** on 2026-12-12 (TJ brainstorming). Amended 2026-12-12: catalog editable in phase 1 with editing rules; phase-1 data in `localStorage` with failure, multi-tab and save rules.
+Status: **approved** on 2026-12-12 (TJ brainstorming). Amended 2026-12-12: catalog editable in phase 1 with editing rules; phase-1 data in `localStorage` with failure, multi-tab and save rules; per-key backups, saving disabled when a backup can't be written, and revision checks (step-4 brainstorming, `docs/features/04-catalog.md`).
 Approved layout: https://claude.ai/artifact/ApSKtCt7QhWQWhZ496zPF7 (screens: Simulação desktop and phone, Orçamentos salvos, Cadastro de itens e modelos).
 
 ## 1. Problem and outcome
@@ -19,7 +19,7 @@ OrcaFlex is a general-purpose quoting app for the Brazilian market. A user build
 | Field | Rule |
 |---|---|
 | `id` | generated |
-| `name` | required |
+| `name` | required; unique among items, ignoring case, accents and surrounding spaces |
 | `pricingUnit` | `perSquareMeter` or `perUnit`. **Any item can be per m²**, not only glass. Can be changed only while no model uses the item. |
 | `priceCents` | integer ≥ 0, price per m² or per unit |
 
@@ -42,11 +42,11 @@ Sample data (fictitious prices):
 | Field | Rule |
 |---|---|
 | `id` | generated |
-| `name` | required |
-| `items` | list of `{ itemId, quantity }`. Per-unit items have their own quantity per model (e.g. Roldanas × 4). Per-m² items use the product line's measurements. |
+| `name` | required; unique among models, ignoring case, accents and surrounding spaces |
+| `items` | list of `{ itemId, quantity }`, at least one item, each item at most once. Per-unit items have their own quantity per model (e.g. Roldanas × 4). Per-m² items use the product line's measurements. |
 | `fixedPriceCents` | optional. When set, it replaces the whole item sum of **that model only** (including the per-m² part). |
 
-Sample models: Janela Padrão (Vidro A, Kit padrão, Fechadura/trinco), Janela Versolik (Vidro A, Kit Versolik, Fechadura/trinco), Janela Stanley (Vidro A, Trilho, Roldanas, Fechadura/trinco), Janela Stanley com tela (Vidro A, Tela mosquiteira, Trilho, Roldanas, Fechadura/trinco). Per-unit quantities for the sample data are 1 unless decided otherwise in planning.
+Sample models: Janela Padrão (Vidro A, Kit padrão, Fechadura/trinco), Janela Versolik (Vidro A, Kit Versolik, Fechadura/trinco), Janela Stanley (Vidro A, Trilho, Roldanas, Fechadura/trinco), Janela Stanley com tela (Vidro A, Tela mosquiteira, Trilho, Roldanas, Fechadura/trinco). Sample per-unit quantities: Roldanas × 4 in both Stanley models; every other per-unit item × 1.
 
 ## 4. Quote
 
@@ -89,7 +89,7 @@ Rules:
 
 ### Quote record
 
-`id`, `number` (automatic, sequential; taken from the latest saved data at the moment of saving), `createdAt`, `customer { name, phone, email? }`, `lines` (with the item prices captured at the time), `totalCents`.
+`id`, `number` (automatic, sequential; taken from the latest saved data at the moment of saving), `createdAt`, `customer { name, phone, email? }`, `lines` (with the item prices captured at the time), `totalCents`, `revision`.
 
 ## 5. Screens (per approved layout)
 
@@ -136,12 +136,14 @@ Every screen and dialog works on phone (~390 px), tablet (768–1024 px) and des
 - **Phase 1 storage (`docs/decisions/0002-phase-1-local-storage.md`):** catalog and quotes are saved in the browser's `localStorage`. No server API, database or login yet. Data stays in that browser only and survives reloads.
   - On first use (nothing stored yet), the sample catalog from section 3 is loaded.
   - The catalog and the saved quotes are stored under **separate keys**, each with a schema version. Data saved by an older known version is converted to the current one; only corrupted data or an unknown version counts as unreadable.
-  - **Unreadable data:** keep **one** backup copy of the original under a backup key (a newer backup replaces the older one), show a warning, and start from the sample catalog and an empty quote list. The original is never overwritten silently. If the backup cannot be written (e.g. storage full), the original is left in place untouched, the user is warned, and the app works in memory for that session.
+  - **Unreadable data (per key):** each key has its own single backup copy (a newer backup of that key replaces the older one). Only the unreadable key resets (catalog → sample catalog, saved quotes → empty list); the other key is untouched. A warning is shown. The original is never overwritten silently.
+  - **Backup cannot be written** (e.g. storage full): the original is left untouched, a permanent banner says data can't be saved in this browser right now, and saving is disabled for that data.
   - **Save fails** (storage full or blocked, e.g. private browsing): show an error and keep what is on screen, so nothing typed is lost.
   - **The quote being built is not stored**; only saved quotes and the catalog are ("nada é guardado até você clicar em Salvar", approved layout). Reloading the page discards an unsaved quote.
   - **Saving:** each save re-reads the latest stored data and changes only the record being saved (one quote, or one item or model). It never writes back a whole list held in the tab's memory.
+  - **Revisions:** every item, model and quote has a revision number that increases on each save. If the record changed or was deleted since its dialog was opened, the save is refused with a message to reopen it. Catalog rules (blocked delete, per m² ↔ per unit) are checked against the freshly re-read data.
   - **Several tabs:** when another tab saves, only the saved lists are refreshed (catalog and saved quotes). The quote being built, open dialogs and half-filled forms are never touched. The quote number is taken from the latest stored data at the moment of saving.
-  - **Accepted risk (phase 1):** two tabs saving at almost the same moment can still overwrite each other or get the same quote number.
+  - **Accepted risk (phase 1):** two tabs saving at almost the same moment can still slip past the revision check (overwriting each other) or get the same quote number.
   - **Moving to Firebase:** phase-1 `localStorage` data, including backup copies, is deleted, not imported (it holds fictitious data only). Quote numbers restart on the server.
 - Pages and components access data only through a **data-access interface** (repository). Phase 1 implements it with `localStorage`; the Firebase phase replaces it with calls to `server/api` without changing the screens. Any change to that interface is reported as a future API contract change.
 - Customer name, phone and email are personal data: fictitious only in tests and fixtures; never logged. `localStorage` is unencrypted on the device and anyone using the same browser can see it, and phase 1 has no option to erase it from the app: until Firebase and login exist, use fictitious customer data only.

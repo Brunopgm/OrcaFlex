@@ -15,7 +15,7 @@
     "typescript": "6.0.3",
     "vitest": "5.1.2",
     "@playwright/test": "1.66.0",
-    "nodeNote": "Developer machine had 24.11.1 at setup (below Nuxt's requirement; npm warns EBADENGINE). Update Node to 24.15 or later."
+    "nodeNote": "Developer machine had 24.11.1 at setup (below Nuxt's requirement; npm warns EBADENGINE). Update Node to ^22.22.3, ^24.15.0 or >=26.0.0."
   },
   "rendering": "spa",
   "standards": [
