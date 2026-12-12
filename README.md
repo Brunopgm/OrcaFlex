@@ -8,7 +8,7 @@ Quoting app for the Brazilian market: build quotes from catalog items and fixed 
 
 ## Stack
 
-Nuxt 4 (single app, browser-rendered, API in `server/api`), Nuxt UI v4, TypeScript, Vitest, Playwright.
+Nuxt 4 (single app, browser-rendered; phase 1 stores data in `localStorage`, `server/api` arrives with Firebase), Nuxt UI v4, TypeScript, Vitest, Playwright.
 
 ## Requirements
 
@@ -30,4 +30,5 @@ npm run build
 ## Security
 
 - No secrets in the repository. Configuration via environment variables; `.env` is git-ignored.
-- Customer name, phone and email are personal data: fictitious data only in tests, fixtures and logs.
+- Customer name, phone and email are personal data: fictitious only in tests and fixtures; never logged.
+- Phase 1 saves data in the browser (`localStorage`, unencrypted): use fictitious customer data only until Firebase and login exist.

@@ -1,6 +1,6 @@
 # OrcaFlex — Business Spec
 
-Status: **approved** on 2026-12-12 (TJ brainstorming).
+Status: **approved** on 2026-12-12 (TJ brainstorming). Amended 2026-12-12: catalog editable in phase 1; phase-1 data in `localStorage`.
 Approved layout: https://claude.ai/artifact/ApSKtCt7QhWQWhZ496zPF7 (screens: Simulação desktop and phone, Orçamentos salvos, Cadastro de itens e modelos).
 
 ## 1. Problem and outcome
@@ -118,6 +118,8 @@ Rules:
 - Tabs **Itens (n)** and **Modelos (n)**, each with edit and delete actions.
 - "Novo item": name, how it is charged (Por metro quadrado / Por unidade), value.
 - "Novo modelo": name, items (with per-unit quantities), optional fixed price ("Deixe vazio para somar os itens").
+- The catalog is **editable in phase 1** (create, edit, delete items and models). Changes are saved in the browser (see Constraints).
+- Price changes never alter saved quotes (price snapshot, section 4).
 
 ### Responsiveness
 
@@ -125,10 +127,13 @@ Every screen and dialog works on phone (~390 px), tablet (768–1024 px) and des
 
 ## 6. Constraints
 
-- **Stack:** Nuxt 4 single app (see `docs/decisions/0001-nuxt-single-app.md`). Pages render in the browser (`ssr: false`); the backend is Nuxt server routes under `server/api`.
-- **Phase 1:** hardcoded catalog and quotes kept in the server's memory behind `server/api` routes (survive a page reload, lost on server restart). No database and no login.
-- Pages access data only through the `server/api` routes. Those routes are the API contract: when Firestore arrives only the server code changes, not the pages. Any change to a route's path, method, payload or errors is reported as a contract change.
-- Customer name, phone and email are personal data: fictitious data only in tests, fixtures and logs; never logged.
+- **Stack:** Nuxt 4 single app (see `docs/decisions/0001-nuxt-single-app.md`). Pages render in the browser (`ssr: false`). From the Firebase phase on, the backend is Nuxt server routes under `server/api`.
+- **Phase 1 storage (`docs/decisions/0002-phase-1-local-storage.md`):** catalog and quotes are saved in the browser's `localStorage`. No server API, database or login yet. Data stays in that browser only and survives reloads.
+  - On first use (nothing stored yet), the sample catalog from section 3 is loaded.
+  - Stored data carries a schema version; missing or unreadable data falls back to the sample catalog and an empty quote list, without crashing.
+- Pages and components access data only through a **data-access interface** (repository). Phase 1 implements it with `localStorage`; the Firebase phase replaces it with calls to `server/api` without changing the screens. Any change to that interface is reported as a future API contract change.
+- Customer name, phone and email are personal data: fictitious only in tests and fixtures; never logged. `localStorage` is unencrypted on the device, so until Firebase and login exist, use fictitious customer data only.
+- Never render user-entered content as HTML (no `v-html` with user data).
 - No secrets in the repo: configuration via environment variables, `.env` git-ignored, `.env.example` without values.
 
 ## 7. Future (documented, not built)
@@ -139,18 +144,31 @@ Every screen and dialog works on phone (~390 px), tablet (768–1024 px) and des
 
 ## 8. Roadmap (user-defined order)
 
-1. Project foundation (stack, conventions, AI workflow via TJ) — **in progress** on `feat/setup-project`.
-2. Visual mockup — **done** (approved layout above).
-3. Firestore setup.
-4. Catalog screen (items and models).
-5. Quote screen (simulation, saved quotes, edit, send).
-6. Login.
-7. Users, roles and permissions.
+Each step gets its own spec and plan before implementation (TJ methodology).
 
-## 9. Out of scope (phase 1)
+| # | Step | Depends on |
+|---|---|---|
+| 1 | Project foundation (stack, conventions, AI workflow via TJ) — **in progress** on `feat/setup-project` | — |
+| 2 | Visual mockup — **done** (approved layout above) | — |
+| 3 | Firestore setup (collections, rules, environment variables) | 1 |
+| 4 | Catalog screen (items and models), on `localStorage` until 3 is done | 1, 2 |
+| 5 | Quote screen (simulation, saved quotes, edit, send), on `localStorage` until 3 is done | 1, 2, 4 |
+| 6 | Login | 3 |
+| 7 | Users, roles and permissions | 6 |
 
-Discounts, login and roles, email sending, database, hosting, multiple measurements per item within one line.
+Screens (4, 5) arrive before login (6): until login exists, use only fictitious data, and Firestore rules are never open.
 
-## 10. Open questions
+## 9. Test strategy
+
+- **Unit (Vitest):** pricing (fixed model, fixed price, custom product, per-m² and per-unit items), half-up rounding per line, invalid input (empty, zero, negative, text, very large), name/phone filter, `localStorage` repository (first-use seed, schema version, unreadable data).
+- **Component (Vitest, Nuxt environment):** customer fields, line subtotals and total, add-product dialog, saved-quotes table, edit dialog, catalog dialogs.
+- **End-to-end (Playwright) on phone, tablet and desktop:** fill in the customer, adjust quantity and measurements, add a fixed model, create two custom products, save, filter by name and by phone, edit via the pencil, create and edit a catalog item and see it in the add-product dialog, and "Salvar e enviar" opening the WhatsApp link.
+- Each implementation step starts with a failing test (TDD).
+
+## 10. Out of scope (phase 1)
+
+Discounts, login and roles, email sending, database, server API, hosting, syncing data between browsers or devices, multiple measurements per item within one line.
+
+## 11. Open questions
 
 None.

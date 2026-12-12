@@ -3,15 +3,22 @@
 | Layer | Location | Notes |
 |---|---|---|
 | Pages and components | `app/` | Vue 3 `<script setup>` + TypeScript, Nuxt UI. Browser-rendered (`ssr: false`). UI text in pt-BR. |
-| Domain logic | `shared/` (planned) | Pure TypeScript (pricing, phone/name filter). No Vue or Nuxt imports. Shared by pages and server. |
-| API | `server/api/` (planned) | Nuxt server routes. The API contract for the pages. Phase 1: in-memory data; later Firestore via Firebase Admin SDK. |
-| Tests | `test/unit`, `test/nuxt`, `test/e2e` | Vitest (node), Vitest (Nuxt environment), Playwright (phone, tablet, desktop). |
+| Domain logic | `shared/` (planned) | Pure TypeScript (pricing, name/phone filter). No Vue or Nuxt imports. |
+| Data access | `app/` repository interface (planned) | Phase 1: `localStorage` implementation with a schema version (ADR 0002). Later: calls to `server/api`. |
+| API | `server/api/` (Firebase phase) | Nuxt server routes with the Firebase Admin SDK (ADR 0001). |
+| Tests | `test/unit`, `test/nuxt`, `test/e2e` | Vitest (node), Vitest (Nuxt environment), Playwright (phone 390 px, tablet 820 px, desktop 1280 px). |
 
 Rules:
 
 - Money in integer cents; measurements in integer centimetres.
 - Business logic stays out of components.
-- Server-only secrets stay in private runtime config; never in `app/`.
+- Never render user-entered content as HTML (no `v-html` with user data).
+- Server-only secrets stay in private runtime config; never in `app/`. Create `.env.example` (no values) with the first environment variable.
 - Customer personal data: fictitious only in tests and fixtures; never logged.
+
+## Known limitations
+
+- `npm audit` (2026-12-12): 14 transitive issues (13 moderate, 1 high in `tar`), 10 of them through Nuxt's build tooling (nitropack → @vercel/nft → node-pre-gyp → tar). Build-time exposure, not app runtime. No non-breaking fix; do not run `npm audit fix --force` (it downgrades Nuxt). Re-check on every Nuxt update.
+- `@nuxt/ui` requires ~17 `@tiptap/*` peer packages; they are not in the client bundle.
 
 See `docs/business/spec.md` for the business rules and `docs/decisions/` for decisions.
