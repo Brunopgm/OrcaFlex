@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canChangePricingUnit, deleteBlockedMessage, modelsUsingItem } from '#shared/catalog/rules'
+import { canChangePricingUnit, deleteBlockedMessage, modelsUsingItem, unitLockedMessage } from '#shared/catalog/rules'
 import { sampleCatalog } from '#shared/catalog/sample'
 
 const catalog = sampleCatalog()
@@ -32,14 +32,23 @@ describe('canChangePricingUnit', () => {
 
 describe('deleteBlockedMessage', () => {
   it('names the models that use the item', () => {
-    const models = modelsUsingItem(byName('Roldanas').id, catalog.models)
+    const models = modelsUsingItem(byName('Roldanas').id, catalog.models).map(model => model.name)
     expect(deleteBlockedMessage(models))
       .toBe('Este item não pode ser excluído porque é usado nos modelos: Janela Stanley, Janela Stanley com tela.')
   })
 
   it('uses the singular for one model', () => {
-    const models = modelsUsingItem(byName('Kit de instalação padrão').id, catalog.models)
+    const models = modelsUsingItem(byName('Kit de instalação padrão').id, catalog.models).map(model => model.name)
     expect(deleteBlockedMessage(models))
       .toBe('Este item não pode ser excluído porque é usado no modelo: Janela Padrão.')
+  })
+})
+
+describe('unitLockedMessage', () => {
+  it('names the models that use the item', () => {
+    expect(unitLockedMessage(['Janela Padrão']))
+      .toBe('A cobrança não pode mudar enquanto o item for usado no modelo: Janela Padrão.')
+    expect(unitLockedMessage(['A', 'B']))
+      .toBe('A cobrança não pode mudar enquanto o item for usado nos modelos: A, B.')
   })
 })

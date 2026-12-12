@@ -1,0 +1,26 @@
+import { deleteBlockedMessage, unitLockedMessage } from '#shared/catalog/rules'
+import type { CatalogFailure } from './catalog-repository'
+
+export type RecordKind = 'item' | 'model'
+
+const ARTICLE: Record<RecordKind, string> = { item: 'Este item', model: 'Este modelo' }
+
+/** pt-BR message for a failed save or delete. `invalid` errors are shown on their fields instead. */
+export function failureMessage(failure: CatalogFailure<unknown>, kind: RecordKind): string {
+  switch (failure.reason) {
+    case 'invalid':
+      return 'Corrija os campos destacados.'
+    case 'conflict':
+      return `${ARTICLE[kind]} foi alterado em outra aba. Feche e abra de novo para ver a versão atual.`
+    case 'notFound':
+      return `${ARTICLE[kind]} foi excluído em outra aba.`
+    case 'inUse':
+      return deleteBlockedMessage(failure.models)
+    case 'unitLocked':
+      return unitLockedMessage(failure.models)
+    case 'saveFailed':
+      return 'Não foi possível salvar neste navegador (armazenamento cheio ou bloqueado). O que você digitou foi mantido.'
+    case 'savingDisabled':
+      return 'O salvamento está desativado neste navegador no momento, para não apagar os dados que não puderam ser lidos.'
+  }
+}
