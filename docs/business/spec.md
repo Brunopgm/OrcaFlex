@@ -20,7 +20,7 @@ OrcaFlex is a general-purpose quoting app for the Brazilian market. A user build
 |---|---|
 | `id` | generated |
 | `name` | required |
-| `pricingUnit` | `perSquareMeter` or `perUnit`; chosen when the item is created. **Any item can be per m²**, not only glass. |
+| `pricingUnit` | `perSquareMeter` or `perUnit`. **Any item can be per m²**, not only glass. Can be changed only while no model uses the item. |
 | `priceCents` | integer ≥ 0, price per m² or per unit |
 
 Sample data (fictitious prices):
@@ -84,10 +84,11 @@ Rules:
 
 - A saved quote **keeps the prices it was made with**; its total never changes when the catalog changes.
 - Products added while editing a saved quote use the current catalog prices.
+- The same applies to a quote being built (not yet saved): each line keeps the items and prices it had when it was added, even if the catalog entry is later edited or deleted.
 
 ### Quote record
 
-`id`, `number` (automatic, sequential), `createdAt`, `customer { name, phone, email? }`, `lines` (with the item prices captured at the time), `totalCents`.
+`id`, `number` (automatic, sequential; taken from the latest saved data at the moment of saving), `createdAt`, `customer { name, phone, email? }`, `lines` (with the item prices captured at the time), `totalCents`.
 
 ## 5. Screens (per approved layout)
 
@@ -119,20 +120,27 @@ Rules:
 - "Novo item": name, how it is charged (Por metro quadrado / Por unidade), value.
 - "Novo modelo": name, items (with per-unit quantities), optional fixed price ("Deixe vazio para somar os itens").
 - The catalog is **editable in phase 1** (create, edit, delete items and models). Changes are saved in the browser (see Constraints).
-- Price changes never alter saved quotes (price snapshot, section 4).
+- Price changes never alter saved quotes or lines already in a quote being built (price snapshot, section 4).
+- Deleting an item used by any model is **blocked**, with a message naming the models that use it.
+- Changing an item between per m² and per unit is allowed only while no model uses it.
+- Deleting a model or item does not affect saved quotes or lines already added to a quote being built.
 
 ### Responsiveness
 
-Every screen and dialog works on phone (~390 px), tablet (768–1024 px) and desktop (≥ 1280 px): fluid layout, no horizontal page scroll, touch targets ≥ 44 px.
+Every screen and dialog works on phone (~390 px), tablet (768–1024 px) and desktop (≥ 1280 px): fluid layout (flex/grid, no fixed pixel widths that overflow the screen), no horizontal page scroll (wide tables scroll inside their own box), touch targets ≥ 44 px, and text readable without zooming.
 
 ## 6. Constraints
 
 - **Stack:** Nuxt 4 single app (see `docs/decisions/0001-nuxt-single-app.md`). Pages render in the browser (`ssr: false`). From the Firebase phase on, the backend is Nuxt server routes under `server/api`.
 - **Phase 1 storage (`docs/decisions/0002-phase-1-local-storage.md`):** catalog and quotes are saved in the browser's `localStorage`. No server API, database or login yet. Data stays in that browser only and survives reloads.
   - On first use (nothing stored yet), the sample catalog from section 3 is loaded.
-  - Stored data carries a schema version; missing or unreadable data falls back to the sample catalog and an empty quote list, without crashing.
+  - Stored data carries a schema version.
+  - **Unreadable data** (corrupted or unknown version): keep a backup copy of the original, show a warning, and start from the sample catalog and an empty quote list. The original is never overwritten silently.
+  - **Save fails** (storage full or blocked, e.g. private browsing): show an error and keep what is on screen, so nothing typed is lost.
+  - **Several tabs:** when another tab saves, the open tabs reload the stored data; the quote number is taken from the latest stored data at the moment of saving.
+  - **Moving to Firebase:** phase-1 `localStorage` data is deleted, not imported (it holds fictitious data only). Quote numbers restart on the server.
 - Pages and components access data only through a **data-access interface** (repository). Phase 1 implements it with `localStorage`; the Firebase phase replaces it with calls to `server/api` without changing the screens. Any change to that interface is reported as a future API contract change.
-- Customer name, phone and email are personal data: fictitious only in tests and fixtures; never logged. `localStorage` is unencrypted on the device, so until Firebase and login exist, use fictitious customer data only.
+- Customer name, phone and email are personal data: fictitious only in tests and fixtures; never logged. `localStorage` is unencrypted on the device and anyone using the same browser can see it, and phase 1 has no option to erase it from the app: until Firebase and login exist, use fictitious customer data only.
 - Never render user-entered content as HTML (no `v-html` with user data).
 - No secrets in the repo: configuration via environment variables, `.env` git-ignored, `.env.example` without values.
 
@@ -160,9 +168,11 @@ Screens (4, 5) arrive before login (6): until login exists, use only fictitious 
 
 ## 9. Test strategy
 
-- **Unit (Vitest):** pricing (fixed model, fixed price, custom product, per-m² and per-unit items), half-up rounding per line, invalid input (empty, zero, negative, text, very large), name/phone filter, `localStorage` repository (first-use seed, schema version, unreadable data).
+- **Unit (Vitest):** pricing (fixed model, fixed price, custom product, per-m² and per-unit items), half-up rounding per line, invalid input (empty, zero, negative, text, very large), name/phone filter, catalog rules (blocked delete, unit change only when unused), `localStorage` repository (first-use seed, schema version, unreadable data kept as backup, failed save, quote number from latest data).
 - **Component (Vitest, Nuxt environment):** customer fields, line subtotals and total, add-product dialog, saved-quotes table, edit dialog, catalog dialogs.
-- **End-to-end (Playwright) on phone, tablet and desktop:** fill in the customer, adjust quantity and measurements, add a fixed model, create two custom products, save, filter by name and by phone, edit via the pencil, create and edit a catalog item and see it in the add-product dialog, and "Salvar e enviar" opening the WhatsApp link.
+- **End-to-end (Playwright) on phone, tablet and desktop:** fill in the customer, adjust quantity and measurements, add a fixed model, create two custom products, save, filter by name and by phone, edit via the pencil, create and edit a catalog item and see it in the add-product dialog, reload the page and still see the saved quote and the catalog change, and "Salvar e enviar" opening the WhatsApp link.
+- **Responsiveness checks in E2E:** on every screen and dialog, no horizontal page scroll and touch targets ≥ 44 px.
+- Each E2E test starts with empty `localStorage` (a fresh Playwright browser context).
 - Each implementation step starts with a failing test (TDD).
 
 ## 10. Out of scope (phase 1)

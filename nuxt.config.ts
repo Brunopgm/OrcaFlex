@@ -2,13 +2,15 @@
 export default defineNuxtConfig({
   modules: ['@nuxt/ui', '@nuxt/eslint', '@nuxt/test-utils/module'],
   // Private quoting tool: no SEO need, so pages render in the browser (SPA).
-  // Server routes under server/api still run on the Nuxt server.
+  // From the Firebase phase on, server routes under server/api run on the Nuxt server.
   ssr: false,
   css: ['~/assets/css/main.css'],
   app: {
     head: {
       htmlAttrs: { lang: 'pt-BR' },
-      title: 'OrcaFlex'
+      title: 'OrcaFlex',
+      // Private tool: keep it out of search results.
+      meta: [{ name: 'robots', content: 'noindex, nofollow' }]
     }
   },
   compatibilityDate: '2025-07-15',

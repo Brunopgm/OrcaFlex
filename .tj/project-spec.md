@@ -6,7 +6,7 @@ Quoting app for the Brazilian market: build quotes from catalog items and fixed 
 
 ## Technical
 
-- Nuxt 4 single app, `ssr: false`, backend in `server/api` (`docs/decisions/0001-nuxt-single-app.md`).
+- Nuxt 4 single app, `ssr: false`; from the Firebase phase on, backend in `server/api` (`docs/decisions/0001-nuxt-single-app.md`).
 - Nuxt UI v4 (pt_br locale), TypeScript, ESLint (`@nuxt/eslint`).
 - Tests: Vitest (`unit` and `nuxt` projects), Playwright on phone, tablet and desktop.
 - Phase 1: editable catalog and quotes in browser `localStorage` behind a data-access interface (`docs/decisions/0002-phase-1-local-storage.md`); Firebase via `server/api` later.

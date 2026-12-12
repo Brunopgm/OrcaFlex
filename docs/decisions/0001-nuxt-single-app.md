@@ -1,6 +1,6 @@
 # 0001 — Nuxt as a single app (frontend + API)
 
-- Status: accepted
+- Status: accepted (phase-1 storage amended by `0002-phase-1-local-storage.md`)
 - Date: 2026-12-12
 
 ## Context
