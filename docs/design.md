@@ -1,6 +1,6 @@
 # Design: OrcaFlex (orçamento de janelas)
 
-Status: rascunho com os ajustes pedidos em 11/12/2026. Os itens marcados como **premissa** precisam de confirmação.
+Status: rascunho com os ajustes pedidos em 11/12/2026. As premissas foram confirmadas pelo usuário (ver o fim do documento).
 
 ## Objetivo
 
@@ -76,11 +76,11 @@ Quando houver base, a intenção é usar Firestore com coleções `componentes`,
 - **E2E (Playwright):** abrir a tela, preencher quantidade e metragem, conferir subtotal e total, salvar e ver o orçamento na lista, limpar.
 - Cada passo do plano nasce com teste que falha antes do código (TDD).
 
-## Premissas a confirmar
+## Premissas confirmadas
 
-1. **Metragem:** só componentes `m2` (como o vidro) dependem da área; os demais dependem só da quantidade. A área é informada por janela (não por item inteiro).
-2. **Preço fechado:** quando existe, substitui a soma inteira, inclusive a parte por m².
+1. **Metragem:** por ora, só o vidro é cobrado por m²; os demais componentes dependem só da quantidade. A área é informada por janela.
+2. **Preço fechado:** definido por modelo. Quando existe, substitui a soma inteira daquele modelo (inclusive a parte por m²) e não afeta os outros modelos.
 
 ## Decisões pendentes
 
-Base de dados, servidor de APIs, hospedagem, autenticação, edição de preços pela interface e integração com Firebase.
+Base de dados, servidor de APIs, hospedagem, autenticação, edição de preços pela interface e integração com Firebase. Os próximos passos estão em `docs/roadmap.md`.

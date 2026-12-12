@@ -8,7 +8,7 @@ Aplicação de orçamentos em Vue.js. Idioma do projeto: português (pt-BR).
 - O usuário pode **salvar** o orçamento depois, se quiser.
 - Orçamento de janelas: cada modelo é composto por componentes, e o preço é calculado por **quantidade** e **metragem quadrada (m²)**.
 
-Detalhes e premissas a confirmar em `docs/design.md`.
+Detalhes e premissas em `docs/design.md`. Próximos passos em `docs/roadmap.md`.
 
 ## Stack
 
