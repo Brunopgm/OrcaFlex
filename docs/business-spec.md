@@ -1,0 +1,154 @@
+# OrcaFlex — Business Spec
+
+Status: **approved** on 2026-12-12 (TJ brainstorming).
+Approved layout: https://claude.ai/artifact/ApSKtCt7QhWQWhZ496zPF7 (screens: Simulação desktop and phone, Orçamentos salvos, Cadastro de itens e modelos).
+
+## 1. Problem and outcome
+
+OrcaFlex is a general-purpose quoting app for the Brazilian market. A user builds a quote for products made of catalog items, sees the total update live, saves it, edits it later and sends it to the customer. The reference customer is a glass shop quoting windows, but a product can be anything built from catalog items.
+
+## 2. Language
+
+- All UI text is Brazilian Portuguese (pt-BR). Money is shown as `R$ 1.027,00`, dates as `12/12/2026`, measurements with a decimal comma (`1,20 m`).
+- Code, identifiers, comments and documentation are in English.
+
+## 3. Catalog
+
+### Items
+
+| Field | Rule |
+|---|---|
+| `id` | generated |
+| `name` | required |
+| `pricingUnit` | `perSquareMeter` or `perUnit`; chosen when the item is created. **Any item can be per m²**, not only glass. |
+| `priceCents` | integer ≥ 0, price per m² or per unit |
+
+Sample data (fictitious prices):
+
+| Item | Charged | Price |
+|---|---|---|
+| Vidro A | per m² | R$ 180,00 |
+| Vidro B | per m² | R$ 240,00 |
+| Tela mosquiteira | per m² | R$ 90,00 |
+| Kit de instalação padrão | per unit | R$ 45,00 |
+| Kit de instalação Versolik | per unit | R$ 85,00 |
+| Fechadura/trinco | per unit | R$ 32,00 |
+| Trilho | per unit | R$ 60,00 |
+| Roldanas | per unit | R$ 28,00 |
+| Puxador | per unit | R$ 18,00 |
+
+### Fixed models
+
+| Field | Rule |
+|---|---|
+| `id` | generated |
+| `name` | required |
+| `items` | list of `{ itemId, quantity }`. Per-unit items have their own quantity per model (e.g. Roldanas × 4). Per-m² items use the product line's measurements. |
+| `fixedPriceCents` | optional. When set, it replaces the whole item sum of **that model only** (including the per-m² part). |
+
+Sample models: Janela Padrão (Vidro A, Kit padrão, Fechadura/trinco), Janela Versolik (Vidro A, Kit Versolik, Fechadura/trinco), Janela Stanley (Vidro A, Trilho, Roldanas, Fechadura/trinco), Janela Stanley com tela (Vidro A, Tela mosquiteira, Trilho, Roldanas, Fechadura/trinco). Per-unit quantities for the sample data are 1 unless decided otherwise in planning.
+
+## 4. Quote
+
+### Customer
+
+- Name and phone are **required** to save; email is optional.
+- The quote date is filled in automatically and is read-only.
+
+### Product lines
+
+A quote has one or more product lines. Each line is:
+
+- **Fixed model** (`modelId`), or
+- **Custom product** (`name` + items picked from the catalog with a quantity for per-unit items). Custom products are always the sum of their items; they never have a fixed price.
+
+Rules:
+
+- `quantity` is an integer ≥ 1.
+- **One width × length per product line**, used by every per-m² item in that line. Asked only when the line contains at least one per-m² item.
+- The **same model can be added more than once** as separate lines (e.g. different sizes).
+- Fixed-price models that include per-m² items still ask for and store the measurements, but the measurements do not change the price.
+
+### Pricing
+
+- Money is always integer cents. No floating point.
+- Width and length are stored as integer **centimetres**. Area (cm²) = width × length.
+- Price of one unit of a line:
+  - fixed model with `fixedPriceCents`: that price;
+  - otherwise the sum of its items: per-unit item = `priceCents × itemQuantity`; per-m² item = `priceCents × areaCm2 / 10000`.
+- Line subtotal = unit price × quantity, rounded **half up once per line**, to cents.
+- Quote total = sum of line subtotals.
+- Pricing is a pure function with no UI dependency, built test-first.
+
+### Price snapshot
+
+- A saved quote **keeps the prices it was made with**; its total never changes when the catalog changes.
+- Products added while editing a saved quote use the current catalog prices.
+
+### Quote record
+
+`id`, `number` (automatic, sequential), `createdAt`, `customer { name, phone, email? }`, `lines` (with the item prices captured at the time), `totalCents`.
+
+## 5. Screens (per approved layout)
+
+### Navigation
+
+- Sidebar on desktop (Orçamentos, Cadastro de itens); ☰ menu on phones.
+- "Sair" (log out) is **hidden** until login exists.
+
+### Simulação de orçamento
+
+- Customer card (Nome, Telefone, E-mail (opcional), Data automática).
+- One card per product line: items with prices, quantity stepper (− / +), width and length inputs with "Área calculada", unit price, subtotal, delete.
+- "Adicionar produto" dialog: **Modelo fechado** (list of models, each with Adicionar) or **Personalizado** (product name, "Adicionar item" with a searchable item list, unit price preview, "Adicionar ao orçamento").
+- Resumo: one row per line, total, and buttons:
+  - **Salvar orçamento** — saves.
+  - **Salvar e enviar** — saves, then opens WhatsApp via a `wa.me` link to the customer's phone (country code +55 added) with a text summary of the quote. The user presses send in WhatsApp.
+  - **Limpar** — clears the simulation.
+- Invalid input (empty, negative, text) shows a clear message.
+
+### Orçamentos salvos
+
+- Table: Nº, Cliente, Valor, Editar (pencil); newest first. Wide tables scroll inside their own box.
+- One filter box ("Filtrar por nome ou telefone"): digits match the phone ignoring spaces, dashes and brackets; text matches the name ignoring case and accents.
+- Pencil opens "Orçamento N" dialog: created date, editable customer fields, products (tap to edit, delete, "Adicionar produto"), total, "Salvar alterações" / "Cancelar".
+
+### Cadastros
+
+- Tabs **Itens (n)** and **Modelos (n)**, each with edit and delete actions.
+- "Novo item": name, how it is charged (Por metro quadrado / Por unidade), value.
+- "Novo modelo": name, items (with per-unit quantities), optional fixed price ("Deixe vazio para somar os itens").
+
+### Responsiveness
+
+Every screen and dialog works on phone (~390 px), tablet (768–1024 px) and desktop (≥ 1280 px): fluid layout, no horizontal page scroll, touch targets ≥ 44 px.
+
+## 6. Constraints
+
+- **Phase 1:** hardcoded catalog, quotes kept in memory (lost on reload), no database, API or login.
+- Screens access data only through a data-access layer (repository) so it can later be replaced by an API/Firebase without touching the screens. Changes to that interface are reported as future API contract changes.
+- Customer name, phone and email are personal data: fictitious data only in tests, fixtures and logs; never logged.
+- No secrets in the repo: configuration via environment variables, `.env` git-ignored, `.env.example` without values.
+
+## 7. Future (documented, not built)
+
+- **Firebase/Firestore**: collections `items`, `models`, `quotes`. Access rules require authentication (never `if true`). A digits-only phone field (and likely an index) for filtering. `VITE_*` environment variables.
+- Until login exists, the database holds only fictitious data (or the local emulator).
+
+## 8. Roadmap (user-defined order)
+
+1. Project foundation (stack, conventions, AI workflow via TJ).
+2. Visual mockup — **done** (approved layout above).
+3. Firestore setup.
+4. Catalog screen (items and models).
+5. Quote screen (simulation, saved quotes, edit, send).
+6. Login.
+7. Users, roles and permissions.
+
+## 9. Out of scope (phase 1)
+
+Discounts, login and roles, email sending, database, API, hosting, multiple measurements per item within one line.
+
+## 10. Open questions
+
+None.
