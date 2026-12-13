@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { quoteTotal } from '#shared/quotes/pricing'
+import type { DraftLine } from '#shared/quotes/types'
+import { draftLineState } from '#shared/quotes/validation'
 import { formatDateBR } from '#shared/quotes/whatsapp'
 
 useHead({ title: 'Orçamentos' })
@@ -12,6 +15,22 @@ const tabs = [
 ]
 
 const today = formatDateBR(new Date())
+
+const lineStates = computed(() => draft.value.lines.map(line => ({ line, state: draftLineState(line) })))
+const summaryRows = computed(() => lineStates.value.map(({ line, state }) => ({
+  id: line.id,
+  label: `${line.quantityText.trim() || '—'} × ${line.name}`,
+  subtotalCents: state.line && state.price ? state.price.subtotalCents : null
+})))
+const total = computed(() => quoteTotal(summaryRows.value.flatMap(row => row.subtotalCents === null ? [] : [row.subtotalCents])))
+
+function updateLine(index: number, line: DraftLine) {
+  draft.value.lines[index] = line
+}
+
+function removeLine(index: number) {
+  draft.value.lines.splice(index, 1)
+}
 </script>
 
 <template>
@@ -50,6 +69,18 @@ const today = formatDateBR(new Date())
           <QuotesCustomerCard
             v-model:customer="draft.customer"
             :date-label="today"
+          />
+          <QuotesLineCard
+            v-for="(line, index) in draft.lines"
+            :key="line.id"
+            :line="line"
+            @update:line="updateLine(index, $event)"
+            @remove="removeLine(index)"
+          />
+          <QuotesQuoteSummary
+            :rows="summaryRows"
+            :total-cents="total.totalCents"
+            :error="total.overLimit ? 'O total passa de R$ 1.000.000,00.' : undefined"
           />
         </div>
       </template>
