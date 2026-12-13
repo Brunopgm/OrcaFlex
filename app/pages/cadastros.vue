@@ -4,7 +4,7 @@ import type { Item, Model } from '#shared/catalog/types'
 
 useHead({ title: 'Cadastros' })
 
-const { catalog, loadStatus, refresh } = useCatalog()
+const { catalog, loadStatus, refresh, repository } = useCatalog()
 const toast = useToast()
 
 const tab = ref('items')
@@ -37,6 +37,40 @@ function openModel(model?: Model) {
 async function onModelSaved() {
   await refresh()
   toast.add({ title: 'Modelo salvo.', color: 'success', icon: 'i-lucide-check' })
+}
+
+interface PendingDelete {
+  kind: 'item' | 'model'
+  id: string
+  revision: number
+  name: string
+  blockedBy: string[]
+}
+
+const deleteOpen = ref(false)
+const pendingDelete = ref<PendingDelete>()
+
+function askDeleteItem(item: Item) {
+  const blockedBy = modelsUsingItem(item.id, catalog.value.models).map(model => model.name)
+  pendingDelete.value = { kind: 'item', id: item.id, revision: item.revision, name: item.name, blockedBy }
+  deleteOpen.value = true
+}
+
+function askDeleteModel(model: Model) {
+  pendingDelete.value = { kind: 'model', id: model.id, revision: model.revision, name: model.name, blockedBy: [] }
+  deleteOpen.value = true
+}
+
+function removePending() {
+  const target = pendingDelete.value!
+  const record = { id: target.id, revision: target.revision }
+  return target.kind === 'item' ? repository.deleteItem(record) : repository.deleteModel(record)
+}
+
+async function onDeleted() {
+  const kind = pendingDelete.value?.kind
+  await refresh()
+  toast.add({ title: kind === 'item' ? 'Item excluído.' : 'Modelo excluído.', color: 'success', icon: 'i-lucide-check' })
 }
 
 async function onItemSaved() {
@@ -75,6 +109,7 @@ async function onItemSaved() {
           <CatalogItemsTable
             :items="catalog.items"
             @edit="openItem"
+            @delete="askDeleteItem"
           />
         </div>
       </template>
@@ -95,6 +130,7 @@ async function onItemSaved() {
               :model="model"
               :items="catalog.items"
               @edit="openModel(model)"
+              @delete="askDeleteModel(model)"
             />
           </div>
           <p
@@ -123,6 +159,15 @@ async function onItemSaved() {
       :model="editingModel"
       :saving-disabled="savingDisabled"
       @saved="onModelSaved"
+    />
+    <CatalogConfirmDelete
+      v-if="pendingDelete"
+      v-model:open="deleteOpen"
+      :kind="pendingDelete.kind"
+      :name="pendingDelete.name"
+      :blocked-by="pendingDelete.blockedBy"
+      :remove="removePending"
+      @deleted="onDeleted"
     />
   </section>
 </template>
