@@ -1,0 +1,8 @@
+# Firebase App Hosting settings (docs/decisions/0003-firebase-app-hosting.md).
+# No secrets here: on App Hosting the Admin SDK uses the backend's own service
+# account (Application Default Credentials), so no key file or private key is needed.
+runConfig:
+  # 0 = no instance kept running (and billed) while nobody uses the app.
+  minInstances: 0
+  # Caps cost and runaway scaling while the app has few users. Raise when needed.
+  maxInstances: 2

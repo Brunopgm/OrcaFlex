@@ -19,6 +19,15 @@ export default defineNuxtConfig({
       meta: [{ name: 'robots', content: 'noindex, nofollow' }]
     }
   },
+  // Server-only settings (never sent to the browser). Overridden by environment
+  // variables: NUXT_FIREBASE_PROJECT_ID. Credentials come from Application Default
+  // Credentials (App Hosting service account, or GOOGLE_APPLICATION_CREDENTIALS locally),
+  // and FIRESTORE_EMULATOR_HOST switches the Admin SDK to the emulator.
+  runtimeConfig: {
+    firebase: {
+      projectId: ''
+    }
+  },
   compatibilityDate: '2025-07-15',
   // @nuxt/devtools is not installed; enabling it only shows an install prompt.
   devtools: { enabled: false }

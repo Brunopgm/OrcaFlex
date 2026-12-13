@@ -153,7 +153,7 @@ Every screen and dialog works on phone (~390 px), tablet (768–1024 px) and des
 ## 7. Future (documented, not built)
 
 - **Firebase/Firestore**: collections `items`, `models`, `quotes`, accessed only from Nuxt server routes with the Firebase Admin SDK. Firestore rules deny all direct client access (never `if true`). Service-account credentials live in Nuxt private runtime config (environment variables), never in client code. A digits-only phone field (and likely an index) for filtering.
-- **Hosting** must run server code (e.g. Firebase App Hosting, Cloud Functions, Vercel); static-only hosting is not enough. Not decided yet.
+- **Hosting:** Firebase App Hosting (`docs/decisions/0003-firebase-app-hosting.md`); Firestore Standard edition in `southamerica-east1`, production mode, Admin SDK with Application Default Credentials. Configuration in `docs/features/03-firestore.md`.
 - Until login exists, the database holds only fictitious data (or the local emulator).
 
 ## 8. Roadmap (user-defined order)
@@ -164,7 +164,7 @@ Each step gets its own spec and plan before implementation (TJ methodology).
 |---|---|---|
 | 1 | Project foundation (stack, conventions, AI workflow via TJ) — **done** on `feat/setup-project` | — |
 | 2 | Visual mockup — **done** (approved layout above) | — |
-| 3 | Firestore setup (collections, rules, environment variables) | 1 |
+| 3 | Firestore setup (collections, rules, environment variables) — **configuration** on `feat/firestore-setup` (`docs/plans/03-firestore-plan.md`); dependencies, rules test and Admin SDK access pending | 1 |
 | 4 | Catalog screen (items and models), on `localStorage` until 3 is done — **implemented** on `feat/catalog-screen`, final TJ validation pending | 1, 2 |
 | 5 | Quote screen (simulation, saved quotes, edit, send), on `localStorage` until 3 is done | 1, 2, 4 |
 | 6 | Login | 3 |
