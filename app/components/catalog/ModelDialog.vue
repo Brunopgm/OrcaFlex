@@ -5,7 +5,7 @@ const open = defineModel<boolean>('open', { required: true })
 defineProps<{ model?: Model, savingDisabled?: boolean }>()
 const emit = defineEmits<{ saved: [model: Model] }>()
 
-const { catalog, repository } = useCatalog()
+const { catalog, actions } = useCatalog()
 
 function onSaved(model: Model) {
   open.value = false
@@ -25,7 +25,7 @@ function onSaved(model: Model) {
         :model="model"
         :catalog="catalog"
         :saving-disabled="savingDisabled"
-        :save="repository.saveModel"
+        :save="actions.saveModel"
         @saved="onSaved"
         @cancel="open = false"
       />

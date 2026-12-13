@@ -34,7 +34,10 @@ const { loadStatus } = useCatalog()
       </header>
 
       <main class="mx-auto w-full max-w-5xl flex-1 p-4 md:p-8">
-        <StorageBanner :status="loadStatus" />
+        <StorageBanner
+          :status="loadStatus"
+          @dismiss="loadStatus = 'ok'"
+        />
         <slot />
       </main>
     </div>

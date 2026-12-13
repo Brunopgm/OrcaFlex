@@ -94,3 +94,45 @@ test('another tab: lists refresh, open dialogs are kept and stale saves are refu
   await newDialog.getByRole('button', { name: 'Salvar item' }).click()
   await expect(second.getByRole('tab', { name: 'Itens (10)' })).toBeVisible()
 })
+
+test('data that breaks while the page is open: the save is refused and the warning shown', async ({ page }) => {
+  await page.goto('/cadastros')
+  await expect(page.getByRole('tab', { name: 'Itens (9)' })).toBeVisible()
+  await page.getByRole('button', { name: 'Editar Puxador' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Editar item' })
+  await dialog.getByLabel('Valor').fill('25,00')
+
+  // Same tab, so no storage event: only the save itself can notice.
+  await page.evaluate(key => localStorage.setItem(key, '{broken'), CATALOG_KEY)
+  await dialog.getByRole('button', { name: 'Salvar item' }).click()
+
+  await expect(dialog.getByRole('alert')).toContainText('o catálogo de exemplo foi restaurado. Nada foi salvo')
+  await dialog.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'não puderam ser lidos' })).toBeVisible()
+  await expect(page.getByRole('row').filter({ hasText: 'Puxador' })).toContainText('R$ 18,00 / un')
+  expect(await page.evaluate(key => localStorage.getItem(key), BACKUP_KEY)).toBe('{broken')
+})
+
+test('saving comes back when another tab makes the data readable again', async ({ context }) => {
+  const blocked = await context.newPage()
+  await blocked.addInitScript(([key, backupKey]) => {
+    localStorage.setItem(key!, '{broken')
+    const setItem = Storage.prototype.setItem
+    Storage.prototype.setItem = function (name: string, value: string) {
+      if (name === backupKey) throw new DOMException('full', 'QuotaExceededError')
+      return setItem.call(this, name, value)
+    }
+  }, [CATALOG_KEY, BACKUP_KEY])
+  await blocked.goto('/cadastros')
+  const banner = blocked.getByRole('alert').filter({ hasText: 'Não é possível salvar neste navegador no momento' })
+  await expect(banner).toBeVisible()
+
+  // A tab where the backup works backs up the broken data and restores the sample.
+  const healthy = await context.newPage()
+  await healthy.goto('/cadastros')
+  await expect(healthy.getByRole('alert').filter({ hasText: 'não puderam ser lidos' })).toBeVisible()
+
+  await expect(banner).toBeHidden()
+  await blocked.getByRole('button', { name: 'Novo item' }).click()
+  await expect(blocked.getByRole('dialog').getByRole('button', { name: 'Salvar item' })).toBeEnabled()
+})

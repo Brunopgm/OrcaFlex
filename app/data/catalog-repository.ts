@@ -41,7 +41,9 @@ export type CatalogFailure<E = never> =
   | { ok: false, reason: 'unitLocked', models: string[] }
   /** Storage refused the write (full or blocked). */
   | { ok: false, reason: 'saveFailed' }
-  /** Unreadable data could not be backed up, so saving is off for this session. */
+  /** Unreadable data could not be backed up, so saving is off until the data can be read again. */
   | { ok: false, reason: 'savingDisabled' }
+  /** Stored data had become unreadable: it was backed up, the sample restored, and nothing was changed. */
+  | { ok: false, reason: 'dataReset' }
 
 export type CatalogResult<T, E = never> = { ok: true, value: T } | CatalogFailure<E>

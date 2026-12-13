@@ -144,5 +144,7 @@ Each step: write the failing test first, implement the minimum, refactor, run th
 | No new dependencies | Dev dependency `@iconify-json/lucide` | Icons are bundled locally instead of fetched from the Iconify API at runtime. |
 | Plain `UTabs`/`URadioGroup` sizes | `app/app.config.ts` raises control sizes; pricing unit uses native radio inputs in labels | Nuxt UI's largest size is 40 px; native radios give 44 px labels and simple tests. |
 | E2E against `npm run dev` | E2E against a production build on port 3100 | The dev server's first-load compile exceeded test timeouts, and a build tests what ships. |
+| `app/pages/index.vue` redirects `/` | `routeRules` in `nuxt.config.ts` redirects `/` to `/orcamentos` (302) | Switched while investigating a blank page in E2E (the cause turned out to be dev-server compile time, see the E2E row); kept because one route rule is simpler than an empty page. When static hosting is chosen, check the host applies this redirect. |
+| Result reasons as planned | Added `dataReset` to the repository results | Final review: a save that finds the stored data unreadable now backs it up, restores the sample and refuses the change, instead of applying it to the sample or reporting "deleted in another tab". |
 | `ItemDialog`/`ModelDialog` hold the form | Forms split into `ItemForm`, `ModelForm`, `DeleteConfirmation` (tested directly); dialogs only wrap them | Modals render outside the component, which made component tests fragile. |
 

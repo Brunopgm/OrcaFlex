@@ -85,6 +85,51 @@ describe('load', () => {
   })
 })
 
+describe('stored data that breaks while the screen is open', () => {
+  it('backs it up, restores the sample and refuses the save instead of applying it', async () => {
+    const repository = repo()
+    await repository.load()
+    storage.values.set(CATALOG_KEY, '{broken')
+
+    expect(await repository.saveItem(glass)).toEqual({ ok: false, reason: 'dataReset' })
+    expect(storage.values.get(CATALOG_BACKUP_KEY)).toBe('{broken')
+    expect(storedCatalog()).toEqual(sampleCatalog())
+  })
+
+  it('reports dataReset for deletes and model saves too', async () => {
+    const repository = repo()
+    await repository.load()
+    storage.values.set(CATALOG_KEY, '{broken')
+    expect(await repository.deleteModel({ id: 'model-padrao', revision: 1 })).toEqual({ ok: false, reason: 'dataReset' })
+    storage.values.set(CATALOG_KEY, '{broken again')
+    expect(await repository.saveModel({ name: 'X', items: [{ itemId: 'item-puxador', quantity: 1 }] }))
+      .toEqual({ ok: false, reason: 'dataReset' })
+  })
+
+  it('once saving is disabled, changes never touch storage, even if a backup became possible', async () => {
+    storage.values.set(CATALOG_KEY, '{broken')
+    storage.failingKeys.add(CATALOG_BACKUP_KEY)
+    const repository = repo()
+    await repository.load()
+    storage.failingKeys.clear()
+
+    expect(await repository.saveItem(glass)).toEqual({ ok: false, reason: 'savingDisabled' })
+    expect(storage.values.get(CATALOG_KEY)).toBe('{broken')
+    expect(storage.values.has(CATALOG_BACKUP_KEY)).toBe(false)
+  })
+
+  it('load lifts saving-disabled once the stored data is readable again', async () => {
+    storage.values.set(CATALOG_KEY, '{broken')
+    storage.failingKeys.add(CATALOG_BACKUP_KEY)
+    const repository = repo()
+    await repository.load()
+    storage.values.set(CATALOG_KEY, JSON.stringify({ version: 1, data: sampleCatalog() }))
+
+    expect((await repository.load()).status).toBe('ok')
+    expect(await repository.saveItem(glass)).toMatchObject({ ok: true })
+  })
+})
+
 describe('saveItem', () => {
   it('creates an item at revision 1 at the end of the list', async () => {
     const repository = repo()

@@ -16,10 +16,10 @@ describe('StorageBanner', () => {
     expect(wrapper.text()).toContain('catálogo de exemplo')
   })
 
-  it('lets the reset warning be dismissed', async () => {
+  it('asks to dismiss the reset warning', async () => {
     const wrapper = await mountSuspended(StorageBanner, { props: { status: 'reset' } })
     await wrapper.get('button[data-slot="close"]').trigger('click')
-    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.emitted('dismiss')).toHaveLength(1)
   })
 
   it('shows a permanent banner when saving is disabled', async () => {

@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import type { ReadStatus } from '~/data/versioned-store'
+import type { StorageStatus } from '~/data/storage-status'
 
-defineProps<{ status: ReadStatus | 'loading' }>()
-
-const resetDismissed = ref(false)
+defineProps<{ status: StorageStatus }>()
+defineEmits<{ dismiss: [] }>()
 </script>
 
 <template>
   <div
-    v-if="status === 'savingDisabled' || (status === 'reset' && !resetDismissed)"
+    v-if="status === 'savingDisabled' || status === 'reset'"
     class="mb-4 md:mb-6"
   >
     <UAlert
@@ -29,7 +28,7 @@ const resetDismissed = ref(false)
       title="Os dados do catálogo salvos neste navegador não puderam ser lidos."
       description="Uma cópia deles foi guardada e o catálogo de exemplo foi restaurado."
       :close="{ size: 'xl' }"
-      @update:open="resetDismissed = true"
+      @update:open="$emit('dismiss')"
     />
   </div>
 </template>

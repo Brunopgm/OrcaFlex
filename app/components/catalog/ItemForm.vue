@@ -2,7 +2,7 @@
 import { formatBRL, MAX_CENTS, parseBRL } from '#shared/money'
 import { pricingUnitSuffix } from '#shared/catalog/format'
 import { unitLockedMessage } from '#shared/catalog/rules'
-import { MESSAGES } from '#shared/catalog/validation'
+import { MAX_NAME_LENGTH, MESSAGES } from '#shared/catalog/validation'
 import type { ItemErrors } from '#shared/catalog/validation'
 import type { Item, ItemInput, PricingUnit } from '#shared/catalog/types'
 import type { CatalogResult, RecordRef } from '~/data/catalog-repository'
@@ -39,6 +39,7 @@ async function submit() {
   const priceCents = parseBRL(priceText.value)
   const local: ItemErrors = {}
   if (name.value.trim() === '') local.name = MESSAGES.itemNameRequired
+  else if (name.value.trim().length > MAX_NAME_LENGTH) local.name = MESSAGES.nameTooLong
   if (!pricingUnit.value) local.pricingUnit = MESSAGES.pricingUnitRequired
   if (priceCents === null || priceCents > MAX_CENTS) local.priceCents = MESSAGES.priceInvalid
   errors.value = local
@@ -81,7 +82,7 @@ async function submit() {
         v-model="name"
         name="name"
         size="xl"
-        maxlength="80"
+        :maxlength="MAX_NAME_LENGTH"
         autocomplete="off"
         class="w-full"
       />

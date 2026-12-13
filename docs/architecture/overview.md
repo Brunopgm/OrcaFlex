@@ -15,13 +15,15 @@
 | Operation | Success | Failures |
 |---|---|---|
 | `load()` | `{ status, catalog }`, status `empty` (sample seeded), `ok`, `reset` (unreadable data backed up, sample restored) or `savingDisabled` | — |
-| `saveItem(input, target?)` | the saved `Item` | `invalid` (field errors), `conflict`, `notFound`, `unitLocked` (model names), `saveFailed`, `savingDisabled` |
-| `deleteItem(target)` | — | `inUse` (model names), `conflict`, `notFound`, `saveFailed`, `savingDisabled` |
-| `saveModel(input, target?)` | the saved `Model` | `invalid`, `conflict`, `notFound`, `saveFailed`, `savingDisabled` |
-| `deleteModel(target)` | — | `conflict`, `notFound`, `saveFailed`, `savingDisabled` |
+| `saveItem(input, target?)` | the saved `Item` | `invalid` (field errors), `conflict`, `notFound`, `unitLocked` (model names), `saveFailed`, `savingDisabled`, `dataReset` |
+| `deleteItem(target)` | — | `inUse` (model names), `conflict`, `notFound`, `saveFailed`, `savingDisabled`, `dataReset` |
+| `saveModel(input, target?)` | the saved `Model` | `invalid`, `conflict`, `notFound`, `saveFailed`, `savingDisabled`, `dataReset` |
+| `deleteModel(target)` | — | `conflict`, `notFound`, `saveFailed`, `savingDisabled`, `dataReset` |
 | `onExternalChange(callback)` | unsubscribe function | — |
 
-`target` is `{ id, revision }`: the record and the revision the user opened. No `target` creates a record (revision 1, ID from `crypto.randomUUID()`). Every change re-reads the stored catalog first, checks names, usage and revisions against that data, changes only its own record and increases its revision.
+`target` is `{ id, revision }`: the record and the revision the user opened. No `target` creates a record (revision 1, ID from `crypto.randomUUID()`). Every change re-reads the stored catalog first, checks names, usage and revisions against that data, changes only its own record and increases its revision. If that re-read finds unreadable data, it is backed up and the sample restored, and the change is refused with `dataReset` instead of being applied to the sample. Once `savingDisabled` is reached, changes don't touch storage at all until a later `load()` finds readable data (e.g. after another tab restores it).
+
+Names are at most 80 characters (`MAX_NAME_LENGTH`, checked in `shared/catalog/validation.ts`, not only in the form). `useCatalog()` wraps the changes: it refreshes the lists after each one and keeps the storage banner in step with every read (`app/data/storage-status.ts`).
 
 ## Phase-1 storage (`localStorage`)
 
@@ -46,6 +48,7 @@ Rules:
 - `@nuxt/ui` requires 17 `@tiptap/*` peer packages; they are not in the client bundle (checked on the minimal app).
 - Nuxt UI's largest controls are 40 px; `app/app.config.ts` raises buttons, inputs, picker options and tabs to 44 px. Re-check after Nuxt UI updates (the responsive E2E helper will fail if a size regresses).
 - The E2E off-screen check exempts only controls inside tables; other boxes that scroll sideways on purpose would need to be added.
+- **Decide in step 5:** a stored version newer than the app knows (`version > schema.version`) is treated as unreadable, as the spec says. When the format first changes to version 2, a tab still running the older app would back up the v2 data and restore the v1 sample, and with a single backup a second reset would overwrite that copy. Before introducing version 2, make a newer version disable saving instead of resetting.
 - E2E runs on Chromium only; the phone project uses the iPhone 13 profile (390 px) on Chromium, so real Safari/WebKit is not covered.
 - `robots.txt` blocks crawling and pages send `noindex`. A crawler blocked by `robots.txt` never fetches the page, so it never sees `noindex`, and the URL can still be listed from external links. When hosting is chosen, decide between allowing crawling with an `X-Robots-Tag: noindex` header, or keeping `Disallow: /` and accepting this limitation.
 

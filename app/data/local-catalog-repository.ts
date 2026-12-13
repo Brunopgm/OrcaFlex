@@ -29,11 +29,20 @@ export function createLocalCatalogRepository(options: LocalCatalogOptions): Cata
   const { storage, events, newId = () => crypto.randomUUID() } = options
   let savingDisabled = false
 
-  /** Re-reads the latest stored catalog before every change. */
-  function latest(): Catalog | null {
+  /**
+   * Re-reads the latest stored catalog before every change. Never touches storage while saving
+   * is disabled (only load() can lift that), and refuses to apply a change on top of data that
+   * had to be reset.
+   */
+  function latest(): Catalog | CatalogFailure {
+    if (savingDisabled) return { ok: false, reason: 'savingDisabled' }
     const result = readVersioned(storage, schema)
-    if (result.status === 'savingDisabled') savingDisabled = true
-    return savingDisabled ? null : result.value
+    if (result.status === 'savingDisabled') {
+      savingDisabled = true
+      return { ok: false, reason: 'savingDisabled' }
+    }
+    if (result.status === 'reset') return { ok: false, reason: 'dataReset' }
+    return result.value
   }
 
   function persist<T>(catalog: Catalog, value: T): CatalogResult<T, never> {
@@ -58,7 +67,7 @@ export function createLocalCatalogRepository(options: LocalCatalogOptions): Cata
 
     async saveItem(input, target) {
       const catalog = latest()
-      if (!catalog) return { ok: false, reason: 'savingDisabled' }
+      if (isFailure(catalog)) return catalog
 
       const current = target ? check(catalog.items, target) : undefined
       if (current && isFailure(current)) return current
@@ -84,7 +93,7 @@ export function createLocalCatalogRepository(options: LocalCatalogOptions): Cata
 
     async deleteItem(target) {
       const catalog = latest()
-      if (!catalog) return { ok: false, reason: 'savingDisabled' }
+      if (isFailure(catalog)) return catalog
 
       const current = check(catalog.items, target)
       if (isFailure(current)) return current
@@ -98,7 +107,7 @@ export function createLocalCatalogRepository(options: LocalCatalogOptions): Cata
 
     async saveModel(input, target) {
       const catalog = latest()
-      if (!catalog) return { ok: false, reason: 'savingDisabled' }
+      if (isFailure(catalog)) return catalog
 
       const current = target ? check(catalog.models, target) : undefined
       if (current && isFailure(current)) return current
@@ -122,7 +131,7 @@ export function createLocalCatalogRepository(options: LocalCatalogOptions): Cata
 
     async deleteModel(target) {
       const catalog = latest()
-      if (!catalog) return { ok: false, reason: 'savingDisabled' }
+      if (isFailure(catalog)) return catalog
 
       const current = check(catalog.models, target)
       if (isFailure(current)) return current

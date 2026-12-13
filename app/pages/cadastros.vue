@@ -4,7 +4,7 @@ import type { Item, Model } from '#shared/catalog/types'
 
 useHead({ title: 'Cadastros' })
 
-const { catalog, loadStatus, refresh, repository } = useCatalog()
+const { catalog, loadStatus, actions } = useCatalog()
 const toast = useToast()
 
 const tab = ref('items')
@@ -34,8 +34,7 @@ function openModel(model?: Model) {
   modelDialogOpen.value = true
 }
 
-async function onModelSaved() {
-  await refresh()
+function onModelSaved() {
   toast.add({ title: 'Modelo salvo.', color: 'success', icon: 'i-lucide-check' })
 }
 
@@ -64,17 +63,15 @@ function askDeleteModel(model: Model) {
 function removePending() {
   const target = pendingDelete.value!
   const record = { id: target.id, revision: target.revision }
-  return target.kind === 'item' ? repository.deleteItem(record) : repository.deleteModel(record)
+  return target.kind === 'item' ? actions.deleteItem(record) : actions.deleteModel(record)
 }
 
-async function onDeleted() {
+function onDeleted() {
   const kind = pendingDelete.value?.kind
-  await refresh()
   toast.add({ title: kind === 'item' ? 'Item excluído.' : 'Modelo excluído.', color: 'success', icon: 'i-lucide-check' })
 }
 
-async function onItemSaved() {
-  await refresh()
+function onItemSaved() {
   toast.add({ title: 'Item salvo.', color: 'success', icon: 'i-lucide-check' })
 }
 </script>

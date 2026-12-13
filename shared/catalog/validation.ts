@@ -3,8 +3,12 @@ import { isNameTaken } from './names'
 import { PRICING_UNITS } from './types'
 import type { Catalog, Item, ItemInput, ModelInput } from './types'
 
+/** Longest item or model name, counted without surrounding spaces. */
+export const MAX_NAME_LENGTH = 80
+
 export const MESSAGES = {
   itemNameRequired: 'Informe o nome do item.',
+  nameTooLong: `O nome pode ter no máximo ${MAX_NAME_LENGTH} caracteres.`,
   itemNameTaken: 'Já existe um item com esse nome',
   modelNameRequired: 'Informe o nome do modelo.',
   modelNameTaken: 'Já existe um modelo com esse nome',
@@ -24,6 +28,7 @@ export function itemErrors(input: ItemInput, items: readonly Item[], exceptId?: 
   const errors: ItemErrors = {}
 
   if (!input.name.trim()) errors.name = MESSAGES.itemNameRequired
+  else if (input.name.trim().length > MAX_NAME_LENGTH) errors.name = MESSAGES.nameTooLong
   else if (isNameTaken(input.name, items, exceptId)) errors.name = MESSAGES.itemNameTaken
 
   if (!PRICING_UNITS.includes(input.pricingUnit)) errors.pricingUnit = MESSAGES.pricingUnitRequired
@@ -37,6 +42,7 @@ export function modelErrors(input: ModelInput, catalog: Catalog, exceptId?: stri
   const errors: ModelErrors = {}
 
   if (!input.name.trim()) errors.name = MESSAGES.modelNameRequired
+  else if (input.name.trim().length > MAX_NAME_LENGTH) errors.name = MESSAGES.nameTooLong
   else if (isNameTaken(input.name, catalog.models, exceptId)) errors.name = MESSAGES.modelNameTaken
 
   const itemsError = modelItemsError(input, catalog)

@@ -20,6 +20,8 @@ export function failureMessage(failure: CatalogFailure<unknown>, kind: RecordKin
       return unitLockedMessage(failure.models)
     case 'saveFailed':
       return 'Não foi possível salvar neste navegador (armazenamento cheio ou bloqueado). O que você digitou foi mantido.'
+    case 'dataReset':
+      return 'Os dados salvos neste navegador não puderam ser lidos: uma cópia foi guardada e o catálogo de exemplo foi restaurado. Nada foi salvo; confira os dados e tente de novo.'
     case 'savingDisabled':
       return 'O salvamento está desativado neste navegador no momento, para não apagar os dados que não puderam ser lidos.'
   }

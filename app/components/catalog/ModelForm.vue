@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { formatBRL, parseBRL } from '#shared/money'
 import { matchesSearch } from '#shared/catalog/names'
-import { modelErrors } from '#shared/catalog/validation'
+import { MAX_NAME_LENGTH, modelErrors } from '#shared/catalog/validation'
 import type { ModelErrors } from '#shared/catalog/validation'
 import type { Catalog, Model, ModelInput } from '#shared/catalog/types'
 import type { CatalogResult, RecordRef } from '~/data/catalog-repository'
@@ -98,7 +98,7 @@ async function submit() {
         v-model="name"
         name="name"
         size="xl"
-        maxlength="80"
+        :maxlength="MAX_NAME_LENGTH"
         autocomplete="off"
         class="w-full"
       />

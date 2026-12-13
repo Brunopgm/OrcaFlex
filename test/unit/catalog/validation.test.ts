@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { itemErrors, MESSAGES, modelErrors } from '#shared/catalog/validation'
+import { itemErrors, MAX_NAME_LENGTH, MESSAGES, modelErrors } from '#shared/catalog/validation'
 import { sampleCatalog } from '#shared/catalog/sample'
 import { MAX_CENTS } from '#shared/money'
 import type { ItemInput, ModelInput } from '#shared/catalog/types'
@@ -101,5 +101,19 @@ describe('modelErrors', () => {
 
   it.each([-1, 2.5, MAX_CENTS + 1])('rejects fixed price %s', (fixedPriceCents) => {
     expect(modelErrors(model({ fixedPriceCents }), catalog)).toEqual({ fixedPriceCents: MESSAGES.priceInvalid })
+  })
+})
+
+describe('name length', () => {
+  it('allows names up to 80 characters, ignoring surrounding spaces', () => {
+    expect(MAX_NAME_LENGTH).toBe(80)
+    expect(itemErrors(item({ name: `  ${'a'.repeat(80)}  ` }), catalog.items)).toEqual({})
+    expect(modelErrors(model({ name: 'm'.repeat(80) }), catalog)).toEqual({})
+  })
+
+  it('rejects longer item and model names', () => {
+    expect(itemErrors(item({ name: 'a'.repeat(81) }), catalog.items)).toEqual({ name: MESSAGES.nameTooLong })
+    expect(modelErrors(model({ name: 'm'.repeat(81) }), catalog)).toEqual({ name: MESSAGES.nameTooLong })
+    expect(MESSAGES.nameTooLong).toBe('O nome pode ter no máximo 80 caracteres.')
   })
 })
