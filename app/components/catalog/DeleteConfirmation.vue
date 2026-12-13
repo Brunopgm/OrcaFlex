@@ -9,6 +9,7 @@ const props = defineProps<{
   name: string
   /** Models using the item, as seen on screen: deleting is blocked. */
   blockedBy?: string[]
+  savingDisabled?: boolean
   remove: () => Promise<CatalogResult<undefined>>
 }>()
 
@@ -71,6 +72,7 @@ async function confirm() {
         label="Excluir"
         class="justify-center"
         :loading="deleting"
+        :disabled="savingDisabled"
         @click="confirm"
       />
     </div>

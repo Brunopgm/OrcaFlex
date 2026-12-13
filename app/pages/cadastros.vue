@@ -166,6 +166,7 @@ async function onItemSaved() {
       :kind="pendingDelete.kind"
       :name="pendingDelete.name"
       :blocked-by="pendingDelete.blockedBy"
+      :saving-disabled="savingDisabled"
       :remove="removePending"
       @deleted="onDeleted"
     />

@@ -7,6 +7,7 @@ defineProps<{
   kind: RecordKind
   name: string
   blockedBy?: string[]
+  savingDisabled?: boolean
   remove: () => Promise<CatalogResult<undefined>>
 }>()
 const emit = defineEmits<{ deleted: [] }>()
@@ -29,6 +30,7 @@ function onDeleted() {
         :kind="kind"
         :name="name"
         :blocked-by="blockedBy"
+        :saving-disabled="savingDisabled"
         :remove="remove"
         @deleted="onDeleted"
         @cancel="open = false"

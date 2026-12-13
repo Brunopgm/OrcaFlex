@@ -6,7 +6,7 @@ import type { CatalogResult } from '~/data/catalog-repository'
 
 type Remove = () => Promise<CatalogResult<undefined>>
 
-async function mountConfirmation(props: { kind?: 'item' | 'model', blockedBy?: string[], remove?: ReturnType<typeof vi.fn<Remove>> } = {}) {
+async function mountConfirmation(props: { kind?: 'item' | 'model', blockedBy?: string[], savingDisabled?: boolean, remove?: ReturnType<typeof vi.fn<Remove>> } = {}) {
   const remove = props.remove ?? vi.fn<Remove>().mockResolvedValue({ ok: true, value: undefined })
   const wrapper = await mountSuspended(DeleteConfirmation, { props: { kind: 'item', name: 'Puxador', ...props, remove } })
   return { wrapper, remove }
@@ -60,5 +60,10 @@ describe('DeleteConfirmation', () => {
     await button(wrapper, 'Excluir')!.trigger('click')
     await flushPromises()
     expect(wrapper.get('[role="alert"]').text()).toContain('Este modelo foi alterado em outra aba.')
+  })
+
+  it('disables deleting while saving is disabled', async () => {
+    const { wrapper } = await mountConfirmation({ savingDisabled: true })
+    expect(button(wrapper, 'Excluir')!.attributes('disabled')).toBeDefined()
   })
 })

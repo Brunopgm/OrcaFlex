@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const menuOpen = ref(false)
+const { loadStatus } = useCatalog()
 </script>
 
 <template>
@@ -33,6 +34,7 @@ const menuOpen = ref(false)
       </header>
 
       <main class="mx-auto w-full max-w-5xl flex-1 p-4 md:p-8">
+        <StorageBanner :status="loadStatus" />
         <slot />
       </main>
     </div>
