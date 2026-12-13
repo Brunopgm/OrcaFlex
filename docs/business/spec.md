@@ -1,6 +1,6 @@
 # OrcaFlex — Business Spec
 
-Status: **approved** on 2026-12-12 (TJ brainstorming). Amended 2026-12-12: catalog editable in phase 1 with editing rules; phase-1 data in `localStorage` with failure, multi-tab and save rules; per-key backups, saving disabled when a backup can't be written, and revision checks (step-4 brainstorming, `docs/features/04-catalog.md`).
+Status: **approved** on 2026-12-12 (TJ brainstorming). Amended 2026-12-12: the quote being built is stored as a draft, phone, limits and after-save rules (step-5 brainstorming, `docs/features/05-quotes.md`); catalog editable in phase 1 with editing rules; phase-1 data in `localStorage` with failure, multi-tab and save rules; per-key backups, saving disabled when a backup can't be written, and revision checks (step-4 brainstorming, `docs/features/04-catalog.md`).
 Approved layout: https://claude.ai/artifact/ApSKtCt7QhWQWhZ496zPF7 (screens: Simulação desktop and phone, Orçamentos salvos, Cadastro de itens e modelos).
 
 ## 1. Problem and outcome
@@ -52,7 +52,7 @@ Sample models: Janela Padrão (Vidro A, Kit padrão, Fechadura/trinco), Janela V
 
 ### Customer
 
-- Name and phone are **required** to save; email is optional.
+- Name and phone are **required** to save; email is optional. A phone is valid with 10 or 11 digits (area code + number) after removing spaces, dashes, brackets and a leading +55; it is stored as those digits.
 - The quote date is filled in automatically and is read-only.
 
 ### Product lines
@@ -64,7 +64,7 @@ A quote has one or more product lines. Each line is:
 
 Rules:
 
-- `quantity` is an integer ≥ 1.
+- `quantity` is an integer from 1 to 999. Width and length are from 0,01 m to 10,00 m (at most 2 decimals). A line subtotal and the quote total must not exceed R$ 1.000.000,00.
 - **One width × length per product line**, used by every per-m² item in that line. Asked only when the line contains at least one per-m² item.
 - The **same model can be added more than once** as separate lines (e.g. different sizes).
 - Fixed-price models that include per-m² items still ask for and store the measurements, but the measurements do not change the price.
@@ -139,10 +139,10 @@ Every screen and dialog works on phone (~390 px), tablet (768–1024 px) and des
   - **Unreadable data (per key):** each key has its own single backup copy (a newer backup of that key replaces the older one). Only the unreadable key resets (catalog → sample catalog, saved quotes → empty list); the other key is untouched. A warning is shown. The original is never overwritten silently.
   - **Backup cannot be written** (e.g. storage full): the original is left untouched, a permanent banner says data can't be saved in this browser right now, and saving is disabled for that data.
   - **Save fails** (storage full or blocked, e.g. private browsing): show an error and keep what is on screen, so nothing typed is lost.
-  - **The quote being built is not stored**; only saved quotes and the catalog are ("nada é guardado até você clicar em Salvar", approved layout). Reloading the page discards an unsaved quote.
+  - **The quote being built (draft) is stored** under its own key, saved on each change, so a reload restores it (amended in step-5 brainstorming, `docs/features/05-quotes.md`; replaces the layout's "nada é guardado até você clicar em Salvar"). There is one shared draft: a tab restores it when it opens, other open tabs are never changed under the user, and the last tab to change it is what a reload shows. Saving the quote or "Limpar" clears it.
   - **Saving:** each save re-reads the latest stored data and changes only the record being saved (one quote, or one item or model). It never writes back a whole list held in the tab's memory.
   - **Revisions:** every item, model and quote has a revision number that increases on each save. If the record changed or was deleted since its dialog was opened, the save is refused with a message to reopen it. Catalog rules (blocked delete, per m² ↔ per unit) are checked against the freshly re-read data.
-  - **Several tabs:** when another tab saves, only the saved lists are refreshed (catalog and saved quotes). The quote being built, open dialogs and half-filled forms are never touched. The quote number is taken from the latest stored data at the moment of saving.
+  - **Several tabs:** when another tab saves, only the saved lists are refreshed (catalog and saved quotes). The quote being built (on screen), open dialogs and half-filled forms are never touched. The quote number is taken from the latest stored data at the moment of saving.
   - **Accepted risk (phase 1):** two tabs saving at almost the same moment can still slip past the revision check (overwriting each other) or get the same quote number.
   - **Moving to Firebase:** phase-1 `localStorage` data, including backup copies, is deleted, not imported (it holds fictitious data only). Quote numbers restart on the server.
 - Pages and components access data only through a **data-access interface** (repository). Phase 1 implements it with `localStorage`; the Firebase phase replaces it with calls to `server/api` without changing the screens. Any change to that interface is reported as a future API contract change.

@@ -13,7 +13,7 @@ The catalog (items and models) must be editable in phase 1, and quotes must be s
 - Phase 1 saves the catalog and quotes in the browser's `localStorage`.
 - Screens use a **data-access interface** (repository). Phase 1 implements it with `localStorage`; the Firebase phase implements it with calls to `server/api` (Firebase Admin SDK on the server), without changing the screens.
 - Catalog and saved quotes use separate keys, each with a schema version; older known versions are converted. On first use the sample catalog is loaded.
-- Each save re-reads the latest stored data and changes only the record being saved. The quote being built is not stored.
+- Each save re-reads the latest stored data and changes only the record being saved. The quote being built is stored as a draft under its own key (amended in step 5, `docs/features/05-quotes.md`).
 - Unreadable data is handled per key: each key has its own single backup copy, only the unreadable key resets, and the user is warned; it is never overwritten silently. If the backup cannot be written, the original stays untouched, a permanent banner is shown and saving is disabled for that data. A failed save shows an error and keeps what is on screen.
 - Every item, model and quote carries a revision number; a save is refused if the record changed or was deleted since its dialog was opened. Catalog rules are checked against freshly re-read data.
 - When another tab saves, only the saved lists are refreshed; the quote being built, open dialogs and half-filled forms are never touched. The quote number is taken from the latest stored data when saving.
