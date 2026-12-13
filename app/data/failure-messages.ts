@@ -1,9 +1,9 @@
 import { deleteBlockedMessage, unitLockedMessage } from '#shared/catalog/rules'
 import type { CatalogFailure } from './catalog-repository'
 
-export type RecordKind = 'item' | 'model'
+export type RecordKind = 'item' | 'model' | 'quote'
 
-const ARTICLE: Record<RecordKind, string> = { item: 'Este item', model: 'Este modelo' }
+const ARTICLE: Record<RecordKind, string> = { item: 'Este item', model: 'Este modelo', quote: 'Este orçamento' }
 
 /** pt-BR message for a failed save or delete. `invalid` errors are shown on their fields instead. */
 export function failureMessage(failure: CatalogFailure<unknown>, kind: RecordKind): string {
@@ -21,6 +21,9 @@ export function failureMessage(failure: CatalogFailure<unknown>, kind: RecordKin
     case 'saveFailed':
       return 'Não foi possível salvar neste navegador (armazenamento cheio ou bloqueado). O que você digitou foi mantido.'
     case 'dataReset':
+      if (kind === 'quote') {
+        return 'Os orçamentos salvos neste navegador não puderam ser lidos: uma cópia foi guardada e a lista recomeçou vazia. Nada foi salvo; tente de novo.'
+      }
       return 'Os dados salvos neste navegador não puderam ser lidos: uma cópia foi guardada e o catálogo de exemplo foi restaurado. Nada foi salvo; confira os dados e tente de novo.'
     case 'savingDisabled':
       return 'O salvamento está desativado neste navegador no momento, para não apagar os dados que não puderam ser lidos.'

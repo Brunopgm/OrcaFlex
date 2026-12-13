@@ -1,6 +1,9 @@
 <script setup lang="ts">
 const menuOpen = ref(false)
-const { loadStatus } = useCatalog()
+useCatalog()
+useQuotes()
+const statuses = useStorageStatus()
+const dataSets = ['catalog', 'quotes'] as const
 </script>
 
 <template>
@@ -35,8 +38,11 @@ const { loadStatus } = useCatalog()
 
       <main class="mx-auto w-full max-w-5xl flex-1 p-4 md:p-8">
         <StorageBanner
-          :status="loadStatus"
-          @dismiss="loadStatus = 'ok'"
+          v-for="dataSet in dataSets"
+          :key="dataSet"
+          :data-set="dataSet"
+          :status="statuses[dataSet]"
+          @dismiss="statuses[dataSet] = 'ok'"
         />
         <slot />
       </main>

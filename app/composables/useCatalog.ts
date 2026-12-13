@@ -11,7 +11,11 @@ import type { StorageStatus } from '~/data/storage-status'
 export function useCatalog() {
   const repository = useNuxtApp().$catalogRepository
   const catalog = useState<Catalog>('catalog', () => ({ items: [], models: [] }))
-  const loadStatus = useState<StorageStatus>('catalog-load-status', () => 'loading')
+  const statuses = useStorageStatus()
+  const loadStatus = computed<StorageStatus>({
+    get: () => statuses.value.catalog,
+    set: (value) => { statuses.value.catalog = value }
+  })
   const started = useState('catalog-started', () => false)
 
   async function refresh() {

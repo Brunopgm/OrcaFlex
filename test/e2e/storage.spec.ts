@@ -28,7 +28,7 @@ test('backup cannot be written: banner, saving off, original untouched', async (
   }, [CATALOG_KEY, BACKUP_KEY])
   await page.goto('/cadastros')
 
-  await expect(page.getByRole('alert').filter({ hasText: 'Não é possível salvar neste navegador no momento' })).toBeVisible()
+  await expect(page.getByRole('alert').filter({ hasText: 'Não é possível salvar o catálogo neste navegador no momento' })).toBeVisible()
   await page.getByRole('button', { name: 'Novo item' }).click()
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Salvar item' })).toBeDisabled()
   expect(await page.evaluate(key => localStorage.getItem(key), CATALOG_KEY)).toBe('{broken')
@@ -124,7 +124,7 @@ test('saving comes back when another tab makes the data readable again', async (
     }
   }, [CATALOG_KEY, BACKUP_KEY])
   await blocked.goto('/cadastros')
-  const banner = blocked.getByRole('alert').filter({ hasText: 'Não é possível salvar neste navegador no momento' })
+  const banner = blocked.getByRole('alert').filter({ hasText: 'Não é possível salvar o catálogo neste navegador no momento' })
   await expect(banner).toBeVisible()
 
   // A tab where the backup works backs up the broken data and restores the sample.
