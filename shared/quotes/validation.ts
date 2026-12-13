@@ -6,7 +6,7 @@ import { MAX_MEASURE_CM, MAX_QUANTITY, MIN_MEASURE_CM, parseMeasure, parseQuanti
 import { isValidEmail, normalizePhone } from './phone'
 import { needsMeasurements, priceLine, quoteTotal } from './pricing'
 import type { LinePrice } from './pricing'
-import type { Customer, Draft, DraftLine, QuoteInput, QuoteLine } from './types'
+import type { Customer, Draft, DraftLine, LineProduct, QuoteInput, QuoteLine } from './types'
 
 export const CUSTOMER_MESSAGES = {
   nameRequired: 'Informe o nome do cliente.',
@@ -152,16 +152,25 @@ export function quoteInputErrors(input: QuoteInput): QuoteErrors {
 }
 
 function isValidLine(line: QuoteLine): boolean {
-  const isQuantity = (value: number) => Number.isInteger(value) && value >= 1 && value <= MAX_QUANTITY
   const isMeasure = (value: number | undefined) =>
     value !== undefined && Number.isInteger(value) && value >= MIN_MEASURE_CM && value <= MAX_MEASURE_CM
 
-  if (line.name.trim() === '' || line.name.trim().length > MAX_NAME_LENGTH || line.items.length === 0) return false
-  if (!isQuantity(line.quantity)) return false
-  if (line.fixedPriceCents !== undefined && !isValidCents(line.fixedPriceCents)) return false
-  if (needsMeasurements(line.items) ? !isMeasure(line.widthCm) || !isMeasure(line.lengthCm) : line.widthCm !== undefined || line.lengthCm !== undefined) return false
+  if (!isValidProduct(line) || !isQuantity(line.quantity)) return false
+  return needsMeasurements(line.items)
+    ? isMeasure(line.widthCm) && isMeasure(line.lengthCm)
+    : line.widthCm === undefined && line.lengthCm === undefined
+}
 
-  return line.items.every(item =>
+const isQuantity = (value: number) => Number.isInteger(value) && value >= 1 && value <= MAX_QUANTITY
+
+/** A frozen product (name, item snapshots, fixed price) is complete and within the limits. */
+export function isValidProduct(product: LineProduct): boolean {
+  const name = product.name.trim()
+  if (name === '' || name.length > MAX_NAME_LENGTH || product.items.length === 0) return false
+  if (product.fixedPriceCents !== undefined && !isValidCents(product.fixedPriceCents)) return false
+  if (product.origin.kind === 'custom' && product.fixedPriceCents !== undefined) return false
+
+  return product.items.every(item =>
     item.name.trim() !== ''
     && PRICING_UNITS.includes(item.pricingUnit)
     && isValidCents(item.priceCents)
