@@ -2,7 +2,7 @@
 
 - Spec: `docs/features/04-catalog.md` (approved 2026-12-12)
 - Branch: `feat/catalog-screen`
-- Status: **waiting for approval**
+- Status: **approved**; steps 1–10 implemented, final TJ validation pending
 - Validation risk: **high** — defines the data-access interface (future API contract) and the `localStorage` data format. Final TJ validation with all five lenses.
 
 ## Objective and scope
@@ -123,8 +123,8 @@ Each step: write the failing test first, implement the minimum, refactor, run th
 | Area | Impact |
 |---|---|
 | API contract | No server API. The **catalog repository interface** (step 3) is the future API contract: operations and result types must be reported on any change. |
-| Data | New `localStorage` key `orcaflex.catalog` (versioned: `{ version: 1, items, models }`) and `orcaflex.catalog.backup`. New `revision` field on items and models. No existing data to migrate. |
-| Configuration | `vitest.config.ts`: `#shared` alias for the unit project. No environment variables. |
+| Data | New `localStorage` key `orcaflex.catalog` (versioned: `{ version: 1, data: { items, models } }`) and `orcaflex.catalog.backup`. New `revision` field on items and models. No existing data to migrate. |
+| Configuration | `vitest.config.ts`: `#shared` and `~` aliases for the unit project. `app/app.config.ts`: 44 px minimum for controls. `nuxt.config.ts`: `/` redirects to `/orcamentos`, light theme only, DevTools off. `playwright.config.ts`: E2E against a production build on port 3100. No environment variables. |
 | Security | No `v-html`; all user text rendered as text. Stored data validated at runtime before use (untrusted input). |
 | Privacy | The catalog holds no personal data. |
 | Compatibility | Node requirement unchanged (`^22.22.3 \|\| ^24.15.0 \|\| >=26.0.0`); the developer's Node update is still pending. |
@@ -135,3 +135,14 @@ Each step: write the failing test first, implement the minimum, refactor, run th
 - Lint, typecheck, unit/component tests, build and E2E pass.
 - Independent TJ validation passed as above.
 - 11 small commits on `feat/catalog-screen`; nothing pushed without approval.
+
+## Deviations found during implementation
+
+| Planned | Done | Why |
+|---|---|---|
+| Stored format `{ version: 1, items, models }` | `{ version: 1, data: { items, models } }` | One envelope (`version`, `data`) shared by every versioned key, so `versioned-store.ts` handles quotes the same way in step 5. |
+| No new dependencies | Dev dependency `@iconify-json/lucide` | Icons are bundled locally instead of fetched from the Iconify API at runtime. |
+| Plain `UTabs`/`URadioGroup` sizes | `app/app.config.ts` raises control sizes; pricing unit uses native radio inputs in labels | Nuxt UI's largest size is 40 px; native radios give 44 px labels and simple tests. |
+| E2E against `npm run dev` | E2E against a production build on port 3100 | The dev server's first-load compile exceeded test timeouts, and a build tests what ships. |
+| `ItemDialog`/`ModelDialog` hold the form | Forms split into `ItemForm`, `ModelForm`, `DeleteConfirmation` (tested directly); dialogs only wrap them | Modals render outside the component, which made component tests fragile. |
+

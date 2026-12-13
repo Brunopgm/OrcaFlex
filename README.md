@@ -23,7 +23,7 @@ npm run lint
 npm run typecheck
 npm test             # Vitest (unit + Nuxt environment)
 npx playwright install chromium   # once, before e2e
-npm run test:e2e     # Playwright: phone, tablet, desktop
+npm run test:e2e     # Playwright: phone, tablet, desktop (builds the app, serves it on port 3100)
 npm run build
 ```
 

@@ -162,10 +162,10 @@ Each step gets its own spec and plan before implementation (TJ methodology).
 
 | # | Step | Depends on |
 |---|---|---|
-| 1 | Project foundation (stack, conventions, AI workflow via TJ) — **in progress** on `feat/setup-project` | — |
+| 1 | Project foundation (stack, conventions, AI workflow via TJ) — **done** on `feat/setup-project` | — |
 | 2 | Visual mockup — **done** (approved layout above) | — |
 | 3 | Firestore setup (collections, rules, environment variables) | 1 |
-| 4 | Catalog screen (items and models), on `localStorage` until 3 is done | 1, 2 |
+| 4 | Catalog screen (items and models), on `localStorage` until 3 is done — **implemented** on `feat/catalog-screen`, final TJ validation pending | 1, 2 |
 | 5 | Quote screen (simulation, saved quotes, edit, send), on `localStorage` until 3 is done | 1, 2, 4 |
 | 6 | Login | 3 |
 | 7 | Users, roles and permissions | 6 |
