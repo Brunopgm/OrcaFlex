@@ -20,6 +20,11 @@ export default defineConfig({
       },
       {
         // Needs the Firestore emulator (Java 21+): run with `npm run test:emulator`, not `npm test`.
+        resolve: {
+          alias: {
+            '#shared': fileURLToPath(new URL('./shared', import.meta.url))
+          }
+        },
         test: {
           name: 'emulator',
           include: ['test/emulator/**/*.{test,spec}.ts'],

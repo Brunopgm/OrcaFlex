@@ -1,6 +1,6 @@
 # Feature spec — Step 3b: Catalog API (server routes on Firestore)
 
-- Status: **draft**, 2026-12-14, awaiting approval (TJ brainstorming).
+- Status: **approved** 2026-12-14; implemented on `feat/catalog-api` (plan `docs/plans/03b-catalog-api-plan.md`), emulator tests and manual validation pending.
 - Roadmap step: 3 (Firestore), part b. Depends on 3 (`docs/features/03-firestore.md`) and 4 (catalog rules, `docs/features/04-catalog.md`).
 - Decisions: `docs/decisions/0001-nuxt-single-app.md`, `0004-firebase-app-hosting.md`.
 
@@ -42,6 +42,10 @@ Every error has a JSON body `{ reason, ... }`, using the same `reason` values as
 | `409` | `unitLocked` | `models` (names) | Changing an item's pricing unit while models use it. |
 | `500` | `saveFailed` | — | Firestore refused or failed. Logged on the server without the request body. |
 | `500` | `notConfigured` | — | Server has no Firebase project ID. **New**, server only. |
+| `405` | `methodNotAllowed` | — | Unsupported method on a catalog path (e.g. `PATCH`). **New**, server only. |
+| `404` | `notFound` | — | Any other path under `/api`. |
+
+Without these two fallbacks, unknown API requests would get the app's HTML page with status 200.
 
 Not returned by the API: `savingDisabled` and `dataReset` (they describe unreadable `localStorage`). `load()` over HTTP returns status `ok`, or `empty` when there are no items and no models.
 
@@ -62,8 +66,9 @@ Cost of this choice: each write reads the whole catalog (tens of documents; the 
 |---|---|
 | `server/api/catalog/**` | Thin route handlers: parse input, call the store, map the result to status and body. |
 | `server/catalog/firestore-catalog.ts` | Catalog store on Firestore: `load`, `saveItem`, `deleteItem`, `saveModel`, `deleteModel`, returning the same `CatalogResult` types. Takes a `Firestore` instance, so tests pass the emulator's. |
+| `server/api/[...path].ts`, `server/api/catalog/**/index.ts`, `[id].ts` | JSON fallbacks (`404`, `405`). |
 | `server/catalog/request.ts` | Parsing of untrusted bodies and query strings into `ItemInput`, `ModelInput` and revisions (`badRequest` on anything else). |
-| `shared/catalog/` | Unchanged; reused as is. |
+| `shared/catalog/` | Reused as is. `CatalogFailure`, `CatalogResult` and `RecordRef` moved from `app/data/catalog-repository.ts` to `shared/catalog/results.ts` (re-exported unchanged) so the server uses the same contract without browser types. |
 
 ## Security and personal data
 
@@ -86,5 +91,5 @@ Cost of this choice: each write reads the whole catalog (tens of documents; the 
 
 ## Open questions
 
-1. Confirm route naming (`/api/catalog/items`, `/api/catalog/models`) and status codes above.
+1. ~~Route naming and status codes~~ approved 2026-12-14.
 2. App Hosting region: São Paulo does not appear among App Hosting regions; the nearest are in the US. Decide when publishing (step after login).

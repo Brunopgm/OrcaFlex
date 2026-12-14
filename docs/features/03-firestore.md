@@ -45,8 +45,8 @@ Mirrors the `localStorage` records in `docs/architecture/overview.md`; field nam
 
 | Collection | Document | Notes |
 |---|---|---|
-| `items` | `name`, `nameKey`, `pricingUnit`, `priceCents`, `revision` | `nameKey` = name normalised (case, accents, spaces) to enforce uniqueness in a transaction. |
-| `models` | `name`, `nameKey`, `items` (`{ itemId, quantity }[]`), `fixedPriceCents?`, `revision` | Blocked item delete and unit change checked in the same transaction. |
+| `items` | `name`, `pricingUnit`, `priceCents`, `revision` | Implemented in step 3b (`docs/features/03b-catalog-api.md`): uniqueness checked in a transaction that re-reads the catalog, so no `nameKey` field. |
+| `models` | `name`, `items` (`{ itemId, quantity }[]`), `fixedPriceCents?`, `revision` | Blocked item delete and unit change checked in the same transaction. |
 | `quotes` | `number`, `createdAt`, `customer { name, phone, email? }`, `lines` (price snapshot), `totalCents`, `revision` | Personal data. `phone` stored as digits. |
 | `counters/quotes` | `lastNumber` | Quote number taken in a transaction: fixes phase 1's accepted risk of duplicate numbers. |
 
