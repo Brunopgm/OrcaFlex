@@ -6,4 +6,4 @@
 - Report every change to the data-access interface, the `localStorage` data shape/version, and (later) `server/api` routes (path, method, payload, errors), plus any security or personal-data impact.
 - Never render user-entered content as HTML (no `v-html` with user data).
 - Customer name, phone and email are personal data: fictitious only in tests and fixtures, never logged.
-- Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run test:e2e`. Only report what was actually run.
+- Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run test:e2e`, and `npm run test:emulator` for Firestore changes (needs the emulator and Java 21+). Only report what was actually run.

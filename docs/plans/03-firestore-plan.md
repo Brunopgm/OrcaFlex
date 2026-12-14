@@ -19,15 +19,16 @@ npm install -D firebase-tools @firebase/rules-unit-testing
 
 The Firestore emulator needs Java 21 or newer installed on the machine.
 
-### 3. Rules test (TDD)
+### 3. Rules test (TDD) — written, to run locally
 
-- `test/rules/firestore-rules.test.ts` (reads `firebase/firestore.rules`): with `initializeTestEnvironment({ projectId: 'demo-orcaflex', firestore: { rules } })`, assert that unauthenticated and authenticated contexts fail to read and write `items/x`, `models/x`, `quotes/x`, `counters/quotes` and an arbitrary path.
-- Add a `rules` project to `vitest.config.ts` and a script `test:rules` = `firebase emulators:exec --only firestore --project demo-orcaflex "vitest run --project rules"`. Keep it out of `npm test` so the regular tests do not need Java.
+- `test/emulator/firestore-rules.test.ts` (reads `firebase/firestore.rules`): with `initializeTestEnvironment({ projectId: 'demo-orcaflex', firestore: { rules } })`, assert that unauthenticated and authenticated contexts fail to read and write `items/x`, `models/x`, `quotes/x`, `counters/quotes` and an arbitrary path.
+- `emulator` project in `vitest.config.ts` and script `test:emulator` = `firebase emulators:exec --only firestore --project demo-orcaflex "vitest run --project emulator"`. `npm test` and `test:watch` run only the `unit` and `nuxt` projects, so the regular tests do not need Java. The client SDK `firebase` is a dev dependency (the rules test needs it); the app never imports it.
 
-### 4. Admin SDK access (server only)
+### 4. Admin SDK access (server only) — written
 
-- `server/utils/firestore.ts`: initialise the Admin app once (`initializeApp({ projectId })` with `useRuntimeConfig().firebase.projectId`, credentials from ADC; `FIRESTORE_EMULATOR_HOST` is read by the SDK) and export `getDb()`.
-- Unit test against the emulator: a write and read on a throwaway collection.
+- `server/utils/firestore.ts`: `getFirestoreFor(projectId)` initialises a named Admin app once (credentials from ADC; `FIRESTORE_EMULATOR_HOST` is read by the SDK), refuses an empty project ID and a second, different project ID (`FirestoreConfigError`); `getDb()` uses `useRuntimeConfig().firebase.projectId`.
+- `test/unit/server/firestore.test.ts` (no emulator): empty ID, single initialisation, project switch refused.
+- `test/emulator/firestore-admin.test.ts`: a write, read and delete on a throwaway collection; refuses to run without `FIRESTORE_EMULATOR_HOST`.
 - No route uses it yet; the catalog API comes in its own step.
 
 ### 5. Firebase console (manual, by the developer)
@@ -39,7 +40,7 @@ The Firestore emulator needs Java 21 or newer installed on the machine.
 
 ### 6. Documentation and validation
 
-Update `docs/architecture/overview.md` with the server layer, then run `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:rules`, `npm run build` and the TJ validation.
+Update `docs/architecture/overview.md` with the server layer, then run `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:emulator`, `npm run build` and the TJ validation.
 
 ## Impacts
 

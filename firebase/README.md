@@ -19,12 +19,14 @@ New Firebase files that the CLI can point to (for example Storage rules) go here
 | `.firebaserc` (root) | Read next to `firebase.json`. Aliases `dev` = `orca-flex-dev` (default) and `prod` = `orca-flex`. The emulator always runs with `--project demo-orcaflex`, which never reaches real Firebase services. |
 | `apphosting.yaml` (root) | Firebase App Hosting reads it from the app root directory (ADR 0004). |
 | `.github/workflows/firebase-hosting-*.yml` | GitHub Actions only reads workflows from that folder (ADR 0003). |
-| `test/rules/` (planned) | Rules tests run with Vitest like the other tests (`docs/plans/03-firestore-plan.md`). |
+| `test/emulator/` | Rules and Admin SDK tests, run with Vitest inside the emulator (`npm run test:emulator`). |
+| `server/utils/firestore.ts` | Server-only Firestore access (`getDb()`), used by the `server/api` routes. |
 
 ## Commands
 
 ```
 npm run emulators      # Firestore emulator (needs Java 21+), project demo-orcaflex
+npm run test:emulator  # rules and Admin SDK tests inside the emulator
 npm run deploy:rules        # deploy rules and indexes to dev (orca-flex-dev)
 npm run deploy:rules:prod   # deploy rules and indexes to prod (orca-flex)
 ```

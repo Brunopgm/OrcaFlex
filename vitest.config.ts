@@ -18,6 +18,14 @@ export default defineConfig({
           environment: 'node'
         }
       },
+      {
+        // Needs the Firestore emulator (Java 21+): run with `npm run test:emulator`, not `npm test`.
+        test: {
+          name: 'emulator',
+          include: ['test/emulator/**/*.{test,spec}.ts'],
+          environment: 'node'
+        }
+      },
       await defineVitestProject({
         test: {
           name: 'nuxt',
