@@ -2,7 +2,7 @@
 
 - Status: **draft**, 2026-12-13, from decisions taken in chat; to be confirmed in TJ brainstorming before the server routes are built.
 - Roadmap step: 3 (depends on 1)
-- Business rules: `docs/business/spec.md` (section 7). Decisions: `docs/decisions/0001-nuxt-single-app.md`, `0002-phase-1-local-storage.md`, `0003-firebase-app-hosting.md`.
+- Business rules: `docs/business/spec.md` (section 7). Decisions: `docs/decisions/0001-nuxt-single-app.md`, `0002-phase-1-local-storage.md`, `0003-phase-1-static-hosting.md`, `0004-firebase-app-hosting.md`.
 
 ## Problem and outcome
 
@@ -16,7 +16,7 @@ This step delivers configuration only: no `server/api` routes, no screen changes
 |---|---|
 | Database | Cloud Firestore, **Standard edition** (has the daily free quota), `(default)` database. |
 | Location | `southamerica-east1` (São Paulo). Cannot be changed after creation. |
-| Start mode | **Production mode**. Rules deny all client access (`firestore.rules`). |
+| Start mode | **Production mode**. Rules deny all client access (`firebase/firestore.rules`). |
 | Access | Only from Nuxt server routes with the Firebase Admin SDK, which bypasses rules. The browser never gets Firestore credentials or config. |
 | Hosting | Firebase App Hosting (ADR 0003). Server routes run on Node, never an edge runtime. |
 | Credentials | Application Default Credentials: the App Hosting backend's service account in production; locally, the emulator (no credentials) or a key file outside the repo pointed to by `GOOGLE_APPLICATION_CREDENTIALS`. No private key in environment variables or in the repo. |
@@ -28,10 +28,10 @@ This step delivers configuration only: no `server/api` routes, no screen changes
 
 | File | Purpose |
 |---|---|
-| `firebase.json` | Rules and indexes files; emulator ports (Firestore 8080, UI 4000). |
-| `.firebaserc` | Default project `demo-orcaflex` (emulator). The real project is added locally with `firebase use --add`. |
-| `firestore.rules` | Deny all reads and writes. |
-| `firestore.indexes.json` | Composite indexes, versioned (none yet). |
+| `firebase.json` | Phase 1 static Hosting (ADR 0003), Firestore rules and indexes files, emulator ports (Firestore 8080, UI 4000). |
+| `.firebaserc` | Default project `orca-flex` (real project, used by `deploy:rules` and Hosting). The emulator always runs with `--project demo-orcaflex`. |
+| `firebase/firestore.rules` | Deny all reads and writes. |
+| `firebase/firestore.indexes.json` | Composite indexes, versioned (none yet). |
 | `apphosting.yaml` | App Hosting run settings: `minInstances: 0`, `maxInstances: 2`. No secrets. |
 | `.env.example` | `NUXT_FIREBASE_PROJECT_ID`, `FIRESTORE_EMULATOR_HOST`, `GOOGLE_APPLICATION_CREDENTIALS`, without values. |
 | `nuxt.config.ts` | Private `runtimeConfig.firebase.projectId` (server only). |

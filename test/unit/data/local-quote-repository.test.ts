@@ -31,6 +31,16 @@ beforeEach(() => {
 })
 
 describe('load', () => {
+  it('never writes over quotes saved by a newer app version', async () => {
+    const raw = JSON.stringify({ version: 2, data: { from: 'a newer app' } })
+    storage.values.set(QUOTES_KEY, raw)
+    const repository = repo()
+    expect(await repository.load()).toEqual({ status: 'newerVersion', quotes: [] })
+    expect(await repository.saveQuote(quoteInput())).toEqual({ ok: false, reason: 'savingDisabled' })
+    expect(storage.values.get(QUOTES_KEY)).toBe(raw)
+    expect(storage.values.has(QUOTES_BACKUP_KEY)).toBe(false)
+  })
+
   it('starts with an empty list', async () => {
     expect(await repo().load()).toEqual({ status: 'empty', quotes: [] })
   })
@@ -159,5 +169,16 @@ describe('onExternalChange', () => {
     stop()
     events.dispatchEvent(Object.assign(new Event('storage'), { key: QUOTES_KEY }))
     expect(callback).toHaveBeenCalledTimes(1)
+  })
+
+  it('tells an update, a reset (backup written) and a cleared storage apart', () => {
+    const callback = vi.fn()
+    repo().onExternalChange(callback)
+
+    events.dispatchEvent(Object.assign(new Event('storage'), { key: QUOTES_KEY }))
+    events.dispatchEvent(Object.assign(new Event('storage'), { key: QUOTES_BACKUP_KEY }))
+    events.dispatchEvent(Object.assign(new Event('storage'), { key: null }))
+
+    expect(callback.mock.calls).toEqual([['updated'], ['reset'], ['cleared']])
   })
 })

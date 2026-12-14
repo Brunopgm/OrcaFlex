@@ -3,7 +3,8 @@ import { priceLine, quoteTotal } from '#shared/quotes/pricing'
 import type { Quote, QuoteInput, QuoteLine } from '#shared/quotes/types'
 import { quoteInputErrors } from '#shared/quotes/validation'
 import type { QuoteFailure, QuoteRepository } from './quote-repository'
-import { readVersioned, writeVersioned } from './versioned-store'
+import { onKeyChange } from './external-change'
+import { blocksSaving, readVersioned, writeVersioned } from './versioned-store'
 import type { KeyValueStorage, VersionedSchema } from './versioned-store'
 
 export const QUOTES_KEY = 'orcaflex.quotes'
@@ -37,7 +38,7 @@ export function createLocalQuoteRepository(options: LocalQuoteOptions): QuoteRep
   function latest(): StoredQuotes | QuoteFailure {
     if (savingDisabled) return { ok: false, reason: 'savingDisabled' }
     const result = readVersioned(storage, schema)
-    if (result.status === 'savingDisabled') {
+    if (blocksSaving(result.status)) {
       savingDisabled = true
       return { ok: false, reason: 'savingDisabled' }
     }
@@ -48,7 +49,7 @@ export function createLocalQuoteRepository(options: LocalQuoteOptions): QuoteRep
   return {
     async load() {
       const result = readVersioned(storage, schema)
-      savingDisabled = result.status === 'savingDisabled'
+      savingDisabled = blocksSaving(result.status)
       return { status: result.status, quotes: result.value.quotes }
     },
 
@@ -79,11 +80,7 @@ export function createLocalQuoteRepository(options: LocalQuoteOptions): QuoteRep
     },
 
     onExternalChange(callback) {
-      const listener = (event: Event) => {
-        if ((event as StorageEvent).key === QUOTES_KEY) callback()
-      }
-      events.addEventListener('storage', listener)
-      return () => events.removeEventListener('storage', listener)
+      return onKeyChange(events, schema, callback)
     }
   }
 }

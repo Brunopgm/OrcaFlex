@@ -2,7 +2,7 @@
 
 - Spec: `docs/features/04-catalog.md` (approved 2026-12-12)
 - Branch: `feat/catalog-screen`
-- Status: **approved**; steps 1–10 implemented, final TJ validation pending
+- Status: **approved**; steps 1–11 implemented and validated (final TJ validation done; its review suggestions S1–S4 were closed on 2026-12-14 in `3bcba5d`)
 - Validation risk: **high** — defines the data-access interface (future API contract) and the `localStorage` data format. Final TJ validation with all five lenses.
 
 ## Objective and scope

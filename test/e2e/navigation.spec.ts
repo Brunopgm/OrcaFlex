@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './helpers/test'
 import type { Page } from '@playwright/test'
 
 /** Below 768 px the links live in the ☰ menu; from 768 px on, in the sidebar. */

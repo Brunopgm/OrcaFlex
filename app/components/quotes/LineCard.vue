@@ -10,6 +10,8 @@ const props = defineProps<{
   line: DraftLine
   /** Also show "required" errors (after a save attempt). */
   showErrors?: boolean
+  /** No trash button (when the line is edited on its own, in a saved quote). */
+  hideRemove?: boolean
 }>()
 
 const emit = defineEmits<{ 'update:line': [line: DraftLine], 'remove': [] }>()
@@ -39,9 +41,10 @@ function update(field: 'quantityText' | 'widthText' | 'lengthText', value: strin
   emit('update:line', { ...props.line, [field]: String(value) })
 }
 
+/** Steps a valid quantity within 1–999; an invalid one becomes 1. */
 function step(delta: number) {
-  const current = quantity.value.ok ? quantity.value.value : 1
-  update('quantityText', String(Math.min(MAX_QUANTITY, Math.max(1, current + delta))))
+  const next = quantity.value.ok ? quantity.value.value + delta : 1
+  update('quantityText', String(Math.min(MAX_QUANTITY, Math.max(1, next))))
 }
 
 function itemPrice(item: LineItemSnapshot) {
@@ -71,6 +74,7 @@ const glassName = computed(() => props.line.items.find(item => item.pricingUnit 
           </p>
         </div>
         <UButton
+          v-if="!hideRemove"
           icon="i-lucide-trash-2"
           color="error"
           variant="ghost"

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CATALOG_BACKUP_KEY, CATALOG_KEY, createLocalCatalogRepository } from '~/data/local-catalog-repository'
 import type { CatalogRepository } from '~/data/catalog-repository'
-import { sampleCatalog } from '#shared/catalog/sample'
+import { sampleCatalog } from '../../support/sample-catalog'
 import { MESSAGES } from '#shared/catalog/validation'
 import type { Catalog, ItemInput } from '#shared/catalog/types'
 import { FakeStorage } from '../../support/fake-storage'
@@ -31,13 +31,28 @@ beforeEach(() => {
   storage = new FakeStorage()
   events = new EventTarget()
   ids = 0
+  // Most tests start from the layout catalog; the app itself starts empty.
+  storage.values.set(CATALOG_KEY, JSON.stringify({ version: 1, data: sampleCatalog() }))
 })
 
+const EMPTY: Catalog = { items: [], models: [] }
+
 describe('load', () => {
-  it('seeds the sample catalog on first use', async () => {
+  it('starts with an empty catalog on first use and stores it', async () => {
+    storage.values.delete(CATALOG_KEY)
     const result = await repo().load()
-    expect(result).toEqual({ status: 'empty', catalog: sampleCatalog() })
-    expect(storedCatalog()).toEqual(sampleCatalog())
+    expect(result).toEqual({ status: 'empty', catalog: EMPTY })
+    expect(storedCatalog()).toEqual(EMPTY)
+  })
+
+  it('never writes over a catalog saved by a newer app version', async () => {
+    const raw = JSON.stringify({ version: 2, data: { from: 'a newer app' } })
+    storage.values.set(CATALOG_KEY, raw)
+    const repository = repo()
+    expect(await repository.load()).toEqual({ status: 'newerVersion', catalog: EMPTY })
+    expect(await repository.saveItem(glass)).toEqual({ ok: false, reason: 'savingDisabled' })
+    expect(storage.values.get(CATALOG_KEY)).toBe(raw)
+    expect(storage.values.has(CATALOG_BACKUP_KEY)).toBe(false)
   })
 
   it('reads what was saved before', async () => {
@@ -50,7 +65,7 @@ describe('load', () => {
   it('backs up and resets unreadable data', async () => {
     storage.values.set(CATALOG_KEY, '{broken')
     const result = await repo().load()
-    expect(result).toEqual({ status: 'reset', catalog: sampleCatalog() })
+    expect(result).toEqual({ status: 'reset', catalog: EMPTY })
     expect(storage.values.get(CATALOG_BACKUP_KEY)).toBe('{broken')
   })
 
@@ -86,14 +101,14 @@ describe('load', () => {
 })
 
 describe('stored data that breaks while the screen is open', () => {
-  it('backs it up, restores the sample and refuses the save instead of applying it', async () => {
+  it('backs it up, empties the catalog and refuses the save instead of applying it', async () => {
     const repository = repo()
     await repository.load()
     storage.values.set(CATALOG_KEY, '{broken')
 
     expect(await repository.saveItem(glass)).toEqual({ ok: false, reason: 'dataReset' })
     expect(storage.values.get(CATALOG_BACKUP_KEY)).toBe('{broken')
-    expect(storedCatalog()).toEqual(sampleCatalog())
+    expect(storedCatalog()).toEqual(EMPTY)
   })
 
   it('reports dataReset for deletes and model saves too', async () => {
@@ -316,5 +331,16 @@ describe('onExternalChange', () => {
     events.dispatchEvent(Object.assign(new Event('storage'), { key: CATALOG_KEY }))
 
     expect(callback).toHaveBeenCalledTimes(1)
+  })
+
+  it('tells an update, a reset (backup written) and a cleared storage apart', () => {
+    const callback = vi.fn()
+    repo().onExternalChange(callback)
+
+    events.dispatchEvent(Object.assign(new Event('storage'), { key: CATALOG_KEY }))
+    events.dispatchEvent(Object.assign(new Event('storage'), { key: CATALOG_BACKUP_KEY }))
+    events.dispatchEvent(Object.assign(new Event('storage'), { key: null }))
+
+    expect(callback.mock.calls).toEqual([['updated'], ['reset'], ['cleared']])
   })
 })

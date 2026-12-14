@@ -13,7 +13,7 @@ describe('StorageBanner', () => {
   })
 
   it.each([
-    ['catalog', 'Os dados do catálogo salvos neste navegador não puderam ser lidos.', 'catálogo de exemplo foi restaurado'],
+    ['catalog', 'Os dados do catálogo salvos neste navegador não puderam ser lidos.', 'o catálogo começou vazio'],
     ['quotes', 'Os orçamentos salvos neste navegador não puderam ser lidos.', 'a lista de orçamentos começou vazia'],
     ['draft', 'O orçamento em andamento guardado neste navegador não pôde ser lido.', 'a simulação começou vazia']
   ] as const)('warns about unreadable %s data', async (dataSet, title, detail) => {
@@ -27,6 +27,13 @@ describe('StorageBanner', () => {
     const wrapper = await mountSuspended(StorageBanner, { props: { status: 'reset', dataSet: 'quotes' } })
     await wrapper.get('button[data-slot="close"]').trigger('click')
     expect(wrapper.emitted('dismiss')).toHaveLength(1)
+  })
+
+  it.each(['catalog', 'quotes', 'draft'] as const)('explains %s data saved by a newer app version', async (dataSet) => {
+    const wrapper = await mountSuspended(StorageBanner, { props: { status: 'newerVersion', dataSet } })
+    expect(wrapper.get('[role="alert"]').text()).toContain('versão mais nova do OrcaFlex')
+    expect(wrapper.text()).toContain('Atualize a página')
+    expect(wrapper.find('button').exists()).toBe(false)
   })
 
   it.each([

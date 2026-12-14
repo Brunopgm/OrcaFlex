@@ -1,9 +1,9 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './helpers/test'
 
 const CATALOG_KEY = 'orcaflex.catalog'
 const BACKUP_KEY = 'orcaflex.catalog.backup'
 
-test('unreadable catalog: keeps a backup, restores the sample and warns', async ({ page }) => {
+test('unreadable catalog: keeps a backup, starts empty and warns', async ({ page }) => {
   await page.addInitScript(([key]) => {
     if (!sessionStorage.getItem('seeded')) {
       localStorage.setItem(key!, '{broken')
@@ -13,7 +13,7 @@ test('unreadable catalog: keeps a backup, restores the sample and warns', async 
   await page.goto('/cadastros')
 
   await expect(page.getByRole('alert').filter({ hasText: 'não puderam ser lidos' })).toBeVisible()
-  await expect(page.getByRole('tab', { name: 'Itens (9)' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Itens (0)' })).toBeVisible()
   expect(await page.evaluate(key => localStorage.getItem(key), BACKUP_KEY)).toBe('{broken')
 })
 
@@ -106,10 +106,10 @@ test('data that breaks while the page is open: the save is refused and the warni
   await page.evaluate(key => localStorage.setItem(key, '{broken'), CATALOG_KEY)
   await dialog.getByRole('button', { name: 'Salvar item' }).click()
 
-  await expect(dialog.getByRole('alert')).toContainText('o catálogo de exemplo foi restaurado. Nada foi salvo')
+  await expect(dialog.getByRole('alert')).toContainText('o catálogo começou vazio. Nada foi salvo')
   await dialog.getByRole('button', { name: 'Cancelar' }).click()
   await expect(page.getByRole('alert').filter({ hasText: 'não puderam ser lidos' })).toBeVisible()
-  await expect(page.getByRole('row').filter({ hasText: 'Puxador' })).toContainText('R$ 18,00 / un')
+  await expect(page.getByRole('tab', { name: 'Itens (0)' })).toBeVisible()
   expect(await page.evaluate(key => localStorage.getItem(key), BACKUP_KEY)).toBe('{broken')
 })
 
@@ -135,4 +135,46 @@ test('saving comes back when another tab makes the data readable again', async (
   await expect(banner).toBeHidden()
   await blocked.getByRole('button', { name: 'Novo item' }).click()
   await expect(blocked.getByRole('dialog').getByRole('button', { name: 'Salvar item' })).toBeEnabled()
+})
+
+test('catalog saved by a newer app version: left untouched, saving off, asks to reload', async ({ page }) => {
+  const newer = JSON.stringify({ version: 2, data: { from: 'a newer app' } })
+  await page.addInitScript(([key, value]) => {
+    localStorage.setItem(key!, value!)
+  }, [CATALOG_KEY, newer])
+  await page.goto('/cadastros')
+
+  await expect(page.getByRole('alert').filter({ hasText: 'versão mais nova do OrcaFlex' })).toContainText('Atualize a página')
+  await page.getByRole('button', { name: 'Novo item' }).click()
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Salvar item' })).toBeDisabled()
+  expect(await page.evaluate(key => localStorage.getItem(key), CATALOG_KEY)).toBe(newer)
+  expect(await page.evaluate(key => localStorage.getItem(key), BACKUP_KEY)).toBeNull()
+})
+
+test('another tab finds the catalog unreadable: this tab shows the warning too', async ({ context }) => {
+  const first = await context.newPage()
+  const second = await context.newPage()
+  await first.goto('/cadastros')
+  await second.goto('/cadastros')
+  await expect(second.getByRole('tab', { name: 'Itens (9)' })).toBeVisible()
+
+  // The first tab breaks the data (no storage event for itself); the second tab reads it,
+  // backs it up and empties the catalog. The first tab must not switch to that silently.
+  await first.evaluate(key => localStorage.setItem(key, '{broken'), CATALOG_KEY)
+  await expect(second.getByRole('alert').filter({ hasText: 'não puderam ser lidos' })).toBeVisible()
+
+  await expect(first.getByRole('tab', { name: 'Itens (0)' })).toBeVisible()
+  await expect(first.getByRole('alert').filter({ hasText: 'não puderam ser lidos' })).toBeVisible()
+})
+
+test('another tab clears the browser storage: this tab follows instead of keeping old data', async ({ context }) => {
+  const first = await context.newPage()
+  const second = await context.newPage()
+  await first.goto('/cadastros')
+  await second.goto('/cadastros')
+  await expect(second.getByRole('tab', { name: 'Itens (9)' })).toBeVisible()
+
+  await first.evaluate(() => localStorage.clear())
+
+  await expect(second.getByRole('tab', { name: 'Itens (0)' })).toBeVisible()
 })

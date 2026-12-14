@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CUSTOMER_MESSAGES, customProductErrors, draftLineState, QUOTE_MESSAGES, quoteFromDraft, quoteInputErrors } from '#shared/quotes/validation'
 import { lineFromModel, newDraftLine } from '#shared/quotes/snapshot'
-import { sampleCatalog } from '#shared/catalog/sample'
+import { sampleCatalog } from '../../support/sample-catalog'
 import { MESSAGES } from '#shared/catalog/validation'
 import { MEASURE_MESSAGES, QUANTITY_MESSAGES } from '#shared/quotes/measures'
 import { MAX_CENTS } from '#shared/money'

@@ -50,7 +50,7 @@ describe('readVersioned', () => {
   it.each([
     ['corrupted JSON', '{not json'],
     ['a missing envelope', JSON.stringify({ notes: [] })],
-    ['an unknown version', stored(3, { notes: [] })],
+    ['version 0', stored(0, { notes: [] })],
     ['a wrong shape', stored(2, { notes: [1, 2] })]
   ])('backs up and resets %s', (_label, raw) => {
     storage.values.set('test.notes', raw)
@@ -58,6 +58,15 @@ describe('readVersioned', () => {
     expect(readVersioned(storage, schema)).toEqual({ status: 'reset', value: { notes: ['sample'] } })
     expect(storage.values.get('test.notes.backup')).toBe(raw)
     expect(storage.values.get('test.notes')).toBe(stored(2, { notes: ['sample'] }))
+  })
+
+  it('leaves data from a newer app version untouched and asks to keep saving off', () => {
+    const raw = stored(3, { notes: ['from the future'] })
+    storage.values.set('test.notes', raw)
+
+    expect(readVersioned(storage, schema)).toEqual({ status: 'newerVersion', value: { notes: ['sample'] } })
+    expect(storage.values.get('test.notes')).toBe(raw)
+    expect(storage.values.has('test.notes.backup')).toBe(false)
   })
 
   it('keeps only one backup: a newer one replaces the older', () => {

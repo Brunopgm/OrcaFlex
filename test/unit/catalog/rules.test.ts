@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { canChangePricingUnit, deleteBlockedMessage, modelsUsingItem, unitLockedMessage } from '#shared/catalog/rules'
-import { sampleCatalog } from '#shared/catalog/sample'
+import { sampleCatalog } from '../../support/sample-catalog'
 
 const catalog = sampleCatalog()
 const byName = (name: string) => catalog.items.find(item => item.name === name)!

@@ -1,8 +1,9 @@
-# 0003 — Firebase: Firestore with App Hosting
+# 0004 — Firebase: Firestore with App Hosting
 
 - Status: accepted
 - Date: 2026-12-13
 - Completes: `0001-nuxt-single-app.md` (hosting was left undecided)
+- Follows: `0003-phase-1-static-hosting.md` (phase 1 stays on static Firebase Hosting; this decision applies once `server/api` exists)
 
 ## Context
 
@@ -11,7 +12,7 @@ ADR 0001 keeps one Nuxt app whose `server/api` routes are the backend, so hostin
 ## Decision
 
 - Host on **Firebase App Hosting**, which builds the Nuxt app and runs its server on Cloud Run. No separate backend server.
-- **Cloud Firestore**, Standard edition, `(default)` database in `southamerica-east1`, created in production mode; `firestore.rules` denies all client access and is versioned in the repo.
+- **Cloud Firestore**, Standard edition, `(default)` database in `southamerica-east1`, created in production mode; `firebase/firestore.rules` denies all client access and is versioned in the repo.
 - The Admin SDK uses **Application Default Credentials** (the App Hosting service account). No service-account key in the repo or in environment variables on the host.
 - Local development uses the Firestore emulator with the `demo-orcaflex` project ID.
 - `apphosting.yaml`: `minInstances: 0` (nothing billed while idle), `maxInstances: 2` (cost cap), raised when usage requires.

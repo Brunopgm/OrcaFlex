@@ -1,5 +1,6 @@
 import { isValidCents } from '../money'
 import { PRICING_UNITS } from './types'
+import { itemErrors, modelErrors } from './validation'
 import type { Catalog, Item, Model, ModelItem, PricingUnit } from './types'
 
 type Fields = Record<string, unknown>
@@ -33,7 +34,13 @@ export function parseCatalog(data: unknown): Catalog | null {
   const unique = (ids: string[]) => new Set(ids).size === ids.length
   if (!unique(items.map(item => item.id)) || !unique(models.map(model => model.id))) return null
 
-  return { items, models }
+  // Stored data must also pass the rules every save checks (names, units, model items).
+  const catalog = { items, models }
+  const hasErrors = (errors: object) => Object.keys(errors).length > 0
+  if (items.some(item => hasErrors(itemErrors(item, items, item.id)))) return null
+  if (models.some(model => hasErrors(modelErrors(model, catalog, model.id)))) return null
+
+  return catalog
 }
 
 function parseItem(raw: unknown): Item | null {

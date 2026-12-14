@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { itemErrors, MAX_NAME_LENGTH, MESSAGES, modelErrors } from '#shared/catalog/validation'
-import { sampleCatalog } from '#shared/catalog/sample'
+import { sampleCatalog } from '../../support/sample-catalog'
 import { MAX_CENTS } from '#shared/money'
 import type { ItemInput, ModelInput } from '#shared/catalog/types'
 

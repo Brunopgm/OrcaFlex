@@ -1,5 +1,5 @@
 import { lineFromModel, newDraftLine } from '#shared/quotes/snapshot'
-import { sampleCatalog } from '#shared/catalog/sample'
+import { sampleCatalog } from '../../support/sample-catalog'
 import type { DraftLine } from '#shared/quotes/types'
 
 const catalog = sampleCatalog()

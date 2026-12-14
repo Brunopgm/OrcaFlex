@@ -28,6 +28,16 @@ export type ReadStatus =
   | 'reset'
   /** Unreadable data could not be backed up (or storage is unavailable): saving must stay off. */
   | 'savingDisabled'
+  /**
+   * Saved by a newer app version (e.g. a tab still running an older copy): left untouched, and
+   * saving must stay off so this app never writes over data it cannot read.
+   */
+  | 'newerVersion'
+
+/** True when nothing may be written to the key until a later read finds readable data. */
+export function blocksSaving(status: ReadStatus): boolean {
+  return status === 'savingDisabled' || status === 'newerVersion'
+}
 
 export interface ReadResult<T> {
   status: ReadStatus
@@ -51,6 +61,7 @@ export function readVersioned<T>(storage: KeyValueStorage, schema: VersionedSche
   }
 
   const value = decode(raw, schema)
+  if (value === NEWER) return { status: 'newerVersion', value: schema.initial() }
   if (value !== null) return { status: 'ok', value }
 
   try {
@@ -76,7 +87,9 @@ export function writeVersioned<T>(storage: KeyValueStorage, schema: VersionedSch
   }
 }
 
-function decode<T>(raw: string, schema: VersionedSchema<T>): T | null {
+const NEWER = Symbol('newer version')
+
+function decode<T>(raw: string, schema: VersionedSchema<T>): T | null | typeof NEWER {
   let envelope: unknown
   try {
     envelope = JSON.parse(raw)
@@ -87,7 +100,8 @@ function decode<T>(raw: string, schema: VersionedSchema<T>): T | null {
 
   if (typeof envelope !== 'object' || envelope === null) return null
   const { version, data } = envelope as { version?: unknown, data?: unknown }
-  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1 || version > schema.version) return null
+  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) return null
+  if (version > schema.version) return NEWER
 
   return schema.parse(data, version)
 }

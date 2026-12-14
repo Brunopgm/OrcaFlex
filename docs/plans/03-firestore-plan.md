@@ -8,7 +8,7 @@
 
 ### 1. Repository configuration — done
 
-`firebase.json`, `.firebaserc`, `firestore.rules`, `firestore.indexes.json`, `apphosting.yaml`, `.env.example`, private `runtimeConfig`, `.gitignore`, npm scripts, ADR 0003, this plan and the spec. No new dependencies (they could not be installed in the session that wrote this step).
+`firebase.json`, `.firebaserc`, `firebase/firestore.rules`, `firebase/firestore.indexes.json`, `apphosting.yaml`, `.env.example`, private `runtimeConfig`, `.gitignore`, npm scripts, ADR 0003, this plan and the spec. Dependencies were added in a follow-up commit: `firebase-admin`, and as dev dependencies `firebase-tools` and `@firebase/rules-unit-testing`. Firestore files live in `firebase/` (see `firebase/README.md`).
 
 ### 2. Dependencies (run locally, commits the updated `package-lock.json`)
 
@@ -21,7 +21,7 @@ The Firestore emulator needs Java 21 or newer installed on the machine.
 
 ### 3. Rules test (TDD)
 
-- `test/rules/firestore-rules.test.ts`: with `initializeTestEnvironment({ projectId: 'demo-orcaflex', firestore: { rules } })`, assert that unauthenticated and authenticated contexts fail to read and write `items/x`, `models/x`, `quotes/x`, `counters/quotes` and an arbitrary path.
+- `test/rules/firestore-rules.test.ts` (reads `firebase/firestore.rules`): with `initializeTestEnvironment({ projectId: 'demo-orcaflex', firestore: { rules } })`, assert that unauthenticated and authenticated contexts fail to read and write `items/x`, `models/x`, `quotes/x`, `counters/quotes` and an arbitrary path.
 - Add a `rules` project to `vitest.config.ts` and a script `test:rules` = `firebase emulators:exec --only firestore --project demo-orcaflex "vitest run --project rules"`. Keep it out of `npm test` so the regular tests do not need Java.
 
 ### 4. Admin SDK access (server only)

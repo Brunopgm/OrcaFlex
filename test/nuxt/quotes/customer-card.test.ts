@@ -30,6 +30,31 @@ describe('CustomerCard', () => {
     expect(invalid.emitted('update:customer')).toBeUndefined()
   })
 
+  it('checks a field when it is left, and only that field', async () => {
+    const wrapper = await mountSuspended(CustomerCard, { props: { customer: { ...empty(), phone: '9000' }, dateLabel: '' } })
+    expect(wrapper.text()).not.toContain(CUSTOMER_MESSAGES.phoneInvalid)
+
+    await wrapper.get('input[name="customerPhone"]').trigger('blur')
+    expect(wrapper.text()).toContain(CUSTOMER_MESSAGES.phoneInvalid)
+    expect(wrapper.text()).not.toContain(CUSTOMER_MESSAGES.nameRequired)
+
+    await wrapper.get('input[name="customerName"]').trigger('blur')
+    expect(wrapper.text()).toContain(CUSTOMER_MESSAGES.nameRequired)
+  })
+
+  it('updates a shown message as the field is fixed, and forgets left fields once cleared', async () => {
+    const wrapper = await mountSuspended(CustomerCard, { props: { customer: { ...empty(), email: 'maria@' }, dateLabel: '' } })
+    await wrapper.get('input[name="customerEmail"]').trigger('blur')
+    expect(wrapper.text()).toContain(CUSTOMER_MESSAGES.emailInvalid)
+
+    await wrapper.setProps({ customer: { ...empty(), email: 'maria@exemplo.com' } })
+    expect(wrapper.text()).not.toContain(CUSTOMER_MESSAGES.emailInvalid)
+
+    await wrapper.setProps({ customer: empty() })
+    await wrapper.setProps({ customer: { ...empty(), email: 'x' } })
+    expect(wrapper.text()).not.toContain(CUSTOMER_MESSAGES.emailInvalid)
+  })
+
   it('shows field errors', async () => {
     const wrapper = await mountSuspended(CustomerCard, {
       props: { customer: empty(), dateLabel: '', errors: { name: CUSTOMER_MESSAGES.nameRequired, phone: CUSTOMER_MESSAGES.phoneRequired } }

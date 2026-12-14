@@ -1,10 +1,10 @@
 import { modelsUsingItem } from '#shared/catalog/rules'
 import { parseCatalog } from '#shared/catalog/parse'
-import { sampleCatalog } from '#shared/catalog/sample'
 import { itemErrors, modelErrors } from '#shared/catalog/validation'
 import type { Catalog, Item, Model } from '#shared/catalog/types'
 import type { CatalogFailure, CatalogRepository, CatalogResult, RecordRef } from './catalog-repository'
-import { readVersioned, writeVersioned } from './versioned-store'
+import { onKeyChange } from './external-change'
+import { blocksSaving, readVersioned, writeVersioned } from './versioned-store'
 import type { KeyValueStorage, VersionedSchema } from './versioned-store'
 
 export const CATALOG_KEY = 'orcaflex.catalog'
@@ -14,7 +14,7 @@ const schema: VersionedSchema<Catalog> = {
   key: CATALOG_KEY,
   backupKey: CATALOG_BACKUP_KEY,
   version: 1,
-  initial: sampleCatalog,
+  initial: () => ({ items: [], models: [] }),
   parse: data => parseCatalog(data)
 }
 
@@ -37,7 +37,7 @@ export function createLocalCatalogRepository(options: LocalCatalogOptions): Cata
   function latest(): Catalog | CatalogFailure {
     if (savingDisabled) return { ok: false, reason: 'savingDisabled' }
     const result = readVersioned(storage, schema)
-    if (result.status === 'savingDisabled') {
+    if (blocksSaving(result.status)) {
       savingDisabled = true
       return { ok: false, reason: 'savingDisabled' }
     }
@@ -61,7 +61,7 @@ export function createLocalCatalogRepository(options: LocalCatalogOptions): Cata
   return {
     async load() {
       const result = readVersioned(storage, schema)
-      savingDisabled = result.status === 'savingDisabled'
+      savingDisabled = blocksSaving(result.status)
       return { status: result.status, catalog: result.value }
     },
 
@@ -141,11 +141,7 @@ export function createLocalCatalogRepository(options: LocalCatalogOptions): Cata
     },
 
     onExternalChange(callback) {
-      const listener = (event: Event) => {
-        if ((event as StorageEvent).key === CATALOG_KEY) callback()
-      }
-      events.addEventListener('storage', listener)
-      return () => events.removeEventListener('storage', listener)
+      return onKeyChange(events, schema, callback)
     }
   }
 }
