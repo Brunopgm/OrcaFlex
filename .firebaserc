@@ -1,5 +1,7 @@
 {
   "projects": {
-    "default": "orca-flex"
+    "default": "orca-flex-dev",
+    "dev": "orca-flex-dev",
+    "prod": "orca-flex"
   }
 }

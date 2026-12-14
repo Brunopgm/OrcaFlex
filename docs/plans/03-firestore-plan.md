@@ -32,9 +32,9 @@ The Firestore emulator needs Java 21 or newer installed on the machine.
 
 ### 5. Firebase console (manual, by the developer)
 
-1. Create the project (Spark plan).
-2. Firestore: Standard edition, `southamerica-east1`, production mode.
-3. `firebase login`, `firebase use --add` (alias `prod`), `npm run deploy:rules -- --project prod`, check the rules tab shows deny-all.
+1. Two projects on the Spark plan: `orca-flex` (prod, exists) and `orca-flex-dev` (dev). If the dev ID differs, update the `dev` alias in `.firebaserc`.
+2. Firestore in each: Standard edition, `southamerica-east1`, production mode. Done for prod.
+3. `firebase login`, `npm run deploy:rules` (dev) and `npm run deploy:rules:prod`; check the rules tab shows deny-all in both.
 4. When publishing (after login exists): upgrade to Blaze, create a budget alert, create the App Hosting backend connected to the GitHub repository.
 
 ### 6. Documentation and validation

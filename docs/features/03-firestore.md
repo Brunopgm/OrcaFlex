@@ -21,6 +21,7 @@ This step delivers configuration only: no `server/api` routes, no screen changes
 | Hosting | Firebase App Hosting (ADR 0003). Server routes run on Node, never an edge runtime. |
 | Credentials | Application Default Credentials: the App Hosting backend's service account in production; locally, the emulator (no credentials) or a key file outside the repo pointed to by `GOOGLE_APPLICATION_CREDENTIALS`. No private key in environment variables or in the repo. |
 | Local development | Firestore emulator with the `demo-orcaflex` project ID (demo projects never reach real Firebase services). |
+| Projects | `orca-flex-dev` for development and shared testing, `orca-flex` for production. Same Firestore settings and rules in both; no data is copied between them. |
 | Billing | Develop on the free Spark plan with the emulator. Switch to Blaze only to publish, and set a budget alert at the same time. |
 | Data | Until login exists (step 6), only fictitious data, and nothing is published. |
 
@@ -29,7 +30,7 @@ This step delivers configuration only: no `server/api` routes, no screen changes
 | File | Purpose |
 |---|---|
 | `firebase.json` | Phase 1 static Hosting (ADR 0003), Firestore rules and indexes files, emulator ports (Firestore 8080, UI 4000). |
-| `.firebaserc` | Default project `orca-flex` (real project, used by `deploy:rules` and Hosting). The emulator always runs with `--project demo-orcaflex`. |
+| `.firebaserc` | Aliases `dev` = `orca-flex-dev` (default) and `prod` = `orca-flex`. `npm run deploy:rules` targets dev; `npm run deploy:rules:prod` targets prod. The emulator always runs with `--project demo-orcaflex`. |
 | `firebase/firestore.rules` | Deny all reads and writes. |
 | `firebase/firestore.indexes.json` | Composite indexes, versioned (none yet). |
 | `apphosting.yaml` | App Hosting run settings: `minInstances: 0`, `maxInstances: 2`. No secrets. |
@@ -59,5 +60,5 @@ Revisions keep the phase-1 meaning: a save is refused when the stored revision d
 ## Open questions
 
 1. The saved-quotes filter matches part of the phone or name. Firestore has no substring search: filter on the server over the user's quotes (fine at this scale), or change the rule to "starts with"? Decide in step 5b or in the quotes API step.
-2. Separate Firebase projects for development and production, or one project plus the emulator?
+2. ~~Separate Firebase projects for development and production?~~ Decided 2026-12-14: two projects, `orca-flex-dev` (development) and `orca-flex` (production), plus the emulator (`demo-orcaflex`) for local work and tests.
 3. Confirm App Hosting supports `southamerica-east1` when creating the backend; otherwise choose the nearest supported region (Firestore stays in São Paulo).

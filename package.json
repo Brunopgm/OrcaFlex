@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "emulators": "firebase emulators:start --only firestore --project demo-orcaflex",
-    "deploy:rules": "firebase deploy --only firestore:rules,firestore:indexes"
+    "deploy:rules": "firebase deploy --only firestore:rules,firestore:indexes --project dev",
+    "deploy:rules:prod": "firebase deploy --only firestore:rules,firestore:indexes --project prod"
   },
   "dependencies": {
     "@nuxt/ui": "^4.13.2",
