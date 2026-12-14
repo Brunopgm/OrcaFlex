@@ -6,6 +6,11 @@ Quoting app for the Brazilian market: build quotes from catalog items and fixed 
 - Architecture: [docs/architecture/overview.md](docs/architecture/overview.md)
 - Decisions: [docs/decisions/](docs/decisions/)
 
+## Screens
+
+- **Orçamentos** (`/orcamentos`): Simulação tab — customer, product lines (catalog model or custom product), measurements in metres, line prices and total; the quote being built is kept in the browser; save, send via WhatsApp, clear. The Orçamentos salvos tab (list, filter, edit) arrives in step 5b.
+- **Cadastro de itens** (`/cadastros`): catalog items and models.
+
 ## Stack
 
 Nuxt 4 (single app, browser-rendered; phase 1 stores data in `localStorage`, `server/api` arrives with Firebase), Nuxt UI v4, TypeScript, Vitest, Playwright.

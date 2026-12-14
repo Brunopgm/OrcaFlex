@@ -166,7 +166,7 @@ Each step gets its own spec and plan before implementation (TJ methodology).
 | 2 | Visual mockup — **done** (approved layout above) | — |
 | 3 | Firestore setup (collections, rules, environment variables) | 1 |
 | 4 | Catalog screen (items and models), on `localStorage` until 3 is done — **implemented** on `feat/catalog-screen`, final TJ validation pending | 1, 2 |
-| 5 | Quote screen (simulation, saved quotes, edit, send), on `localStorage` until 3 is done | 1, 2, 4 |
+| 5 | Quote screen (simulation, saved quotes, edit, send), on `localStorage` until 3 is done. Part **5a** (simulation, saving, WhatsApp, stored draft) **implemented** on `feat/quote-screen`, final TJ validation pending; part **5b** (saved-quotes list, filter, edit) pending | 1, 2, 4 |
 | 6 | Login | 3 |
 | 7 | Users, roles and permissions | 6 |
 
