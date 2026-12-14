@@ -39,9 +39,10 @@ function update(field: 'quantityText' | 'widthText' | 'lengthText', value: strin
   emit('update:line', { ...props.line, [field]: String(value) })
 }
 
+/** Steps a valid quantity within 1–999; an invalid one becomes 1. */
 function step(delta: number) {
-  const current = quantity.value.ok ? quantity.value.value : 1
-  update('quantityText', String(Math.min(MAX_QUANTITY, Math.max(1, current + delta))))
+  const next = quantity.value.ok ? quantity.value.value + delta : 1
+  update('quantityText', String(Math.min(MAX_QUANTITY, Math.max(1, next))))
 }
 
 function itemPrice(item: LineItemSnapshot) {

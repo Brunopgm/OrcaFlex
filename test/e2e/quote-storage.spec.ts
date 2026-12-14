@@ -106,6 +106,8 @@ test('a failed draft write warns without blocking, and the quote can still be sa
   await page.getByRole('button', { name: 'Salvar orçamento' }).click()
   await expect(savedToast(page, 1)).toBeVisible()
   expect(JSON.parse((await stored(page, QUOTES_KEY))!).data.quotes).toHaveLength(1)
+  // The stored draft still holds the saved quote: warn not to save it twice after a reload.
+  await expect(page.getByRole('alert').filter({ hasText: 'O orçamento 1 foi salvo, mas a simulação não pôde ser apagada' })).toBeVisible()
 })
 
 test('two tabs number quotes from the latest stored data', async ({ context }) => {

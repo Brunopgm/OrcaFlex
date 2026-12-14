@@ -31,7 +31,7 @@ function savedQuote(input: QuoteInput, number = 1): Quote {
 
 function setup(draft: Draft, saveQuote?: ReturnType<typeof vi.fn<Save>>) {
   const save = saveQuote ?? vi.fn<Save>(async input => ({ ok: true, value: savedQuote(input) }))
-  const clear = vi.fn<() => Promise<void>>().mockResolvedValue()
+  const clear = vi.fn<() => Promise<boolean>>().mockResolvedValue(true)
   const notify = vi.fn<(message: string) => void>()
   const openWindow = vi.fn<(url: string) => Window | null>().mockReturnValue({} as Window)
   const draftRef = ref(draft)
@@ -72,6 +72,18 @@ describe('useQuoteSaving', () => {
     expect(clear).toHaveBeenCalledTimes(1)
     expect(saving.showErrors.value).toBe(false)
     expect(openWindow).not.toHaveBeenCalled()
+  })
+
+  it('warns not to save again when the saved simulation could not be removed from the browser', async () => {
+    const { saving, clear } = setup(validDraft())
+    clear.mockResolvedValue(false)
+    expect(await saving.save()).toBe(true)
+    expect(saving.notCleared.value).toBe(
+      'O orçamento 1 foi salvo, mas a simulação não pôde ser apagada deste navegador. Se ela voltar ao recarregar a página, use Limpar em vez de salvar de novo.'
+    )
+
+    saving.reset()
+    expect(saving.notCleared.value).toBe('')
   })
 
   it('saves only once on a double click', async () => {

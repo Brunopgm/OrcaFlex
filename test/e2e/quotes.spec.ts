@@ -144,6 +144,33 @@ test('adds a custom product and prices it with the measurements', async ({ page 
   await expect(page.getByTestId('total')).toContainText('R$ 862,00')
 })
 
+test('the layout example adds up to R$ 1.027,00', async ({ page }) => {
+  await page.goto('/orcamentos')
+  await addModel(page, 'Janela Padrão')
+  await addModel(page, 'Janela Versolik')
+
+  // Janela Padrão: 2 × 1,00 × 1,20 m = R$ 586,00
+  const padrao = lineCards(page, 'Janela Padrão')
+  await padrao.locator('input[name="quantity"]').fill('2')
+  await fillMeasures(padrao, '1,00', '1,20')
+  await expect(padrao.getByTestId('subtotal')).toContainText('R$ 586,00')
+
+  // Janela Versolik: 1 × 1,20 × 1,50 m = R$ 441,00
+  const versolik = lineCards(page, 'Janela Versolik')
+  await fillMeasures(versolik, '1,20', '1,50')
+  await expect(versolik.getByTestId('subtotal')).toContainText('R$ 441,00')
+
+  await expect(page.getByTestId('total')).toContainText('R$ 1.027,00')
+})
+
+test('customer messages show when a field is left', async ({ page }) => {
+  await page.goto('/orcamentos')
+  await page.getByLabel('Telefone').fill('9000')
+  await page.getByLabel('E-mail (opcional)').click()
+  await expect(page.getByText('Informe o telefone com DDD, ex.: (11) 90000-0001.')).toBeVisible()
+  await expect(page.getByText('Informe o nome do cliente.')).toBeHidden()
+})
+
 test('a line keeps the prices it was added with', async ({ page }) => {
   await page.goto('/orcamentos')
   await addModel(page, 'Janela Padrão')

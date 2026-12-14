@@ -9,8 +9,8 @@ import type { QuoteResult } from '~/data/quote-repository'
 export interface QuoteSavingDeps {
   draft: Ref<Draft>
   saveQuote: (input: QuoteInput) => Promise<QuoteResult<Quote>>
-  /** Clears the simulation and the stored draft. */
-  clear: () => Promise<void>
+  /** Clears the simulation and the stored draft; false when the stored draft could not be cleared. */
+  clear: () => Promise<boolean>
   /** Shows a short success message. */
   notify: (message: string) => void
   /** Opens a URL in a new tab; null when the browser blocked it. */
@@ -29,6 +29,8 @@ export function useQuoteSaving({ draft, saveQuote, clear, notify, openWindow }: 
   const failure = ref('')
   /** Field errors returned by the repository for an `invalid` save. */
   const returnedErrors = ref<QuoteErrors>({})
+  /** Shown when a saved quote's simulation could not be removed from the browser. */
+  const notCleared = ref('')
   /** WhatsApp link to offer when the browser blocked the new tab. */
   const blockedLink = ref<string>()
 
@@ -46,6 +48,7 @@ export function useQuoteSaving({ draft, saveQuote, clear, notify, openWindow }: 
     showErrors.value = false
     failure.value = ''
     returnedErrors.value = {}
+    notCleared.value = ''
   }
 
   /** Returns true when the quote was saved. */
@@ -77,7 +80,10 @@ export function useQuoteSaving({ draft, saveQuote, clear, notify, openWindow }: 
         if (!openWindow(link)) blockedLink.value = link
       }
       reset()
-      await clear()
+      // Otherwise a reload would bring the saved quote back, and it could be saved twice.
+      if (!await clear()) {
+        notCleared.value = `O orçamento ${quote.number} foi salvo, mas a simulação não pôde ser apagada deste navegador. Se ela voltar ao recarregar a página, use Limpar em vez de salvar de novo.`
+      }
       return true
     }
     finally {
@@ -89,5 +95,5 @@ export function useQuoteSaving({ draft, saveQuote, clear, notify, openWindow }: 
     blockedLink.value = undefined
   }
 
-  return { saving, showErrors, failure, customerErrors, quoteError, blockedLink, save, reset, dismissBlockedLink }
+  return { saving, showErrors, failure, notCleared, customerErrors, quoteError, blockedLink, save, reset, dismissBlockedLink }
 }

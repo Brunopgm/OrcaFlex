@@ -37,6 +37,12 @@ describe('LineCard', () => {
     expect(typed.text()).toContain(QUANTITY_MESSAGES.invalid)
   })
 
+  it('the + button turns an invalid quantity into 1', async () => {
+    const wrapper = await mountSuspended(LineCard, { props: { line: padrao({ quantityText: 'abc' }) } })
+    await wrapper.get('button[aria-label="Aumentar quantidade"]').trigger('click')
+    expect(lastLine(wrapper).quantityText).toBe('1')
+  })
+
   it('changes the quantity with the buttons, within 1 to 999', async () => {
     const wrapper = await mountSuspended(LineCard, { props: { line: padrao() } })
     expect(wrapper.get('button[aria-label="Diminuir quantidade"]').attributes('disabled')).toBeDefined()

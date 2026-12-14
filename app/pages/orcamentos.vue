@@ -58,7 +58,7 @@ const quoteSaving = useQuoteSaving({
   notify: title => toast.add({ title, color: 'success', icon: 'i-lucide-check' }),
   openWindow
 })
-const { saving, showErrors, failure, customerErrors, quoteError, blockedLink } = quoteSaving
+const { saving, showErrors, failure, notCleared, customerErrors, quoteError, blockedLink } = quoteSaving
 const savingDisabled = computed(() => savingBlocked(quotesStatus.value))
 const simulation = useTemplateRef<HTMLElement>('simulation')
 
@@ -159,6 +159,14 @@ async function clearSimulation() {
               variant="subtle"
               icon="i-lucide-circle-alert"
               :description="failure"
+            />
+            <UAlert
+              v-if="notCleared"
+              role="alert"
+              color="warning"
+              variant="subtle"
+              icon="i-lucide-triangle-alert"
+              :description="notCleared"
             />
             <UAlert
               v-if="blockedLink"

@@ -27,9 +27,12 @@ export function useDraft() {
     else if (result === 'reset') loadStatus.value = 'reset'
   }
 
-  async function clear() {
+  /** Returns false when the stored draft could not be cleared (it would come back on reload). */
+  async function clear(): Promise<boolean> {
     draft.value = emptyDraft()
-    afterWrite(await store.clear())
+    const result = await store.clear()
+    afterWrite(result)
+    return result === 'ok' || result === 'reset'
   }
 
   if (!started.value) {
