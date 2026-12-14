@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseCatalog } from '#shared/catalog/parse'
+import type { Catalog } from '#shared/catalog/types'
 import { sampleCatalog } from '../../support/sample-catalog'
 
 describe('parseCatalog', () => {
@@ -35,5 +36,19 @@ describe('parseCatalog', () => {
     }]
   ])('rejects %s', (_label, data) => {
     expect(parseCatalog(data)).toBeNull()
+  })
+  // The same rules as a save (shared/catalog/validation.ts), so stored data can never hold
+  // what the screens would refuse.
+  it.each([
+    ['an item name over 80 characters', (c: Catalog) => { c.items[0]!.name = 'x'.repeat(81) }],
+    ['two items with the same name', (c: Catalog) => { c.items[1]!.name = ` ${c.items[0]!.name.toUpperCase()} ` }],
+    ['two models with the same name', (c: Catalog) => { c.models[1]!.name = c.models[0]!.name }],
+    ['a model name over 80 characters', (c: Catalog) => { c.models[0]!.name = 'x'.repeat(81) }],
+    ['a per-m² item used more than once in a model', (c: Catalog) => { c.models[0]!.items[0]!.quantity = 2 }],
+    ['the same item twice in a model', (c: Catalog) => { c.models[0]!.items.push({ itemId: 'item-puxador', quantity: 1 }, { itemId: 'item-puxador', quantity: 2 }) }]
+  ])('rejects %s', (_label, corrupt) => {
+    const catalog = sampleCatalog()
+    corrupt(catalog)
+    expect(parseCatalog(catalog)).toBeNull()
   })
 })

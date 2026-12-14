@@ -1,3 +1,4 @@
+import type { ExternalChange } from './external-change'
 import type { Quote, QuoteInput } from '#shared/quotes/types'
 import type { QuoteErrors } from '#shared/quotes/validation'
 import type { CatalogFailure, RecordRef } from './catalog-repository'
@@ -15,7 +16,7 @@ export interface QuoteRepository {
    */
   saveQuote(input: QuoteInput, target?: RecordRef): Promise<QuoteResult<Quote>>
   /** Calls back when another tab changes the saved quotes. Returns an unsubscribe function. */
-  onExternalChange(callback: () => void): () => void
+  onExternalChange(callback: (change: ExternalChange) => void): () => void
 }
 
 export interface QuotesLoad {

@@ -332,4 +332,15 @@ describe('onExternalChange', () => {
 
     expect(callback).toHaveBeenCalledTimes(1)
   })
+
+  it('tells an update, a reset (backup written) and a cleared storage apart', () => {
+    const callback = vi.fn()
+    repo().onExternalChange(callback)
+
+    events.dispatchEvent(Object.assign(new Event('storage'), { key: CATALOG_KEY }))
+    events.dispatchEvent(Object.assign(new Event('storage'), { key: CATALOG_BACKUP_KEY }))
+    events.dispatchEvent(Object.assign(new Event('storage'), { key: null }))
+
+    expect(callback.mock.calls).toEqual([['updated'], ['reset'], ['cleared']])
+  })
 })

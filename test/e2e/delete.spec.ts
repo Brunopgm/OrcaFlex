@@ -32,6 +32,24 @@ test('blocks deleting an item used by models and names them', async ({ page }) =
   await expect(page.getByRole('tab', { name: 'Itens (9)' })).toBeVisible()
 })
 
+test('the delete check uses the latest saved catalog, not the copy on screen', async ({ page }) => {
+  // Remove every model behind this tab's back (same tab, so no storage event): the list on
+  // screen still shows them, but deleting Vidro A must no longer be blocked.
+  await page.evaluate(() => {
+    const stored = JSON.parse(localStorage.getItem('orcaflex.catalog')!)
+    stored.data.models = []
+    localStorage.setItem('orcaflex.catalog', JSON.stringify(stored))
+  })
+  await expect(page.getByRole('tab', { name: 'Modelos (4)' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Excluir Vidro A' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Excluir item?' })
+  await expect(dialog.getByRole('alert')).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Excluir', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByRole('tab', { name: 'Itens (8)' })).toBeVisible()
+})
+
 test('deletes a model after confirmation', async ({ page }) => {
   await page.getByRole('tab', { name: 'Modelos (4)' }).click()
   await page.getByRole('button', { name: 'Excluir Janela Versolik' }).click()

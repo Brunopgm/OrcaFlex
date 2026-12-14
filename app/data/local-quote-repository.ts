@@ -3,6 +3,7 @@ import { priceLine, quoteTotal } from '#shared/quotes/pricing'
 import type { Quote, QuoteInput, QuoteLine } from '#shared/quotes/types'
 import { quoteInputErrors } from '#shared/quotes/validation'
 import type { QuoteFailure, QuoteRepository } from './quote-repository'
+import { onKeyChange } from './external-change'
 import { blocksSaving, readVersioned, writeVersioned } from './versioned-store'
 import type { KeyValueStorage, VersionedSchema } from './versioned-store'
 
@@ -79,11 +80,7 @@ export function createLocalQuoteRepository(options: LocalQuoteOptions): QuoteRep
     },
 
     onExternalChange(callback) {
-      const listener = (event: Event) => {
-        if ((event as StorageEvent).key === QUOTES_KEY) callback()
-      }
-      events.addEventListener('storage', listener)
-      return () => events.removeEventListener('storage', listener)
+      return onKeyChange(events, schema, callback)
     }
   }
 }

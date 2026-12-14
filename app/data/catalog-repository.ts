@@ -1,3 +1,4 @@
+import type { ExternalChange } from './external-change'
 import type { Catalog, Item, ItemInput, Model, ModelInput } from '#shared/catalog/types'
 import type { ItemErrors, ModelErrors } from '#shared/catalog/validation'
 import type { ReadStatus } from './versioned-store'
@@ -15,7 +16,7 @@ export interface CatalogRepository {
   saveModel(input: ModelInput, target?: RecordRef): Promise<CatalogResult<Model, ModelErrors>>
   deleteModel(target: RecordRef): Promise<CatalogResult<undefined>>
   /** Calls back when another tab changes the catalog. Returns an unsubscribe function. */
-  onExternalChange(callback: () => void): () => void
+  onExternalChange(callback: (change: ExternalChange) => void): () => void
 }
 
 export interface CatalogLoad {

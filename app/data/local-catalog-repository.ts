@@ -3,6 +3,7 @@ import { parseCatalog } from '#shared/catalog/parse'
 import { itemErrors, modelErrors } from '#shared/catalog/validation'
 import type { Catalog, Item, Model } from '#shared/catalog/types'
 import type { CatalogFailure, CatalogRepository, CatalogResult, RecordRef } from './catalog-repository'
+import { onKeyChange } from './external-change'
 import { blocksSaving, readVersioned, writeVersioned } from './versioned-store'
 import type { KeyValueStorage, VersionedSchema } from './versioned-store'
 
@@ -140,11 +141,7 @@ export function createLocalCatalogRepository(options: LocalCatalogOptions): Cata
     },
 
     onExternalChange(callback) {
-      const listener = (event: Event) => {
-        if ((event as StorageEvent).key === CATALOG_KEY) callback()
-      }
-      events.addEventListener('storage', listener)
-      return () => events.removeEventListener('storage', listener)
+      return onKeyChange(events, schema, callback)
     }
   }
 }

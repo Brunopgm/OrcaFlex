@@ -150,3 +150,31 @@ test('catalog saved by a newer app version: left untouched, saving off, asks to 
   expect(await page.evaluate(key => localStorage.getItem(key), CATALOG_KEY)).toBe(newer)
   expect(await page.evaluate(key => localStorage.getItem(key), BACKUP_KEY)).toBeNull()
 })
+
+test('another tab finds the catalog unreadable: this tab shows the warning too', async ({ context }) => {
+  const first = await context.newPage()
+  const second = await context.newPage()
+  await first.goto('/cadastros')
+  await second.goto('/cadastros')
+  await expect(second.getByRole('tab', { name: 'Itens (9)' })).toBeVisible()
+
+  // The first tab breaks the data (no storage event for itself); the second tab reads it,
+  // backs it up and empties the catalog. The first tab must not switch to that silently.
+  await first.evaluate(key => localStorage.setItem(key, '{broken'), CATALOG_KEY)
+  await expect(second.getByRole('alert').filter({ hasText: 'não puderam ser lidos' })).toBeVisible()
+
+  await expect(first.getByRole('tab', { name: 'Itens (0)' })).toBeVisible()
+  await expect(first.getByRole('alert').filter({ hasText: 'não puderam ser lidos' })).toBeVisible()
+})
+
+test('another tab clears the browser storage: this tab follows instead of keeping old data', async ({ context }) => {
+  const first = await context.newPage()
+  const second = await context.newPage()
+  await first.goto('/cadastros')
+  await second.goto('/cadastros')
+  await expect(second.getByRole('tab', { name: 'Itens (9)' })).toBeVisible()
+
+  await first.evaluate(() => localStorage.clear())
+
+  await expect(second.getByRole('tab', { name: 'Itens (0)' })).toBeVisible()
+})

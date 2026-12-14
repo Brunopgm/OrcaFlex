@@ -5,7 +5,7 @@ import type { Item, Model } from '#shared/catalog/types'
 
 useHead({ title: 'Cadastros' })
 
-const { catalog, loadStatus, actions } = useCatalog()
+const { catalog, loadStatus, actions, refresh } = useCatalog()
 const toast = useToast()
 
 const tab = ref('items')
@@ -50,9 +50,12 @@ interface PendingDelete {
 const deleteOpen = ref(false)
 const pendingDelete = ref<PendingDelete>()
 
-function askDeleteItem(item: Item) {
-  const blockedBy = modelsUsingItem(item.id, catalog.value.models).map(model => model.name)
-  pendingDelete.value = { kind: 'item', id: item.id, revision: item.revision, name: item.name, blockedBy }
+/** Re-reads the saved catalog first, so the "used by models" check never relies on a stale copy. */
+async function askDeleteItem(item: Item) {
+  await refresh()
+  const latest = catalog.value.items.find(entry => entry.id === item.id) ?? item
+  const blockedBy = modelsUsingItem(latest.id, catalog.value.models).map(model => model.name)
+  pendingDelete.value = { kind: 'item', id: latest.id, revision: latest.revision, name: latest.name, blockedBy }
   deleteOpen.value = true
 }
 
