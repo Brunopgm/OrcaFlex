@@ -140,3 +140,10 @@ Each step: write the failing test first, implement the minimum, refactor, run th
 - Lint, typecheck, unit/component tests, build and E2E pass.
 - Independent TJ validation: APROVADO or APROVADO COM RESSALVAS with no blocking or important findings left open.
 - One small commit per step on `feat/quote-screen`; nothing pushed without approval.
+
+## Deviations found during implementation
+
+| Planned | Done | Why |
+|---|---|---|
+| Step 8: `window.open(link, '_blank', 'noopener')` | `window.open(link, '_blank')`, then `opened.opener = null` | With the `noopener` feature, `window.open` always returns `null`, so a blocked popup could not be told apart from an opened one and the "Abrir WhatsApp" fallback would always show. Clearing `opener` keeps the new tab from reaching this page. |
+| Step 8: save flow "in a composable or a testable component" | `app/composables/useQuoteSaving.ts` takes its dependencies (`saveQuote`, `clear`, `notify`, `openWindow`); buttons in `QuoteActions.vue`; `ConfirmClear` wraps `ClearConfirmation` | The flow is tested without mounting the page. Messages are computed live from the draft once a save was attempted, so they disappear as fields are fixed. WhatsApp opens before the draft is cleared, to use the click's user activation as early as possible. |

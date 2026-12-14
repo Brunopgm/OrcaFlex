@@ -7,7 +7,9 @@ import { formatDateBR } from '#shared/quotes/whatsapp'
 
 useHead({ title: 'Orçamentos' })
 
-const { draft, writeFailed, loadStatus: draftStatus } = useDraft()
+const { draft, writeFailed, loadStatus: draftStatus, clear } = useDraft()
+const { saveQuote, loadStatus: quotesStatus } = useQuotes()
+const toast = useToast()
 
 const tab = ref('simulation')
 const tabs = [
@@ -39,6 +41,47 @@ const addingProduct = ref(false)
 function addLine(product: LineProduct) {
   draft.value.lines.push(newDraftLine(product, crypto.randomUUID()))
 }
+
+/** Opens WhatsApp in a new tab without giving it access to this page. */
+function openWindow(url: string) {
+  // The 'noopener' feature would make window.open always return null, hiding a blocked popup.
+  const opened = window.open(url, '_blank')
+  if (opened) opened.opener = null
+  return opened
+}
+
+const quoteSaving = useQuoteSaving({
+  draft,
+  saveQuote,
+  clear,
+  notify: title => toast.add({ title, color: 'success', icon: 'i-lucide-check' }),
+  openWindow
+})
+const { saving, showErrors, failure, customerErrors, quoteError, blockedLink } = quoteSaving
+const savingDisabled = computed(() => quotesStatus.value === 'savingDisabled')
+const simulation = useTemplateRef<HTMLElement>('simulation')
+
+async function save(send: boolean) {
+  const saved = await quoteSaving.save({ send })
+  if (saved || !showErrors.value) return
+  await nextTick()
+  const firstError = simulation.value?.querySelector<HTMLElement>('[aria-invalid="true"], [role="alert"]')
+  firstError?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  if (firstError?.matches('input, textarea')) firstError.focus({ preventScroll: true })
+}
+
+const confirmingClear = ref(false)
+const hasData = computed(() => draft.value.lines.length > 0 || Object.values(draft.value.customer).some(value => value.trim() !== ''))
+
+function askClear() {
+  if (hasData.value) confirmingClear.value = true
+  else clearSimulation()
+}
+
+async function clearSimulation() {
+  quoteSaving.reset()
+  await clear()
+}
 </script>
 
 <template>
@@ -56,7 +99,10 @@ function addLine(product: LineProduct) {
       :ui="{ trigger: 'min-h-11', content: 'pt-4' }"
     >
       <template #simulation>
-        <div class="flex flex-col gap-4">
+        <div
+          ref="simulation"
+          class="flex flex-col gap-4"
+        >
           <p class="text-muted">
             Adicione os produtos, informe a quantidade e as medidas. O total muda na hora. O orçamento em andamento fica guardado neste navegador até você salvar ou limpar.
           </p>
@@ -77,11 +123,13 @@ function addLine(product: LineProduct) {
           <QuotesCustomerCard
             v-model:customer="draft.customer"
             :date-label="today"
+            :errors="customerErrors"
           />
           <QuotesLineCard
             v-for="(line, index) in draft.lines"
             :key="line.id"
             :line="line"
+            :show-errors="showErrors"
             @update:line="updateLine(index, $event)"
             @remove="removeLine(index)"
           />
@@ -101,7 +149,46 @@ function addLine(product: LineProduct) {
           <QuotesQuoteSummary
             :rows="summaryRows"
             :total-cents="total.totalCents"
-            :error="total.overLimit ? QUOTE_MESSAGES.totalOverLimit : undefined"
+            :error="quoteError ?? (total.overLimit ? QUOTE_MESSAGES.totalOverLimit : undefined)"
+          >
+            <UAlert
+              v-if="failure"
+              role="alert"
+              color="error"
+              variant="subtle"
+              icon="i-lucide-circle-alert"
+              :description="failure"
+            />
+            <UAlert
+              v-if="blockedLink"
+              role="status"
+              color="info"
+              variant="subtle"
+              icon="i-lucide-message-circle"
+              title="O navegador bloqueou a nova aba do WhatsApp."
+              :close="{ size: 'xl' }"
+              @update:open="quoteSaving.dismissBlockedLink()"
+            >
+              <template #description>
+                <a
+                  :href="blockedLink"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex min-h-11 items-center font-medium text-primary underline"
+                >Abrir WhatsApp</a>
+              </template>
+            </UAlert>
+            <QuotesQuoteActions
+              :saving="saving"
+              :saving-disabled="savingDisabled"
+              @save="save(false)"
+              @send="save(true)"
+              @clear="askClear"
+            />
+          </QuotesQuoteSummary>
+          <QuotesConfirmClear
+            v-model:open="confirmingClear"
+            @confirm="clearSimulation"
           />
         </div>
       </template>
