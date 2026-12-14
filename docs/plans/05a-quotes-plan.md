@@ -154,3 +154,15 @@ Each step: write the failing test first, implement the minimum, refactor, run th
 | Step 8: `window.open(link, '_blank', 'noopener')` | `window.open(link, '_blank')`, then `opened.opener = null` | With the `noopener` feature, `window.open` always returns `null`, so a blocked popup could not be told apart from an opened one and the "Abrir WhatsApp" fallback would always show. Clearing `opener` keeps the new tab from reaching this page. |
 | Step 8: save flow "in a composable or a testable component" | `app/composables/useQuoteSaving.ts` takes its dependencies (`saveQuote`, `clear`, `notify`, `openWindow`); buttons in `QuoteActions.vue`; `ConfirmClear` wraps `ClearConfirmation` | The flow is tested without mounting the page. Messages are computed live from the draft once a save was attempted, so they disappear as fields are fixed. WhatsApp opens before the draft is cleared, to use the click's user activation as early as possible. |
 | Step 10: summary buttons "in a row from `sm`/`md`" | `QuoteActions.vue` stacks them (`flex-col-reverse`: Salvar orçamento, Salvar e enviar, Limpar, as in the approved phone layout) and puts them in a row only when the summary is at least 32rem wide (container query `@lg:flex-row`) | At 820 px the sidebar leaves the summary about 460 px wide: with `sm:flex-row` the three buttons wrapped, leaving Salvar orçamento alone on a second line. The line cards keep two columns from `lg` (not `md`): at 820 px a second column would leave the product details about 120 px. |
+
+## Changes after the final validation (2026-12-14)
+
+The TJ validation of 5a returned APROVADO COM RESSALVAS; I1 was fixed in `a1763c9`. The user then asked to remove the sample/fictitious data and close every open item:
+
+| Change | Commit |
+|---|---|
+| No sample catalog: first use and unreadable data give an empty catalog; the sample is the test fixture `test/support/sample-catalog.ts`, saved by the E2E fixture `test/e2e/helpers/test.ts`. Demo notes removed. | `3f4e128` |
+| A stored version newer than the app: data left untouched, no backup, saving off, new `ReadStatus` `newerVersion` with a reload banner (catalog, quotes, draft). | `b6649e8` |
+| Step-4 review S1–S4: `onExternalChange(callback(change))` with `updated`/`reset`/`cleared`; reset in another tab shows the warning here; `localStorage.clear()` refreshes the lists; stored-catalog parser applies the save rules; delete check re-reads the catalog. | `3bcba5d` |
+| 5a review S1–S5: customer messages when a field is left; E2E for R$ 1.027,00; warning when the draft can't be cleared after a save (`useDraft.clear()` returns a boolean); `+` on an invalid quantity gives 1; demo note gone. | `cefe63e` |
+| Docs: "fictitious data only" dropped for app use (beta, real data accepted); tests and fixtures stay fictitious. | this commit |

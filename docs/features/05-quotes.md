@@ -62,7 +62,7 @@ Total: R$ 1.027,00
 
 ### Orçamentos salvos (5b)
 
-- Table: Nº, Cliente, Valor, Editar (pencil); newest first; scrolls inside its own box on small screens. Footer note "Valores e dados de cliente fictícios para demonstração."
+- Table: Nº, Cliente, Valor, Editar (pencil); newest first; scrolls inside its own box on small screens. No demo note (removed 2026-12-14).
 - One filter box "Filtrar por nome ou telefone": input with digits matches the phone digits (ignoring spaces, dashes and brackets); otherwise matches the name ignoring case and accents. Empty result shows a message.
 - Pencil opens **Orçamento N** dialog: "Criado em 12/12/2026"; editable Nome, Telefone, E-mail; products (tap a product to edit its quantity and measurements; delete; "Adicionar produto" with the same dialog as 5a); Total; **Salvar alterações** / **Cancelar**.
 - Editing keeps each existing line's snapshot prices; products added while editing use current catalog prices.
@@ -93,7 +93,7 @@ Total: R$ 1.027,00
 - Same rules as the catalog for both keys: schema version; per-key single backup; unreadable data resets only that key (quotes → empty list, draft → empty) with a warning; backup that can't be written → original untouched, permanent banner, saving disabled for that key; failed save → error, screen kept; each save re-reads and changes only its record; revisions refuse stale edits (5b).
 - **Draft:** saved on each change. If saving the draft fails, a non-blocking warning says the quote being built can't be kept in this browser right now; the screen keeps working. Other tabs never update their screen from the draft.
 - **Other tabs:** when another tab saves a quote, the saved list refreshes (5b); the draft and open dialogs are untouched.
-- **Personal data:** the draft and saved quotes hold customer name, phone and email unencrypted in this browser. Fictitious data only until Firebase and login; never logged. The WhatsApp link sends the quote summary (name, items, total) to WhatsApp, a third party, only when the user presses "Salvar e enviar".
+- **Personal data:** the draft and saved quotes hold customer name, phone and email unencrypted in this browser. Real data is accepted while the app is in beta (decided 2026-12-14); never logged. The WhatsApp link sends the quote summary (name, items, total) to WhatsApp, a third party, only when the user presses "Salvar e enviar".
 
 ### Data-access interface
 
@@ -116,7 +116,7 @@ Total: R$ 1.027,00
 
 ## Out of scope
 
-Deleting saved quotes; PDF or print; sending by email; discounts or taxes; login and Firebase; importing old data; the step-4 review suggestions S1–S4 (left open by decision).
+Deleting saved quotes; PDF or print; sending by email; discounts or taxes; login and Firebase; importing old data; the step-4 review suggestions S1–S4 (left open by decision; closed after the 5a validation, 2026-12-14).
 
 ## Open questions
 

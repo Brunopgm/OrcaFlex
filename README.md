@@ -36,4 +36,4 @@ npm run build
 
 - No secrets in the repository. Configuration via environment variables; `.env` is git-ignored.
 - Customer name, phone and email are personal data: fictitious only in tests and fixtures; never logged.
-- Phase 1 saves data in the browser (`localStorage`, unencrypted): use fictitious customer data only until Firebase and login exist.
+- Phase 1 saves data in the browser (`localStorage`, unencrypted, readable by anyone using the same browser profile). The app is in beta; real data is accepted with that risk.

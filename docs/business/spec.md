@@ -23,7 +23,7 @@ OrcaFlex is a general-purpose quoting app for the Brazilian market. A user build
 | `pricingUnit` | `perSquareMeter` or `perUnit`. **Any item can be per m²**, not only glass. Can be changed only while no model uses the item. |
 | `priceCents` | integer ≥ 0, price per m² or per unit |
 
-Sample data (fictitious prices):
+Example catalog from the approved layout. The app does **not** load it (it starts with an empty catalog); it is the test fixture `test/support/sample-catalog.ts`:
 
 | Item | Charged | Price |
 |---|---|---|
@@ -46,7 +46,7 @@ Sample data (fictitious prices):
 | `items` | list of `{ itemId, quantity }`, at least one item, each item at most once. Per-unit items have their own quantity per model (e.g. Roldanas × 4). Per-m² items use the product line's measurements. |
 | `fixedPriceCents` | optional. When set, it replaces the whole item sum of **that model only** (including the per-m² part). |
 
-Sample models: Janela Padrão (Vidro A, Kit padrão, Fechadura/trinco), Janela Versolik (Vidro A, Kit Versolik, Fechadura/trinco), Janela Stanley (Vidro A, Trilho, Roldanas, Fechadura/trinco), Janela Stanley com tela (Vidro A, Tela mosquiteira, Trilho, Roldanas, Fechadura/trinco). Sample per-unit quantities: Roldanas × 4 in both Stanley models; every other per-unit item × 1.
+Example models: Janela Padrão (Vidro A, Kit padrão, Fechadura/trinco), Janela Versolik (Vidro A, Kit Versolik, Fechadura/trinco), Janela Stanley (Vidro A, Trilho, Roldanas, Fechadura/trinco), Janela Stanley com tela (Vidro A, Tela mosquiteira, Trilho, Roldanas, Fechadura/trinco). Sample per-unit quantities: Roldanas × 4 in both Stanley models; every other per-unit item × 1.
 
 ## 4. Quote
 
@@ -134,19 +134,19 @@ Every screen and dialog works on phone (~390 px), tablet (768–1024 px) and des
 
 - **Stack:** Nuxt 4 single app (see `docs/decisions/0001-nuxt-single-app.md`). Pages render in the browser (`ssr: false`). From the Firebase phase on, the backend is Nuxt server routes under `server/api`.
 - **Phase 1 storage (`docs/decisions/0002-phase-1-local-storage.md`):** catalog and quotes are saved in the browser's `localStorage`. No server API, database or login yet. Data stays in that browser only and survives reloads.
-  - On first use (nothing stored yet), the sample catalog from section 3 is loaded.
-  - The catalog and the saved quotes are stored under **separate keys**, each with a schema version. Data saved by an older known version is converted to the current one; only corrupted data or an unknown version counts as unreadable.
-  - **Unreadable data (per key):** each key has its own single backup copy (a newer backup of that key replaces the older one). Only the unreadable key resets (catalog → sample catalog, saved quotes → empty list); the other key is untouched. A warning is shown. The original is never overwritten silently.
+  - On first use (nothing stored yet), the catalog starts **empty** (amended 2026-12-14 after the step-5a validation); the user registers items and models in Cadastros.
+  - The catalog and the saved quotes are stored under **separate keys**, each with a schema version. Data saved by an older known version is converted to the current one; only corrupted data counts as unreadable. Data saved by a **newer** app version is left untouched and saving that data is disabled, with a banner asking to reload the page (amended 2026-12-14 after the step-5a validation).
+  - **Unreadable data (per key):** each key has its own single backup copy (a newer backup of that key replaces the older one). Only the unreadable key resets (catalog → empty catalog, saved quotes → empty list, draft → empty simulation); the other key is untouched. A warning is shown. The original is never overwritten silently.
   - **Backup cannot be written** (e.g. storage full): the original is left untouched, a permanent banner says data can't be saved in this browser right now, and saving is disabled for that data.
   - **Save fails** (storage full or blocked, e.g. private browsing): show an error and keep what is on screen, so nothing typed is lost.
   - **The quote being built (draft) is stored** under its own key, saved on each change, so a reload restores it (amended in step-5 brainstorming, `docs/features/05-quotes.md`; replaces the layout's "nada é guardado até você clicar em Salvar"). There is one shared draft: a tab restores it when it opens, other open tabs are never changed under the user, and the last tab to change it is what a reload shows. Saving the quote or "Limpar" clears it.
   - **Saving:** each save re-reads the latest stored data and changes only the record being saved (one quote, or one item or model). It never writes back a whole list held in the tab's memory.
   - **Revisions:** every item, model and quote has a revision number that increases on each save. If the record changed or was deleted since its dialog was opened, the save is refused with a message to reopen it. Catalog rules (blocked delete, per m² ↔ per unit) are checked against the freshly re-read data.
-  - **Several tabs:** when another tab saves, only the saved lists are refreshed (catalog and saved quotes). The quote being built (on screen), open dialogs and half-filled forms are never touched. The quote number is taken from the latest stored data at the moment of saving.
+  - **Several tabs:** when another tab saves, resets unreadable data (the warning shows in every tab) or clears the browser storage, only the saved lists are refreshed (catalog and saved quotes). The quote being built (on screen), open dialogs and half-filled forms are never touched. The quote number is taken from the latest stored data at the moment of saving.
   - **Accepted risk (phase 1):** two tabs saving at almost the same moment can still slip past the revision check (overwriting each other) or get the same quote number.
-  - **Moving to Firebase:** phase-1 `localStorage` data, including backup copies, is deleted, not imported (it holds fictitious data only). Quote numbers restart on the server.
+  - **Moving to Firebase:** phase-1 `localStorage` data, including backup copies, is deleted, not imported (**open:** phase 1 now holds real beta data, so decide before Firebase whether to import it). Quote numbers restart on the server.
 - Pages and components access data only through a **data-access interface** (repository). Phase 1 implements it with `localStorage`; the Firebase phase replaces it with calls to `server/api` without changing the screens. Any change to that interface is reported as a future API contract change.
-- Customer name, phone and email are personal data: fictitious only in tests and fixtures; never logged. `localStorage` is unencrypted on the device and anyone using the same browser can see it, and phase 1 has no option to erase it from the app: until Firebase and login exist, use fictitious customer data only.
+- Customer name, phone and email are personal data: fictitious only in tests and fixtures; never logged. `localStorage` is unencrypted on the device and anyone using the same browser can see it, and phase 1 has no option to erase it from the app. The app is in beta and real data is accepted with that risk (decided 2026-12-14).
 - Never render user-entered content as HTML (no `v-html` with user data).
 - No secrets in the repo: configuration via environment variables, `.env` git-ignored, `.env.example` without values.
 

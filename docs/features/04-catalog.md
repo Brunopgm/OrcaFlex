@@ -23,7 +23,7 @@ Users need to create, edit and delete the catalog items and models that quotes a
 - Lists are shown in creation order.
 - **Itens tab:** "Novo item" button; table with Nome, Cobrança (Por m² / Por unidade), Valor (`R$ 180,00 / m²`, `R$ 45,00 / un`) and Ações (edit, delete). The table scrolls inside its own box on small screens.
 - **Modelos tab:** "Novo modelo" button; one card per model with its name, item chips and edit/delete buttons. Per-unit quantities above 1 are shown on the chip (e.g. "Roldanas × 4"); a fixed price, when set, is shown on the card.
-- Footer note "Valores fictícios para demonstração."
+- No demo note (removed 2026-12-14 with the sample data).
 
 ### "Novo item" / "Editar item" dialog
 
@@ -51,16 +51,16 @@ Users need to create, edit and delete the catalog items and models that quotes a
 | Delete confirmation | Every delete asks for confirmation first. |
 | Effect on quotes | Edits and deletes never change saved quotes or lines already in a quote being built (price snapshot). |
 
-### Sample catalog (first use)
+### First use
 
-The 9 items and 4 models from `docs/business/spec.md` section 3. Per-unit quantities: **Roldanas × 4** in Janela Stanley and Janela Stanley com tela; every other per-unit item × 1.
+The catalog starts empty (amended 2026-12-14). The 9 items and 4 models from `docs/business/spec.md` section 3 are now only the test fixture `test/support/sample-catalog.ts`. Per-unit quantities: **Roldanas × 4** in Janela Stanley and Janela Stanley com tela; every other per-unit item × 1.
 
 ### Storage
 
 Extends ADR 0002:
 
 - **Separate keys** for the catalog and the saved quotes, each with a schema version. Older known versions are converted.
-- **Unreadable data, per key:** each key has its own single backup copy (a newer backup of that key replaces the older one). Only the unreadable key resets: the catalog to the sample catalog, the quote list to empty. The other key is untouched. A warning is shown.
+- **Unreadable data, per key:** each key has its own single backup copy (a newer backup of that key replaces the older one). Only the unreadable key resets: the catalog and the quote list to empty. The other key is untouched. A warning is shown.
 - **Backup cannot be written** (e.g. storage full): the original is left untouched, a permanent banner says data can't be saved in this browser right now, and **saving is disabled** for that data so the original is never overwritten.
 - **Save fails** (storage full or blocked): an error is shown and the dialog keeps what was typed.
 - **Each save re-reads** the latest stored data and changes only the record being saved.
@@ -72,7 +72,7 @@ Extends ADR 0002:
 
 | Part | Location | Notes |
 |---|---|---|
-| Catalog types and rules | `shared/` | Pure TypeScript: name normalisation, validation, delete/unit-change checks, sample catalog. No Vue/Nuxt imports. |
+| Catalog types and rules | `shared/` | Pure TypeScript: name normalisation, validation, delete/unit-change checks. No Vue/Nuxt imports. |
 | Data-access interface | `app/` | Catalog part of the repository interface (quotes come in step 5), with a `localStorage` implementation (keys, versions, backups, revisions, cross-tab refresh). The future API contract. |
 | Screens and dialogs | `app/pages`, `app/components`, `app/layouts` | Vue `<script setup>` + Nuxt UI; UI text in pt-BR. |
 
