@@ -140,10 +140,6 @@ function onItemSaved() {
       </template>
     </UTabs>
 
-    <p class="text-sm text-muted">
-      Valores fictícios para demonstração.
-    </p>
-
     <CatalogItemDialog
       v-model:open="itemDialogOpen"
       :item="editingItem"

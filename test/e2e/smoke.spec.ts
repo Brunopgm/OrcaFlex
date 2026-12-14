@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './helpers/test'
 
 test('home opens Orçamentos, asks not to be indexed and has no horizontal scroll', async ({ page }) => {
   await page.goto('/')

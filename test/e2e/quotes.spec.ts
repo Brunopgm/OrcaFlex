@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './helpers/test'
 import type { Locator, Page } from '@playwright/test'
-import { sampleCatalog } from '../../shared/catalog/sample'
+import { sampleCatalog } from '../support/sample-catalog'
 import { lineFromModel, newDraftLine } from '../../shared/quotes/snapshot'
 
 /** Fictitious customer data only. */

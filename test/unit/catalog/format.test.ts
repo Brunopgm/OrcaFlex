@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { modelItemLabels, pricingUnitLabel, priceWithUnit } from '#shared/catalog/format'
-import { sampleCatalog } from '#shared/catalog/sample'
+import { sampleCatalog } from '../../support/sample-catalog'
 
 describe('catalog display labels', () => {
   it('names the pricing unit', () => {

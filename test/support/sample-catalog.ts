@@ -1,4 +1,4 @@
-import type { Catalog, Item, Model } from './types'
+import type { Catalog, Item, Model } from '../../shared/catalog/types'
 
 const ITEMS: readonly Item[] = [
   { id: 'item-vidro-a', name: 'Vidro A', pricingUnit: 'perSquareMeter', priceCents: 18000, revision: 1 },
@@ -31,7 +31,7 @@ const MODELS: readonly Model[] = [
   }
 ]
 
-/** Fictitious catalog loaded on first use. Returns a new copy on every call. */
+/** Test fixture: the catalog of the approved layout (the app itself starts empty). Returns a new copy on every call. */
 export function sampleCatalog(): Catalog {
   return structuredClone({ items: [...ITEMS], models: [...MODELS] })
 }

@@ -13,7 +13,7 @@ describe('StorageBanner', () => {
   })
 
   it.each([
-    ['catalog', 'Os dados do catálogo salvos neste navegador não puderam ser lidos.', 'catálogo de exemplo foi restaurado'],
+    ['catalog', 'Os dados do catálogo salvos neste navegador não puderam ser lidos.', 'o catálogo começou vazio'],
     ['quotes', 'Os orçamentos salvos neste navegador não puderam ser lidos.', 'a lista de orçamentos começou vazia'],
     ['draft', 'O orçamento em andamento guardado neste navegador não pôde ser lido.', 'a simulação começou vazia']
   ] as const)('warns about unreadable %s data', async (dataSet, title, detail) => {

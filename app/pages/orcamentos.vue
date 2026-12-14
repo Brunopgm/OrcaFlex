@@ -198,9 +198,5 @@ async function clearSimulation() {
         </p>
       </template>
     </UTabs>
-
-    <p class="text-sm text-muted">
-      Valores e dados de cliente fictícios para demonstração.
-    </p>
   </section>
 </template>

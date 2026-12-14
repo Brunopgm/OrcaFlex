@@ -1,6 +1,5 @@
 import { modelsUsingItem } from '#shared/catalog/rules'
 import { parseCatalog } from '#shared/catalog/parse'
-import { sampleCatalog } from '#shared/catalog/sample'
 import { itemErrors, modelErrors } from '#shared/catalog/validation'
 import type { Catalog, Item, Model } from '#shared/catalog/types'
 import type { CatalogFailure, CatalogRepository, CatalogResult, RecordRef } from './catalog-repository'
@@ -14,7 +13,7 @@ const schema: VersionedSchema<Catalog> = {
   key: CATALOG_KEY,
   backupKey: CATALOG_BACKUP_KEY,
   version: 1,
-  initial: sampleCatalog,
+  initial: () => ({ items: [], models: [] }),
   parse: data => parseCatalog(data)
 }
 

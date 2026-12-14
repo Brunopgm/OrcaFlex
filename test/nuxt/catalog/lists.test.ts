@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import ItemsTable from '~/components/catalog/ItemsTable.vue'
 import ModelCard from '~/components/catalog/ModelCard.vue'
-import { sampleCatalog } from '#shared/catalog/sample'
+import { sampleCatalog } from '../../support/sample-catalog'
 
 describe('ItemsTable', () => {
   it('lists items in order with unit and price', async () => {

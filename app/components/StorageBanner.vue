@@ -7,7 +7,7 @@ defineEmits<{ dismiss: [] }>()
 const TEXTS: Record<DataSet, { resetTitle: string, resetDetail: string, disabledTitle: string, disabledDetail: string }> = {
   catalog: {
     resetTitle: 'Os dados do catálogo salvos neste navegador não puderam ser lidos.',
-    resetDetail: 'Uma cópia deles foi guardada e o catálogo de exemplo foi restaurado.',
+    resetDetail: 'Uma cópia deles foi guardada e o catálogo começou vazio.',
     disabledTitle: 'Não é possível salvar o catálogo neste navegador no momento.',
     disabledDetail: 'O catálogo salvo não pôde ser lido nem copiado com segurança, então ele foi mantido sem alteração e o salvamento foi desativado. Libere espaço no navegador e recarregue a página.'
   },

@@ -1,9 +1,9 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './helpers/test'
 
 const CATALOG_KEY = 'orcaflex.catalog'
 const BACKUP_KEY = 'orcaflex.catalog.backup'
 
-test('unreadable catalog: keeps a backup, restores the sample and warns', async ({ page }) => {
+test('unreadable catalog: keeps a backup, starts empty and warns', async ({ page }) => {
   await page.addInitScript(([key]) => {
     if (!sessionStorage.getItem('seeded')) {
       localStorage.setItem(key!, '{broken')
@@ -13,7 +13,7 @@ test('unreadable catalog: keeps a backup, restores the sample and warns', async 
   await page.goto('/cadastros')
 
   await expect(page.getByRole('alert').filter({ hasText: 'não puderam ser lidos' })).toBeVisible()
-  await expect(page.getByRole('tab', { name: 'Itens (9)' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Itens (0)' })).toBeVisible()
   expect(await page.evaluate(key => localStorage.getItem(key), BACKUP_KEY)).toBe('{broken')
 })
 
@@ -106,10 +106,10 @@ test('data that breaks while the page is open: the save is refused and the warni
   await page.evaluate(key => localStorage.setItem(key, '{broken'), CATALOG_KEY)
   await dialog.getByRole('button', { name: 'Salvar item' }).click()
 
-  await expect(dialog.getByRole('alert')).toContainText('o catálogo de exemplo foi restaurado. Nada foi salvo')
+  await expect(dialog.getByRole('alert')).toContainText('o catálogo começou vazio. Nada foi salvo')
   await dialog.getByRole('button', { name: 'Cancelar' }).click()
   await expect(page.getByRole('alert').filter({ hasText: 'não puderam ser lidos' })).toBeVisible()
-  await expect(page.getByRole('row').filter({ hasText: 'Puxador' })).toContainText('R$ 18,00 / un')
+  await expect(page.getByRole('tab', { name: 'Itens (0)' })).toBeVisible()
   expect(await page.evaluate(key => localStorage.getItem(key), BACKUP_KEY)).toBe('{broken')
 })
 

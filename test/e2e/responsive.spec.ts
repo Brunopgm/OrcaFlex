@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './helpers/test'
 import type { Page } from '@playwright/test'
-import { sampleCatalog } from '../../shared/catalog/sample'
+import { sampleCatalog } from '../support/sample-catalog'
 import { lineFromCustom, lineFromModel, newDraftLine } from '../../shared/quotes/snapshot'
 import { expectResponsive } from './helpers/responsive'
 

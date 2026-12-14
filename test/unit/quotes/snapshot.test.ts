@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { lineFromCustom, lineFromModel, newDraftLine } from '#shared/quotes/snapshot'
-import { sampleCatalog } from '#shared/catalog/sample'
+import { sampleCatalog } from '../../support/sample-catalog'
 
 describe('lineFromModel', () => {
   it('copies the model items with their prices and quantities', () => {

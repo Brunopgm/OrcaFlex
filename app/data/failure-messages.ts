@@ -24,7 +24,7 @@ export function failureMessage(failure: CatalogFailure<unknown>, kind: RecordKin
       if (kind === 'quote') {
         return 'Os orçamentos salvos neste navegador não puderam ser lidos: uma cópia foi guardada e a lista recomeçou vazia. Nada foi salvo; tente de novo.'
       }
-      return 'Os dados salvos neste navegador não puderam ser lidos: uma cópia foi guardada e o catálogo de exemplo foi restaurado. Nada foi salvo; confira os dados e tente de novo.'
+      return 'Os dados salvos neste navegador não puderam ser lidos: uma cópia foi guardada e o catálogo começou vazio. Nada foi salvo; confira os dados e tente de novo.'
     case 'savingDisabled':
       return 'O salvamento está desativado neste navegador no momento, para não apagar os dados que não puderam ser lidos.'
   }

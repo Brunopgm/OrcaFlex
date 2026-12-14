@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseCatalog } from '#shared/catalog/parse'
-import { sampleCatalog } from '#shared/catalog/sample'
+import { sampleCatalog } from '../../support/sample-catalog'
 
 describe('parseCatalog', () => {
   it('accepts a valid catalog', () => {
