@@ -10,6 +10,8 @@ const props = defineProps<{
   line: DraftLine
   /** Also show "required" errors (after a save attempt). */
   showErrors?: boolean
+  /** No trash button (when the line is edited on its own, in a saved quote). */
+  hideRemove?: boolean
 }>()
 
 const emit = defineEmits<{ 'update:line': [line: DraftLine], 'remove': [] }>()
@@ -72,6 +74,7 @@ const glassName = computed(() => props.line.items.find(item => item.pricingUnit 
           </p>
         </div>
         <UButton
+          v-if="!hideRemove"
           icon="i-lucide-trash-2"
           color="error"
           variant="ghost"

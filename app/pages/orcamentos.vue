@@ -2,14 +2,14 @@
 import { savingBlocked } from '~/data/storage-status'
 import { quoteTotal } from '#shared/quotes/pricing'
 import { newDraftLine } from '#shared/quotes/snapshot'
-import type { DraftLine, LineProduct } from '#shared/quotes/types'
+import type { DraftLine, LineProduct, Quote } from '#shared/quotes/types'
 import { draftLineState, QUOTE_MESSAGES } from '#shared/quotes/validation'
 import { formatDateBR } from '#shared/quotes/whatsapp'
 
 useHead({ title: 'Orçamentos' })
 
 const { draft, writeFailed, loadStatus: draftStatus, clear } = useDraft()
-const { saveQuote, loadStatus: quotesStatus } = useQuotes()
+const { quotes, saveQuote, loadStatus: quotesStatus } = useQuotes()
 const toast = useToast()
 
 const tab = ref('simulation')
@@ -82,6 +82,13 @@ function askClear() {
 async function clearSimulation() {
   quoteSaving.reset()
   await clear()
+}
+
+/** The saved quote open in the "Orçamento N" dialog, as it was when opened. */
+const editingQuote = ref<Quote | null>(null)
+
+function onQuoteUpdated(quote: Quote) {
+  toast.add({ title: `Orçamento ${quote.number} atualizado.`, color: 'success', icon: 'i-lucide-check' })
 }
 </script>
 
@@ -202,9 +209,19 @@ async function clearSimulation() {
         </div>
       </template>
       <template #saved>
-        <p class="text-muted">
-          A lista de orçamentos salvos chega na próxima etapa.
-        </p>
+        <div class="flex flex-col gap-4">
+          <p class="text-muted">
+            Filtre pelo nome do cliente ou pelo telefone e toque no lápis para editar.
+          </p>
+          <QuotesSavedQuotes
+            :quotes="quotes"
+            @edit="editingQuote = $event"
+          />
+          <QuotesEditQuoteDialog
+            v-model:quote="editingQuote"
+            @saved="onQuoteUpdated"
+          />
+        </div>
       </template>
     </UTabs>
   </section>
