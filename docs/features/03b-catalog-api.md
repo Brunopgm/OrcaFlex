@@ -87,6 +87,7 @@ Cost of this choice: each write reads the whole catalog (tens of documents; the 
 
 - **Unit (no emulator):** request parsing (every `badRequest` case, extra fields, wrong types); mapping of every result to status and body.
 - **Emulator (`npm run test:emulator`):** the store against the Firestore emulator for every success and failure: create/edit/delete item and model, duplicate names (case, accents, spaces), unknown model item, blocked delete with model names, unit lock, stale revision on save and delete, deleted record, `fixedPriceCents` set and removed, corrupted document → `saveFailed`, empty catalog → `empty`. Two concurrent saves of the same record: exactly one succeeds, the other gets `conflict`.
+- **HTTP, end to end (emulator):** `test/emulator/catalog-api.test.ts` starts the built server against the emulator and calls every route: successes, every error status and body, oversized and malformed bodies, `404`/`405` fallbacks. `npm run test:emulator` builds first.
 - **Manual:** Postman collection `docs/api/orcaflex-catalog.postman_collection.json` with one request per route and the main errors, run against `npm run dev` + emulator.
 
 ## Open questions

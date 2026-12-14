@@ -15,7 +15,7 @@ ADR 0001 keeps one Nuxt app whose `server/api` routes are the backend, so hostin
 - **Cloud Firestore**, Standard edition, `(default)` database in `southamerica-east1`, created in production mode; `firebase/firestore.rules` denies all client access and is versioned in the repo.
 - The Admin SDK uses **Application Default Credentials** (the App Hosting service account). No service-account key in the repo or in environment variables on the host.
 - Local development uses the Firestore emulator with the `demo-orcaflex` project ID.
-- Two real projects (decided 2026-12-14): `orca-flex-dev` for development and shared testing, `orca-flex` for production, each with its own Firestore (Standard, `southamerica-east1`, production mode, deny-all rules). Aliases `dev` and `prod` in `.firebaserc`; dev is the default so a plain deploy never reaches production.
+- Two real projects (decided 2026-12-14): `orca-flex-dev` for development and shared testing, `orca-flex` for production, each with its own Firestore (Standard, `southamerica-east1`, production mode, deny-all rules). Aliases `dev` and `prod` in `.firebaserc`; dev is the default so a plain deploy never reaches production. Each project gets its own App Hosting backend with **Environment name** `dev` or `prod`, which selects `apphosting.dev.yaml` or `apphosting.prod.yaml` (the project ID for the server).
 - `apphosting.yaml`: `minInstances: 0` (nothing billed while idle), `maxInstances: 2` (cost cap), raised when usage requires.
 
 ## Consequences

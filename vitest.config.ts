@@ -28,7 +28,9 @@ export default defineConfig({
         test: {
           name: 'emulator',
           include: ['test/emulator/**/*.{test,spec}.ts'],
-          environment: 'node'
+          environment: 'node',
+          // Files share one emulator database and clear it between tests: run them one at a time.
+          fileParallelism: false
         }
       },
       await defineVitestProject({

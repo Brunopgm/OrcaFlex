@@ -13,7 +13,7 @@
     "test": "vitest run --project unit --project nuxt",
     "test:watch": "vitest --project unit --project nuxt",
     "test:e2e": "playwright test",
-    "test:emulator": "firebase emulators:exec --only firestore --project demo-orcaflex \"vitest run --project emulator\"",
+    "test:emulator": "nuxt build && firebase emulators:exec --only firestore --project demo-orcaflex \"vitest run --project emulator\"",
     "emulators": "firebase emulators:start --only firestore --project demo-orcaflex",
     "deploy:rules": "firebase deploy --only firestore:rules,firestore:indexes --project dev",
     "deploy:rules:prod": "firebase deploy --only firestore:rules,firestore:indexes --project prod"

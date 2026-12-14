@@ -13,7 +13,12 @@ Server routes are specified in `docs/features/03b-catalog-api.md`. Locally they 
 npm run test:emulator
 ```
 
-Starts the emulator, runs `test/emulator/**` (rules, Admin SDK, catalog store) and stops it. Every test must pass.
+Builds the app, starts the emulator, runs `test/emulator/**` and stops it. Every test must pass. It covers:
+
+- `firestore-rules.test.ts`: the browser can neither read nor write.
+- `firestore-admin.test.ts`: the server's Admin SDK reaches the emulator.
+- `catalog-store.test.ts`: every catalog rule and error at the Firestore level, including two concurrent saves.
+- `catalog-api.test.ts`: **every endpoint over HTTP**, end to end: it starts the built server (`.output`) on a free port against the emulator and checks each route's success, every error status and body, and the `404`/`405` fallbacks.
 
 ## 2. Run the app against the emulator
 
@@ -33,7 +38,7 @@ npm run dev         # app and API on http://localhost:3000
 
 The emulator starts empty and forgets everything when stopped. The Firestore tab of the emulator UI shows the `items` and `models` documents the API writes.
 
-## 3. Postman
+## 3. Postman (optional, manual)
 
 Import `docs/api/orcaflex-catalog.postman_collection.json`, check the `baseUrl` variable (`http://localhost:3000`) and use **Run collection** with the emulator freshly started. The 18 requests run in order (they pass ids from one to the next) and each has its own checks: creates, edits, every error (`invalid`, `badRequest`, `conflict`, `unitLocked`, `inUse`, `notFound`, `methodNotAllowed`) and deletes, ending with an empty catalog.
 

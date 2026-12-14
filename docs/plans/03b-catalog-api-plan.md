@@ -28,7 +28,10 @@ Tests: `test/emulator/catalog-store.test.ts` (every case in the spec, including 
 
 `server/api/catalog/index.get.ts`, `items/index.post.ts`, `items/[id].put.ts`, `items/[id].delete.ts`, `models/index.post.ts`, `models/[id].put.ts`, `models/[id].delete.ts`. Each: parse → store → `toResponse`.
 
-### 5. Manual validation kit
+### 5. HTTP tests and manual validation kit
+
+- `test/emulator/catalog-api.test.ts`: every route over HTTP against the built server and the emulator. Emulator test files run one at a time (`fileParallelism: false`); `test:emulator` runs `nuxt build` first.
+- `apphosting.dev.yaml` / `apphosting.prod.yaml`: `NUXT_FIREBASE_PROJECT_ID` per App Hosting environment (used when publishing).
 
 - `docs/api/orcaflex-catalog.postman_collection.json`: one request per route and the main errors, with `baseUrl` and ids captured between requests.
 - `docs/api/README.md`: run the emulator and `npm run dev` with `.env` (`NUXT_FIREBASE_PROJECT_ID=demo-orcaflex`, `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080`), then the collection.
