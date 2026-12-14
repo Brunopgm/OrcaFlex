@@ -1,0 +1,34 @@
+{
+  "name": "orcaflex",
+  "stack": "nuxt",
+  "generator": {
+    "name": "create-nuxt",
+    "version": "4.1.1",
+    "template": "minimal",
+    "note": "TJ project initialize stopped at the interactive prompts; ran the same official generator with explicit options and merged it into the existing repository."
+  },
+  "runtime": {
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0",
+    "nuxt": "4.7.1",
+    "vue": "3.5.47",
+    "@nuxt/ui": "4.13.2",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "@playwright/test": "1.66.0",
+    "nodeNote": "Developer machine had 24.11.1 at setup (below Nuxt's requirement; npm warns EBADENGINE). Update Node to ^22.22.3, ^24.15.0 or >=26.0.0."
+  },
+  "rendering": "spa",
+  "standards": [
+    "engineering:development-methodology",
+    "engineering:architecture",
+    "engineering:git-workflow",
+    "engineering:security",
+    "engineering:testing",
+    "engineering:validation-and-review",
+    "technologies:nuxt:standard",
+    "technologies:vue:standard",
+    "technologies:vue:ui-libraries",
+    "technologies:typescript:standard",
+    "technologies:playwright:standard"
+  ]
+}
