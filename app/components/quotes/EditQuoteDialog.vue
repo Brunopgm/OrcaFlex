@@ -5,7 +5,7 @@ import { savingBlocked } from '~/data/storage-status'
 
 /** The quote being edited; null closes the dialog. */
 const quote = defineModel<Quote | null>('quote', { required: true })
-const emit = defineEmits<{ saved: [quote: Quote] }>()
+const emit = defineEmits<{ saved: [quote: Quote], unchanged: [quote: Quote] }>()
 
 const { saveQuote, loadStatus } = useQuotes()
 const view = ref<'quote' | 'product'>('quote')
@@ -22,6 +22,12 @@ const title = computed(() => view.value === 'product' ? 'Editar produto' : `Orç
 const description = computed(() => quote.value && view.value === 'quote'
   ? `Criado em ${formatDateBR(new Date(quote.value.createdAt))}`
   : 'Altere a quantidade e as medidas. Os preços guardados no orçamento não mudam.')
+
+function onUnchanged() {
+  const unchanged = quote.value
+  quote.value = null
+  if (unchanged) emit('unchanged', unchanged)
+}
 
 function onSaved(saved: Quote) {
   quote.value = null
@@ -45,6 +51,7 @@ function onSaved(saved: Quote) {
         :save="saveQuote"
         :saving-disabled="savingBlocked(loadStatus)"
         @saved="onSaved"
+        @unchanged="onUnchanged"
         @cancel="open = false"
       />
     </template>

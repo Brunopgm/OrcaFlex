@@ -7,7 +7,7 @@ import { lineFromModel } from '#shared/quotes/snapshot'
 import type { LineProduct, Quote, QuoteInput, QuoteLine } from '#shared/quotes/types'
 import type { RecordRef } from '~/data/catalog-repository'
 import type { QuoteResult } from '~/data/quote-repository'
-import { CUSTOMER_MESSAGES } from '#shared/quotes/validation'
+import { CUSTOMER_MESSAGES, QUOTE_MESSAGES } from '#shared/quotes/validation'
 import { MEASURE_MESSAGES } from '#shared/quotes/measures'
 import { sampleCatalog } from '../../support/sample-catalog'
 
@@ -168,6 +168,59 @@ describe('QuoteEditor', () => {
     await vi.waitFor(() => expect(wrapper.get('[role="alert"]').text()).toContain('Este orçamento foi alterado em outra aba.'))
     expect(wrapper.emitted('saved')).toBeUndefined()
     expect((wrapper.get('input[name="customerName"]').element as HTMLInputElement).value).toBe('Maria S. Souza')
+  })
+
+  it.each([
+    ['notFound', 'Este orçamento não está mais salvo neste navegador'],
+    ['dataReset', 'a lista recomeçou vazia, sem este orçamento'],
+    ['saveFailed', 'Não foi possível salvar neste navegador'],
+    ['savingDisabled', 'O salvamento está desativado']
+  ] as const)('shows %s and keeps the dialog with what was typed', async (reason, message) => {
+    const save = vi.fn<Save>(async () => ({ ok: false, reason }))
+    const wrapper = await mount(save)
+    await wrapper.get('input[name="customerName"]').setValue('Maria S. Souza')
+    await button(wrapper, 'Salvar alterações').trigger('click')
+    await vi.waitFor(() => expect(wrapper.get('[role="alert"]').text()).toContain(message))
+    expect(wrapper.emitted('saved')).toBeUndefined()
+    expect((wrapper.get('input[name="customerName"]').element as HTMLInputElement).value).toBe('Maria S. Souza')
+  })
+
+  it('shows the field messages returned by storage', async () => {
+    const save = vi.fn<Save>(async () => ({ ok: false, reason: 'invalid', errors: { phone: CUSTOMER_MESSAGES.phoneInvalid, lines: QUOTE_MESSAGES.invalidLines } }))
+    const wrapper = await mount(save)
+    await wrapper.get('input[name="customerName"]').setValue('Maria S. Souza')
+    await button(wrapper, 'Salvar alterações').trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).toContain(CUSTOMER_MESSAGES.phoneInvalid))
+    expect(wrapper.text()).toContain('Corrija os campos destacados.')
+    expect(wrapper.text()).toContain(QUOTE_MESSAGES.invalidLines)
+  })
+
+  it('shows the total over the limit and refuses to save it', async () => {
+    const save = savedAs(storedQuote())
+    const wrapper = await mount(save)
+    for (const name of ['Janela Padrão', 'Janela Versolik']) {
+      await wrapper.get(`button[aria-label="Editar ${name}"]`).trigger('click')
+      // 55 × 100 m²: each line just under R$ 1.000.000,00, together over it.
+      await wrapper.get('input[name="quantity"]').setValue('55')
+      await wrapper.get('input[name="width"]').setValue('10,00')
+      await wrapper.get('input[name="length"]').setValue('10,00')
+      await button(wrapper, 'Salvar produto').trigger('click')
+    }
+    expect(productRows(wrapper)[0]).toContain('R$ 994.235,00')
+    expect(wrapper.text()).toContain(QUOTE_MESSAGES.totalOverLimit)
+    await button(wrapper, 'Salvar alterações').trigger('click')
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('closes without writing when nothing changed', async () => {
+    const save = savedAs(storedQuote())
+    const wrapper = await mount(save)
+    await wrapper.get('input[name="customerName"]').setValue('Maria S. Souza')
+    await wrapper.get('input[name="customerName"]').setValue('Maria Souza')
+    await button(wrapper, 'Salvar alterações').trigger('click')
+    expect(save).not.toHaveBeenCalled()
+    expect(wrapper.emitted('unchanged')).toHaveLength(1)
+    expect(wrapper.emitted('saved')).toBeUndefined()
   })
 
   it('cancels without saving', async () => {

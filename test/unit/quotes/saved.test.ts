@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { draftFromQuote, filterQuotes, sortNewestFirst } from '#shared/quotes/saved'
+import { draftFromQuote, filterQuotes, isUnchanged, sortNewestFirst } from '#shared/quotes/saved'
 import { quoteFromDraft } from '#shared/quotes/validation'
 import type { Quote, QuoteLine } from '#shared/quotes/types'
 import { padraoLine, quoteInput } from './fixtures'
@@ -53,6 +53,14 @@ describe('filterQuotes', () => {
     expect(numbers(filterQuotes(quotes, '3000'))).toEqual([1])
   })
 
+  it('also finds a phone typed with the country code 55', () => {
+    expect(numbers(filterQuotes(quotes, '+55 11 90000-0001'))).toEqual([3])
+    expect(numbers(filterQuotes(quotes, '5511900000002'))).toEqual([2])
+    expect(numbers(filterQuotes(quotes, '+55 (11) 3000'))).toEqual([1])
+    // Without "+" and shorter than a full number, 55 is just digits of the phone.
+    expect(filterQuotes(quotes, '55119')).toEqual([])
+  })
+
   it('searches the name when the text has anything besides digits', () => {
     expect(filterQuotes(quotes, 'Maria 1')).toEqual([])
     expect(numbers(filterQuotes([quote(5, 'Loja 2', '11900000005')], 'loja 2'))).toEqual([5])
@@ -96,5 +104,27 @@ describe('draftFromQuote', () => {
     draft.lines[0]!.name = 'Outro'
     expect(stored.lines[0]!.items[0]!.priceCents).not.toBe(1)
     expect(stored.lines[0]!.name).toBe('Janela Padrão')
+  })
+})
+
+describe('isUnchanged', () => {
+  const stored = () => quote(3, 'Maria Souza', '11900000001', { customer: { name: 'Maria Souza', phone: '11900000001', email: 'maria@exemplo.com' } })
+
+  it('is true when the edit gives back what is stored, whatever the key order', () => {
+    const result = quoteFromDraft(draftFromQuote(stored()))
+    if (!result.ok) throw new Error('invalid')
+    expect(isUnchanged(result.input, stored())).toBe(true)
+
+    const [line] = stored().lines
+    const reordered = Object.fromEntries(Object.entries(line!).reverse()) as unknown as QuoteLine
+    expect(isUnchanged({ customer: { email: 'maria@exemplo.com', phone: '11900000001', name: 'Maria Souza' }, lines: [reordered] }, stored())).toBe(true)
+  })
+
+  it('is false when the customer, a line or the line order changed', () => {
+    const base = stored()
+    expect(isUnchanged({ customer: { name: 'Maria S. Souza', phone: '11900000001', email: 'maria@exemplo.com' }, lines: base.lines }, base)).toBe(false)
+    expect(isUnchanged({ customer: { name: 'Maria Souza', phone: '11900000001' }, lines: base.lines }, base)).toBe(false)
+    expect(isUnchanged({ customer: base.customer, lines: [{ ...padraoLine(), quantity: 3 }] }, base)).toBe(false)
+    expect(isUnchanged({ customer: base.customer, lines: [padraoLine('line-2'), padraoLine()] }, { ...base, lines: [padraoLine(), padraoLine('line-2')] })).toBe(false)
   })
 })

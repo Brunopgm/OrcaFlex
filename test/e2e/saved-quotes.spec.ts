@@ -78,6 +78,9 @@ test('lists the saved quotes newest first and filters by name or phone', async (
   await filter(page).fill('3000 0001')
   await expect(rows(page)).toHaveText([/Ana Pereira/])
 
+  await filter(page).fill('+55 11 90000-0001')
+  await expect(rows(page)).toHaveText([/Maria Souza/])
+
   await filter(page).fill('Pedro')
   await expect(page.getByRole('status').filter({ hasText: 'Nenhum orçamento encontrado com este nome ou telefone.' })).toBeVisible()
   await expect(page.getByRole('table')).toBeHidden()
@@ -184,9 +187,22 @@ test('the catalog key is never touched by editing a quote', async ({ page }) => 
   await openSaved(page)
   const before = await page.evaluate(key => localStorage.getItem(key), CATALOG_KEY)
   const dialog = await openQuote(page, 1)
+  await dialog.getByLabel('Nome').fill('Ana P. Pereira')
   await dialog.getByRole('button', { name: 'Salvar alterações' }).click()
   await expect(page.getByText('Orçamento 1 atualizado.', { exact: true })).toBeVisible()
   expect(await page.evaluate(key => localStorage.getItem(key), CATALOG_KEY)).toBe(before)
+})
+
+test('saving without changes writes nothing and keeps the revision', async ({ page }) => {
+  await openSaved(page)
+  const before = await page.evaluate(key => localStorage.getItem(key), QUOTES_KEY)
+  const dialog = await openQuote(page, 3)
+  await dialog.getByLabel('Nome').fill('Maria S. Souza')
+  await dialog.getByLabel('Nome').fill('Maria Souza')
+  await dialog.getByRole('button', { name: 'Salvar alterações' }).click()
+  await expect(page.getByText('Nenhuma alteração no orçamento 3.', { exact: true })).toBeVisible()
+  await expect(dialog).toBeHidden()
+  expect(await page.evaluate(key => localStorage.getItem(key), QUOTES_KEY)).toBe(before)
 })
 
 test('saved list, edit dialog and product view fit every screen', async ({ page }) => {

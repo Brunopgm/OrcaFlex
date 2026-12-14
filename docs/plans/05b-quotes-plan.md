@@ -75,3 +75,16 @@ Each step: failing test first, minimum code, refactor, run the listed checks, co
 | Responsive checks in `test/e2e/responsive.spec.ts` | In `test/e2e/saved-quotes.spec.ts`, which seeds the saved quotes | The responsive spec has no saved quotes to show. |
 | `draftFromQuote` copies the lines with `structuredClone` | Copies them through JSON; `QuoteEditor` does the same when a product is opened | The saved list holds quotes in reactive state, and `structuredClone` throws on Vue proxies (the dialog opened empty in the first E2E run). A component test now opens a reactive quote. |
 | Quotes storage banner on the saved tab | Not added | The layout already shows the quotes banner on every page. |
+| `LineCard` gets a `removable` prop | `hideRemove` | A Vue boolean prop that is left out reads as `false`; `removable` would have hidden the trash button on every Simulação card unless each one passed it. (Validation S1.) |
+
+## Changes after the final validation (2026-12-14)
+
+The TJ validation of 5b returned APROVADO COM RESSALVAS with suggestions S1–S5 and no blocking or important findings. All five were fixed:
+
+| Suggestion | Change |
+|---|---|
+| S1 `hideRemove` not in the deviations | Row added above. |
+| S2 editor failure paths untested | Component tests for `notFound`, `dataReset`, `saveFailed`, `savingDisabled` (message shown, dialog and typed values kept), `invalid` field errors from storage, and the total over the limit. The `lines`/`total` messages returned by storage were not shown in the dialog; now they are. |
+| S3 "excluído em outra aba" for a quote | `quoteEditFailureMessage` in `app/data/failure-messages.ts`: `notFound` says the list was emptied or reset in another tab; `dataReset` no longer asks to try again (the same quote would not be found). Creating a quote keeps its messages. |
+| S4 phone typed with +55 | `filterQuotes` also tries the digits without a leading 55 when typed after "+" or as a whole number (12–13 digits). |
+| S5 saving without changes raised the revision | `isUnchanged` (key order ignored): "Salvar alterações" with no change writes nothing, closes the dialog and shows "Nenhuma alteração no orçamento N.". |

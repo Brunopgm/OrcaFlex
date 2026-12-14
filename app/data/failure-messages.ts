@@ -29,3 +29,18 @@ export function failureMessage(failure: CatalogFailure<unknown>, kind: RecordKin
       return 'O salvamento está desativado neste navegador no momento, para não apagar os dados que não puderam ser lidos.'
   }
 }
+
+/**
+ * Failures of an edit to a saved quote. Quotes are never deleted, so a missing quote means the
+ * list was emptied in another tab; after a reset, trying again would only find nothing.
+ */
+export function quoteEditFailureMessage(failure: CatalogFailure<unknown>): string {
+  switch (failure.reason) {
+    case 'notFound':
+      return 'Este orçamento não está mais salvo neste navegador: a lista de orçamentos foi apagada ou recomeçou vazia em outra aba. Nada foi salvo.'
+    case 'dataReset':
+      return 'Os orçamentos salvos neste navegador não puderam ser lidos: uma cópia foi guardada e a lista recomeçou vazia, sem este orçamento. Nada foi salvo.'
+    default:
+      return failureMessage(failure, 'quote')
+  }
+}

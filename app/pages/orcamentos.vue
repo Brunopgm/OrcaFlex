@@ -90,6 +90,10 @@ const editingQuote = ref<Quote | null>(null)
 function onQuoteUpdated(quote: Quote) {
   toast.add({ title: `Orçamento ${quote.number} atualizado.`, color: 'success', icon: 'i-lucide-check' })
 }
+
+function onQuoteUnchanged(quote: Quote) {
+  toast.add({ title: `Nenhuma alteração no orçamento ${quote.number}.`, color: 'neutral', icon: 'i-lucide-info' })
+}
 </script>
 
 <template>
@@ -220,6 +224,7 @@ function onQuoteUpdated(quote: Quote) {
           <QuotesEditQuoteDialog
             v-model:quote="editingQuote"
             @saved="onQuoteUpdated"
+            @unchanged="onQuoteUnchanged"
           />
         </div>
       </template>

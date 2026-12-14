@@ -2,13 +2,13 @@
 import { formatBRL } from '#shared/money'
 import { areaLabel } from '#shared/quotes/measures'
 import { needsMeasurements, quoteTotal } from '#shared/quotes/pricing'
-import { draftFromQuote } from '#shared/quotes/saved'
+import { draftFromQuote, isUnchanged } from '#shared/quotes/saved'
 import { newDraftLine } from '#shared/quotes/snapshot'
 import type { Draft, DraftLine, LineProduct, Quote, QuoteInput } from '#shared/quotes/types'
 import { draftLineState, quoteFromDraft, QUOTE_MESSAGES } from '#shared/quotes/validation'
 import type { CustomerErrors } from '#shared/quotes/validation'
 import type { RecordRef } from '~/data/catalog-repository'
-import { failureMessage } from '~/data/failure-messages'
+import { quoteEditFailureMessage } from '~/data/failure-messages'
 import type { QuoteResult } from '~/data/quote-repository'
 
 const props = defineProps<{
@@ -18,7 +18,7 @@ const props = defineProps<{
   savingDisabled?: boolean
 }>()
 
-const emit = defineEmits<{ saved: [quote: Quote], cancel: [] }>()
+const emit = defineEmits<{ saved: [quote: Quote], unchanged: [], cancel: [] }>()
 
 /** "quote": customer and products; "product": one product being edited. */
 const view = defineModel<'quote' | 'product'>('view', { default: 'quote' })
@@ -90,6 +90,8 @@ const saving = ref(false)
 const attempted = ref(false)
 const failure = ref('')
 const returnedErrors = ref<CustomerErrors>({})
+/** `lines` or `total` message returned by storage for an `invalid` save. */
+const returnedQuoteError = ref<string>()
 
 const validation = computed(() => quoteFromDraft(draft.value))
 const customerErrors = computed<CustomerErrors>(() => {
@@ -97,7 +99,7 @@ const customerErrors = computed<CustomerErrors>(() => {
   return { ...live, ...returnedErrors.value }
 })
 const quoteError = computed(() => {
-  if (!attempted.value || validation.value.ok) return total.value.overLimit ? QUOTE_MESSAGES.totalOverLimit : undefined
+  if (!attempted.value || validation.value.ok) return returnedQuoteError.value ?? (total.value.overLimit ? QUOTE_MESSAGES.totalOverLimit : undefined)
   return validation.value.errors.quote ?? (Object.keys(validation.value.errors.lines).length > 0 ? QUOTE_MESSAGES.invalidLines : undefined)
 })
 
@@ -106,8 +108,14 @@ async function saveChanges() {
   attempted.value = true
   failure.value = ''
   returnedErrors.value = {}
+  returnedQuoteError.value = undefined
   const result = validation.value
   if (!result.ok) return
+  // Nothing to write: saving anyway would raise the revision and refuse other tabs' edits.
+  if (isUnchanged(result.input, props.quote)) {
+    emit('unchanged')
+    return
+  }
 
   saving.value = true
   try {
@@ -116,10 +124,11 @@ async function saveChanges() {
       emit('saved', saved.value)
       return
     }
-    failure.value = failureMessage(saved, 'quote')
+    failure.value = quoteEditFailureMessage(saved)
     if (saved.reason === 'invalid') {
-      const { name, phone, email } = saved.errors
+      const { name, phone, email, lines, total: totalError } = saved.errors
       returnedErrors.value = Object.fromEntries(Object.entries({ name, phone, email }).filter(([, message]) => message))
+      returnedQuoteError.value = lines ?? totalError
     }
   }
   finally {
