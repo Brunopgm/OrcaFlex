@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { quoteTotal } from '#shared/quotes/pricing'
-import type { DraftLine } from '#shared/quotes/types'
-import { draftLineState } from '#shared/quotes/validation'
+import { newDraftLine } from '#shared/quotes/snapshot'
+import type { DraftLine, LineProduct } from '#shared/quotes/types'
+import { draftLineState, QUOTE_MESSAGES } from '#shared/quotes/validation'
 import { formatDateBR } from '#shared/quotes/whatsapp'
 
 useHead({ title: 'Orçamentos' })
@@ -30,6 +31,13 @@ function updateLine(index: number, line: DraftLine) {
 
 function removeLine(index: number) {
   draft.value.lines.splice(index, 1)
+}
+
+const addingProduct = ref(false)
+
+/** Each added product becomes a new line, even when the same model is added again. */
+function addLine(product: LineProduct) {
+  draft.value.lines.push(newDraftLine(product, crypto.randomUUID()))
 }
 </script>
 
@@ -77,10 +85,23 @@ function removeLine(index: number) {
             @update:line="updateLine(index, $event)"
             @remove="removeLine(index)"
           />
+          <UButton
+            color="neutral"
+            variant="outline"
+            size="xl"
+            icon="i-lucide-plus"
+            label="Adicionar produto"
+            class="justify-center border border-dashed border-accented ring-0"
+            @click="addingProduct = true"
+          />
+          <QuotesAddProductDialog
+            v-model:open="addingProduct"
+            @add="addLine"
+          />
           <QuotesQuoteSummary
             :rows="summaryRows"
             :total-cents="total.totalCents"
-            :error="total.overLimit ? 'O total passa de R$ 1.000.000,00.' : undefined"
+            :error="total.overLimit ? QUOTE_MESSAGES.totalOverLimit : undefined"
           />
         </div>
       </template>
