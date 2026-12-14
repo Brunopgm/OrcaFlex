@@ -7,6 +7,26 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
   // The approved layout is light only.
   ui: { colorMode: false },
+  // Icons ship with the app: nothing is fetched from api.iconify.design (Red Team S1), so no
+  // request leaves the browser and icons work offline. Icons named in our .vue/.ts files are
+  // found by the scan; Nuxt UI's own icons (app.config defaults) are listed below.
+  icon: {
+    provider: 'none',
+    fallbackToApi: false,
+    clientBundle: {
+      scan: { globInclude: ['app/**/*.{vue,ts}'] },
+      icons: [
+        'lucide:arrow-down', 'lucide:arrow-left', 'lucide:arrow-right', 'lucide:arrow-up', 'lucide:arrow-up-right',
+        'lucide:check', 'lucide:chevron-down', 'lucide:chevron-left', 'lucide:chevron-right', 'lucide:chevron-up',
+        'lucide:chevrons-left', 'lucide:chevrons-right', 'lucide:circle-alert', 'lucide:circle-check', 'lucide:circle-x',
+        'lucide:copy', 'lucide:copy-check', 'lucide:ellipsis', 'lucide:eye', 'lucide:eye-off', 'lucide:file',
+        'lucide:folder', 'lucide:folder-open', 'lucide:grip-vertical', 'lucide:hash', 'lucide:info', 'lucide:lightbulb',
+        'lucide:loader-circle', 'lucide:menu', 'lucide:minus', 'lucide:monitor', 'lucide:moon', 'lucide:panel-left-close',
+        'lucide:panel-left-open', 'lucide:pencil', 'lucide:plus', 'lucide:rotate-ccw', 'lucide:search', 'lucide:square',
+        'lucide:star', 'lucide:sun', 'lucide:terminal', 'lucide:trash', 'lucide:triangle-alert', 'lucide:upload', 'lucide:x'
+      ]
+    }
+  },
   // The quotes screen is the app's home.
   routeRules: {
     '/': { redirect: { to: '/orcamentos', statusCode: 302 } }

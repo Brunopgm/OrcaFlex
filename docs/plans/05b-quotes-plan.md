@@ -88,3 +88,7 @@ The TJ validation of 5b returned APROVADO COM RESSALVAS with suggestions S1–S5
 | S3 "excluído em outra aba" for a quote | `quoteEditFailureMessage` in `app/data/failure-messages.ts`: `notFound` says the list was emptied or reset in another tab; `dataReset` no longer asks to try again (the same quote would not be found). Creating a quote keeps its messages. |
 | S4 phone typed with +55 | `filterQuotes` also tries the digits without a leading 55 when typed after "+" or as a whole number (12–13 digits). |
 | S5 saving without changes raised the revision | `isUnchanged` (key order ignored): "Salvar alterações" with no change writes nothing, closes the dialog and shows "Nenhuma alteração no orçamento N.". |
+
+## Changes after the PR Red Team review (2026-12-14)
+
+The Red Team review of PR #10 returned APROVADO COM RESSALVAS (S1–S3, no blocking or important findings). S1 fixed: icons were fetched at runtime from `api.iconify.design`, sending the user's IP and the app's origin to a third party. They are now bundled into the app (`icon` in `nuxt.config.ts`), with no remote fallback; `test/e2e/icons.spec.ts` checks that no request leaves the app's origin and that icons render. S2 (CSP and security headers) waits for the hosting decision; S3 (transitive build dependencies) waits for Nuxt/Nitro updates.
