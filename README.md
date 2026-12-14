@@ -30,7 +30,12 @@ npm test             # Vitest (unit + Nuxt environment)
 npx playwright install chromium   # once, before e2e
 npm run test:e2e     # Playwright: phone, tablet, desktop (builds the app, serves it on port 3100)
 npm run build
+npm run generate     # static site in .output/public (what Firebase Hosting serves)
 ```
+
+## Deploy
+
+Firebase Hosting, project `orca-flex` ([ADR 0003](docs/decisions/0003-phase-1-static-hosting.md)). GitHub Actions deploy a preview for each pull request and the live site on every merge to `main`; they need the repository secret `FIREBASE_SERVICE_ACCOUNT_ORCA_FLEX`.
 
 ## Security
 

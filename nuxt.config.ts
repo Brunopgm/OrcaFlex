@@ -27,7 +27,8 @@ export default defineNuxtConfig({
       ]
     }
   },
-  // The quotes screen is the app's home.
+  // The quotes screen is the app's home. Node server only (dev, E2E); Firebase Hosting has the
+  // same redirect in firebase.json (ADR 0003).
   routeRules: {
     '/': { redirect: { to: '/orcamentos', statusCode: 302 } }
   },

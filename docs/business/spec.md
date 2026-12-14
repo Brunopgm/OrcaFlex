@@ -153,7 +153,7 @@ Every screen and dialog works on phone (~390 px), tablet (768–1024 px) and des
 ## 7. Future (documented, not built)
 
 - **Firebase/Firestore**: collections `items`, `models`, `quotes`, accessed only from Nuxt server routes with the Firebase Admin SDK. Firestore rules deny all direct client access (never `if true`). Service-account credentials live in Nuxt private runtime config (environment variables), never in client code. A digits-only phone field (and likely an index) for filtering.
-- **Hosting** must run server code (e.g. Firebase App Hosting, Cloud Functions, Vercel); static-only hosting is not enough. Not decided yet.
+- **Hosting** must run server code (e.g. Firebase App Hosting, Cloud Functions, Vercel); static-only hosting is not enough. Phase 1, which has no server code, is deployed as a static site on Firebase Hosting (`docs/decisions/0003-phase-1-static-hosting.md`).
 - Until login exists, the database holds only fictitious data (or the local emulator).
 
 ## 8. Roadmap (user-defined order)
