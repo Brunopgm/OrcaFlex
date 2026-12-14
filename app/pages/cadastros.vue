@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { savingBlocked } from '~/data/storage-status'
 import { modelsUsingItem } from '#shared/catalog/rules'
 import type { Item, Model } from '#shared/catalog/types'
 
@@ -13,7 +14,7 @@ const tabs = computed(() => [
   { label: `Modelos (${catalog.value.models.length})`, value: 'models', slot: 'models' as const }
 ])
 
-const savingDisabled = computed(() => loadStatus.value === 'savingDisabled')
+const savingDisabled = computed(() => savingBlocked(loadStatus.value))
 
 const itemDialogOpen = ref(false)
 const editingItem = ref<Item>()

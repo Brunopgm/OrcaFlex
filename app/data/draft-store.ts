@@ -1,6 +1,6 @@
 import { emptyDraft, parseDraft } from '#shared/quotes/parse'
 import type { Draft } from '#shared/quotes/types'
-import { readVersioned, writeVersioned } from './versioned-store'
+import { blocksSaving, readVersioned, writeVersioned } from './versioned-store'
 import type { KeyValueStorage, ReadStatus, VersionedSchema } from './versioned-store'
 
 export const DRAFT_KEY = 'orcaflex.draft'
@@ -35,7 +35,7 @@ export function createLocalDraftStore(options: { storage: KeyValueStorage }): Dr
   function write(draft: Draft): DraftWriteResult {
     if (savingDisabled) return 'savingDisabled'
     const before = readVersioned(storage, schema)
-    if (before.status === 'savingDisabled') {
+    if (blocksSaving(before.status)) {
       savingDisabled = true
       return 'savingDisabled'
     }
@@ -46,7 +46,7 @@ export function createLocalDraftStore(options: { storage: KeyValueStorage }): Dr
   return {
     async load() {
       const result = readVersioned(storage, schema)
-      savingDisabled = result.status === 'savingDisabled'
+      savingDisabled = blocksSaving(result.status)
       return { status: result.status, draft: result.value }
     },
     async save(draft) {

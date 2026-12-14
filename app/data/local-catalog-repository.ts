@@ -3,7 +3,7 @@ import { parseCatalog } from '#shared/catalog/parse'
 import { itemErrors, modelErrors } from '#shared/catalog/validation'
 import type { Catalog, Item, Model } from '#shared/catalog/types'
 import type { CatalogFailure, CatalogRepository, CatalogResult, RecordRef } from './catalog-repository'
-import { readVersioned, writeVersioned } from './versioned-store'
+import { blocksSaving, readVersioned, writeVersioned } from './versioned-store'
 import type { KeyValueStorage, VersionedSchema } from './versioned-store'
 
 export const CATALOG_KEY = 'orcaflex.catalog'
@@ -36,7 +36,7 @@ export function createLocalCatalogRepository(options: LocalCatalogOptions): Cata
   function latest(): Catalog | CatalogFailure {
     if (savingDisabled) return { ok: false, reason: 'savingDisabled' }
     const result = readVersioned(storage, schema)
-    if (result.status === 'savingDisabled') {
+    if (blocksSaving(result.status)) {
       savingDisabled = true
       return { ok: false, reason: 'savingDisabled' }
     }
@@ -60,7 +60,7 @@ export function createLocalCatalogRepository(options: LocalCatalogOptions): Cata
   return {
     async load() {
       const result = readVersioned(storage, schema)
-      savingDisabled = result.status === 'savingDisabled'
+      savingDisabled = blocksSaving(result.status)
       return { status: result.status, catalog: result.value }
     },
 

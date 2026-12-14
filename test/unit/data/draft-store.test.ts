@@ -18,6 +18,16 @@ describe('draft store', () => {
     expect(await createLocalDraftStore({ storage }).load()).toEqual({ status: 'ok', draft: draftWithLine() })
   })
 
+  it('never writes over a draft saved by a newer app version', async () => {
+    const raw = JSON.stringify({ version: 2, data: { from: 'a newer app' } })
+    storage.values.set(DRAFT_KEY, raw)
+    const store = createLocalDraftStore({ storage })
+    expect(await store.load()).toEqual({ status: 'newerVersion', draft: emptyDraft() })
+    expect(await store.save(draftWithLine())).toBe('savingDisabled')
+    expect(await store.clear()).toBe('savingDisabled')
+    expect(storage.values.get(DRAFT_KEY)).toBe(raw)
+  })
+
   it('clears the draft', async () => {
     const store = createLocalDraftStore({ storage })
     await store.save(draftWithLine())

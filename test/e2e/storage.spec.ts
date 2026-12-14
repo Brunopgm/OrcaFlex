@@ -136,3 +136,17 @@ test('saving comes back when another tab makes the data readable again', async (
   await blocked.getByRole('button', { name: 'Novo item' }).click()
   await expect(blocked.getByRole('dialog').getByRole('button', { name: 'Salvar item' })).toBeEnabled()
 })
+
+test('catalog saved by a newer app version: left untouched, saving off, asks to reload', async ({ page }) => {
+  const newer = JSON.stringify({ version: 2, data: { from: 'a newer app' } })
+  await page.addInitScript(([key, value]) => {
+    localStorage.setItem(key!, value!)
+  }, [CATALOG_KEY, newer])
+  await page.goto('/cadastros')
+
+  await expect(page.getByRole('alert').filter({ hasText: 'versão mais nova do OrcaFlex' })).toContainText('Atualize a página')
+  await page.getByRole('button', { name: 'Novo item' }).click()
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Salvar item' })).toBeDisabled()
+  expect(await page.evaluate(key => localStorage.getItem(key), CATALOG_KEY)).toBe(newer)
+  expect(await page.evaluate(key => localStorage.getItem(key), BACKUP_KEY)).toBeNull()
+})

@@ -29,6 +29,13 @@ describe('StorageBanner', () => {
     expect(wrapper.emitted('dismiss')).toHaveLength(1)
   })
 
+  it.each(['catalog', 'quotes', 'draft'] as const)('explains %s data saved by a newer app version', async (dataSet) => {
+    const wrapper = await mountSuspended(StorageBanner, { props: { status: 'newerVersion', dataSet } })
+    expect(wrapper.get('[role="alert"]').text()).toContain('versão mais nova do OrcaFlex')
+    expect(wrapper.text()).toContain('Atualize a página')
+    expect(wrapper.find('button').exists()).toBe(false)
+  })
+
   it.each([
     ['catalog', 'Não é possível salvar o catálogo neste navegador no momento.'],
     ['quotes', 'Não é possível salvar orçamentos neste navegador no momento.'],

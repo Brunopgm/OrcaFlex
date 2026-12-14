@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { savingBlocked } from '~/data/storage-status'
 import { quoteTotal } from '#shared/quotes/pricing'
 import { newDraftLine } from '#shared/quotes/snapshot'
 import type { DraftLine, LineProduct } from '#shared/quotes/types'
@@ -58,7 +59,7 @@ const quoteSaving = useQuoteSaving({
   openWindow
 })
 const { saving, showErrors, failure, customerErrors, quoteError, blockedLink } = quoteSaving
-const savingDisabled = computed(() => quotesStatus.value === 'savingDisabled')
+const savingDisabled = computed(() => savingBlocked(quotesStatus.value))
 const simulation = useTemplateRef<HTMLElement>('simulation')
 
 async function save(send: boolean) {

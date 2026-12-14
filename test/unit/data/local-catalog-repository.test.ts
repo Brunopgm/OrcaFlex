@@ -45,6 +45,16 @@ describe('load', () => {
     expect(storedCatalog()).toEqual(EMPTY)
   })
 
+  it('never writes over a catalog saved by a newer app version', async () => {
+    const raw = JSON.stringify({ version: 2, data: { from: 'a newer app' } })
+    storage.values.set(CATALOG_KEY, raw)
+    const repository = repo()
+    expect(await repository.load()).toEqual({ status: 'newerVersion', catalog: EMPTY })
+    expect(await repository.saveItem(glass)).toEqual({ ok: false, reason: 'savingDisabled' })
+    expect(storage.values.get(CATALOG_KEY)).toBe(raw)
+    expect(storage.values.has(CATALOG_BACKUP_KEY)).toBe(false)
+  })
+
   it('reads what was saved before', async () => {
     await repo().saveItem(glass)
     const result = await repo().load()

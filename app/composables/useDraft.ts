@@ -23,7 +23,7 @@ export function useDraft() {
 
   function afterWrite(result: DraftWriteResult) {
     writeFailed.value = result === 'saveFailed'
-    if (result === 'savingDisabled') loadStatus.value = 'savingDisabled'
+    if (result === 'savingDisabled' && loadStatus.value !== 'newerVersion') loadStatus.value = 'savingDisabled'
     else if (result === 'reset') loadStatus.value = 'reset'
   }
 
