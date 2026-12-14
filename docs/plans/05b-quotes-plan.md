@@ -70,3 +70,8 @@ Each step: failing test first, minimum code, refactor, run the listed checks, co
 
 | Planned | Done | Why |
 |---|---|---|
+| One commit each for steps 2 and 3 | One commit (`7a59f24`) | The page wires the list and the dialog together; the list alone had nothing to open. |
+| `SavedQuotes` component test written before the component | Written right after it, before the page used it | Ordering slip; the tests were run and pass. |
+| Responsive checks in `test/e2e/responsive.spec.ts` | In `test/e2e/saved-quotes.spec.ts`, which seeds the saved quotes | The responsive spec has no saved quotes to show. |
+| `draftFromQuote` copies the lines with `structuredClone` | Copies them through JSON; `QuoteEditor` does the same when a product is opened | The saved list holds quotes in reactive state, and `structuredClone` throws on Vue proxies (the dialog opened empty in the first E2E run). A component test now opens a reactive quote. |
+| Quotes storage banner on the saved tab | Not added | The layout already shows the quotes banner on every page. |

@@ -21,13 +21,16 @@ export function filterQuotes(quotes: readonly Quote[], text: string): Quote[] {
   return quotes.filter(quote => matchesSearch(quote.customer.name, search))
 }
 
-/** A saved quote as editable fields, shown as on the simulation screen. Shares no objects. */
+/**
+ * A saved quote as editable fields, shown as on the simulation screen. Shares no objects. Copied
+ * through JSON (stored quotes are JSON data) because `structuredClone` refuses reactive proxies.
+ */
 export function draftFromQuote(quote: Quote): Draft {
   const { name, phone, email } = quote.customer
   return {
     customer: { name, phone: formatPhone(phone), email: email ?? '' },
     lines: quote.lines.map(({ quantity, widthCm, lengthCm, ...product }) => ({
-      ...structuredClone(product),
+      ...JSON.parse(JSON.stringify(product)) as typeof product,
       quantityText: String(quantity),
       widthText: widthCm === undefined ? '' : formatMeters(widthCm),
       lengthText: lengthCm === undefined ? '' : formatMeters(lengthCm)

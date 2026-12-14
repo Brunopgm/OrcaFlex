@@ -45,7 +45,8 @@ const editing = ref<{ line: DraftLine, index: number | null }>()
 const showProductErrors = ref(false)
 
 function editProduct(index: number) {
-  editing.value = { line: structuredClone(toRaw(draft.value.lines[index]!)), index }
+  // JSON copy: an edited line can hold reactive arrays, which structuredClone refuses.
+  editing.value = { line: JSON.parse(JSON.stringify(draft.value.lines[index])) as DraftLine, index }
   showProductErrors.value = false
   view.value = 'product'
 }

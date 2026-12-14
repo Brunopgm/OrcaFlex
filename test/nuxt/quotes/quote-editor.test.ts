@@ -62,6 +62,11 @@ describe('QuoteEditor', () => {
     expect(total(wrapper)).toContain('R$ 1.027,00')
   })
 
+  it('opens a quote held in reactive state (as the saved list holds it)', async () => {
+    const wrapper = await mount(savedAs(storedQuote()), reactive(storedQuote()))
+    expect(productRows(wrapper)).toHaveLength(2)
+  })
+
   it('saves the changes on the same quote and revision', async () => {
     const save = savedAs(storedQuote())
     const wrapper = await mount(save)
@@ -92,6 +97,9 @@ describe('QuoteEditor', () => {
     expect(productRows(wrapper)[0]).toContain('3 × Janela Padrão')
     expect(productRows(wrapper)[0]).toContain('R$ 879,00')
     expect(total(wrapper)).toContain('R$ 1.320,00')
+
+    await wrapper.get('button[aria-label="Editar Janela Padrão"]').trigger('click')
+    expect((wrapper.get('input[name="quantity"]').element as HTMLInputElement).value).toBe('3')
   })
 
   it('keeps the product view open while the product is invalid', async () => {

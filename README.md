@@ -8,7 +8,7 @@ Quoting app for the Brazilian market: build quotes from catalog items and fixed 
 
 ## Screens
 
-- **Orçamentos** (`/orcamentos`): Simulação tab — customer, product lines (catalog model or custom product), measurements in metres, line prices and total; the quote being built is kept in the browser; save, send via WhatsApp, clear. The Orçamentos salvos tab (list, filter, edit) arrives in step 5b.
+- **Orçamentos** (`/orcamentos`): Simulação tab — customer, product lines (catalog model or custom product), measurements in metres, line prices and total; the quote being built is kept in the browser; save, send via WhatsApp, clear. Orçamentos salvos tab — saved quotes newest first, one filter for customer name or phone, and the "Orçamento N" dialog to edit the customer and products (lines keep the prices they were saved with).
 - **Cadastro de itens** (`/cadastros`): catalog items and models.
 
 ## Stack

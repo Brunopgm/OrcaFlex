@@ -25,10 +25,10 @@ test('the simulation keeps the quote in progress after a reload', async ({ page 
   await expect(page.getByLabel('Telefone')).toHaveValue('(11) 90000-0001')
 })
 
-test('the saved quotes tab is a placeholder for now', async ({ page }) => {
+test('the saved quotes tab says when nothing was saved yet', async ({ page }) => {
   await page.goto('/orcamentos')
   await page.getByRole('tab', { name: 'Orçamentos salvos' }).click()
-  await expect(page.getByText('A lista de orçamentos salvos chega na próxima etapa.')).toBeVisible()
+  await expect(page.getByText('Nenhum orçamento salvo ainda.')).toBeVisible()
 })
 
 const DRAFT_KEY = 'orcaflex.draft'
