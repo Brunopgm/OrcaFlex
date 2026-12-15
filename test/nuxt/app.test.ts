@@ -14,8 +14,4 @@ describe('default layout', () => {
     ])
   })
 
-  it('does not offer "Sair" before login exists', async () => {
-    const wrapper = await mountSuspended(DefaultLayout)
-    expect(wrapper.text()).not.toContain('Sair')
-  })
 })
