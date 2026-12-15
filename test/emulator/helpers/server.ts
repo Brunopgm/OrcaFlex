@@ -4,7 +4,9 @@ import { createServer } from 'node:net'
 import type { Firestore } from 'firebase-admin/firestore'
 
 // Shared by the HTTP tests: starts the built Nuxt server (.output, from `npm run build`, which
-// `npm run test:emulator` runs first) on a free port, talking to the Firestore emulator.
+// `npm run test:emulator` runs first) on a free port, talking to the Firestore and Auth emulators.
+// `call` signs in first (a fictitious emulator user) and sends its ID token, as the app does;
+// `callWithHeaders` sends exactly the headers given, to test the sign-in check itself.
 
 const SERVER = '.output/server/index.mjs'
 
@@ -16,13 +18,31 @@ export interface Reply {
 
 export interface TestServer {
   call: (method: string, path: string, body?: unknown, raw?: string) => Promise<Reply>
+  callWithHeaders: (headers: Record<string, string>, method: string, path: string, body?: unknown) => Promise<Reply>
+  baseUrl: string
   stop: () => void
 }
 
+const PROJECT_ID = 'demo-orcaflex'
+
 export function requireEmulator(): void {
-  if (!process.env.FIRESTORE_EMULATOR_HOST) {
-    throw new Error('FIRESTORE_EMULATOR_HOST is not set: run these tests with `npm run test:emulator`.')
+  if (!process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_HOST) {
+    throw new Error('FIRESTORE_EMULATOR_HOST or FIREBASE_AUTH_EMULATOR_HOST is not set: run these tests with `npm run test:emulator`.')
   }
+}
+
+/** Creates a fictitious user in the Auth emulator and returns its ID token. */
+export async function signIn(email = `pessoa.teste+${Date.now()}@example.com`): Promise<string> {
+  requireEmulator()
+  const host = process.env.FIREBASE_AUTH_EMULATOR_HOST
+  const response = await fetch(`http://${host}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email, password: 'senha-de-teste', returnSecureToken: true })
+  })
+  const body = await response.json() as { idToken?: string }
+  if (!response.ok || !body.idToken) throw new Error(`Auth emulator sign-up failed (${response.status})`)
+  return body.idToken
 }
 
 function freePort(): Promise<number> {
@@ -36,7 +56,7 @@ function freePort(): Promise<number> {
   })
 }
 
-/** Starts the server and waits until it answers; `probePath` must answer 405 without Firestore. */
+/** Starts the server and waits until it answers; `probePath` must answer 401 (no sign-in) without Firestore. */
 export async function startServer(probePath = '/api/catalog'): Promise<TestServer> {
   requireEmulator()
   if (!existsSync(SERVER)) throw new Error(`${SERVER} is missing: run \`npm run build\` first.`)
@@ -45,27 +65,34 @@ export async function startServer(probePath = '/api/catalog'): Promise<TestServe
   const base = `http://127.0.0.1:${port}`
   let log = ''
   const child: ChildProcess = spawn(process.execPath, [SERVER], {
-    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', NUXT_FIREBASE_PROJECT_ID: 'demo-orcaflex' },
+    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', NUXT_FIREBASE_PROJECT_ID: PROJECT_ID },
     stdio: ['ignore', 'pipe', 'pipe']
   })
   child.stdout?.on('data', chunk => (log += chunk))
   child.stderr?.on('data', chunk => (log += chunk))
 
-  async function call(method: string, path: string, body?: unknown, raw?: string): Promise<Reply> {
+  async function send(headers: Record<string, string>, method: string, path: string, body?: unknown, raw?: string): Promise<Reply> {
     const response = await fetch(`${base}${path}`, {
       method,
-      headers: body !== undefined || raw !== undefined ? { 'content-type': 'application/json' } : {},
+      headers: body !== undefined || raw !== undefined ? { ...headers, 'content-type': 'application/json' } : headers,
       body: raw ?? (body === undefined ? undefined : JSON.stringify(body))
     })
     const text = await response.text()
     return { status: response.status, body: text ? JSON.parse(text) : null }
   }
 
+  let token: string | undefined
+  async function call(method: string, path: string, body?: unknown, raw?: string): Promise<Reply> {
+    token ??= await signIn()
+    return send({ authorization: `Bearer ${token}` }, method, path, body, raw)
+  }
+  const callWithHeaders: TestServer['callWithHeaders'] = (headers, method, path, body) => send(headers, method, path, body)
+
   const deadline = Date.now() + 30_000
   while (Date.now() < deadline) {
     try {
-      if ((await fetch(`${base}${probePath}`, { method: 'PATCH' })).status === 405) {
-        return { call, stop: () => child.kill() }
+      if ((await fetch(`${base}${probePath}`, { method: 'PATCH' })).status === 401) {
+        return { call, callWithHeaders, baseUrl: base, stop: () => child.kill() }
       }
     }
     catch {
