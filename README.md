@@ -27,6 +27,7 @@ npm run dev          # http://localhost:3000
 npm run lint
 npm run typecheck
 npm test             # Vitest (unit + Nuxt environment)
+npm run test:emulator  # Firestore rules, Admin SDK and catalog API tests (Firestore emulator, Java 21+)
 npx playwright install chromium   # once, before e2e
 npm run test:e2e     # Playwright: phone, tablet, desktop (builds the app, serves it on port 3100)
 npm run build
@@ -35,7 +36,7 @@ npm run generate     # static site in .output/public (what Firebase Hosting serv
 
 ## Deploy
 
-Firebase Hosting, project `orca-flex` ([ADR 0003](docs/decisions/0003-phase-1-static-hosting.md)). GitHub Actions deploy a preview for each pull request and the live site on every merge to `main`; they need the repository secret `FIREBASE_SERVICE_ACCOUNT_ORCA_FLEX`.
+Firebase Hosting, project `orca-flex` ([ADR 0003](docs/decisions/0003-phase-1-static-hosting.md)). GitHub Actions deploy a preview for each pull request and the live site on every merge to `main`; they need the repository secret `FIREBASE_SERVICE_ACCOUNT_ORCA_FLEX`. Firestore rules, indexes and the emulator are described in [`firebase/README.md`](firebase/README.md). Running and validating the API locally: [`docs/api/README.md`](docs/api/README.md).
 
 ## Security
 

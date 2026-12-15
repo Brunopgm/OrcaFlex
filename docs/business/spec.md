@@ -153,7 +153,7 @@ Every screen and dialog works on phone (~390 px), tablet (768–1024 px) and des
 ## 7. Future (documented, not built)
 
 - **Firebase/Firestore**: collections `items`, `models`, `quotes`, accessed only from Nuxt server routes with the Firebase Admin SDK. Firestore rules deny all direct client access (never `if true`). Service-account credentials live in Nuxt private runtime config (environment variables), never in client code. A digits-only phone field (and likely an index) for filtering.
-- **Hosting** must run server code (e.g. Firebase App Hosting, Cloud Functions, Vercel); static-only hosting is not enough. Phase 1, which has no server code, is deployed as a static site on Firebase Hosting (`docs/decisions/0003-phase-1-static-hosting.md`).
+- **Hosting** must run server code; static-only hosting is not enough once `server/api` exists. Phase 1, which has no server code, is deployed as a static site on Firebase Hosting (`docs/decisions/0003-phase-1-static-hosting.md`). The Firebase phase moves to Firebase App Hosting (`docs/decisions/0004-firebase-app-hosting.md`); Firestore Standard edition in `southamerica-east1`, production mode, Admin SDK with Application Default Credentials. Configuration in `docs/features/03-firestore.md`; Firebase files are described in `firebase/README.md`.
 - Until login exists, the database holds only fictitious data (or the local emulator).
 
 ## 8. Roadmap (user-defined order)
@@ -164,7 +164,7 @@ Each step gets its own spec and plan before implementation (TJ methodology).
 |---|---|---|
 | 1 | Project foundation (stack, conventions, AI workflow via TJ) — **done** on `feat/setup-project` | — |
 | 2 | Visual mockup — **done** (approved layout above) | — |
-| 3 | Firestore setup (collections, rules, environment variables) | 1 |
+| 3 | Firestore setup (collections, rules, environment variables) — **configuration and dependencies** on `feat/firestore-setup` (`docs/plans/03-firestore-plan.md`); rules test and Admin SDK access written (emulator run pending). **3b** catalog API on `feat/catalog-api` (`docs/features/03b-catalog-api.md`); screens not switched yet. **3d** quotes API on `feat/quotes-api` (`docs/features/03d-quotes-api.md`) | 1 |
 | 4 | Catalog screen (items and models), on `localStorage` until 3 is done — **implemented** on `feat/catalog-screen` and validated | 1, 2 |
 | 5 | Quote screen (simulation, saved quotes, edit, send), on `localStorage` until 3 is done. Part **5a** (simulation, saving, WhatsApp, stored draft) **implemented** on `feat/quote-screen` and validated; part **5b** (saved-quotes list, filter, edit) **implemented** on `feat/quote-screen` (plan `docs/plans/05b-quotes-plan.md`) and validated (APROVADO COM RESSALVAS; suggestions S1–S5 closed in `a0a94cb`) | 1, 2, 4 |
 | 6 | Login | 3 |
