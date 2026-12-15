@@ -49,17 +49,29 @@ For `orca-flex-dev` (and later `orca-flex`); the emulators need none of this.
 2. **Authentication → Settings → Authorized domains**: add `orca-flex-sigma.vercel.app` (and any preview domain that should allow sign-in; there are no wildcards).
 3. **Project settings → Your apps → Web app**: note `apiKey`, `authDomain`, `projectId`, `appId` (public by design; the server checks every sign-in).
 
-**Google Cloud console (same project) → IAM & Admin**
+**Vercel → Project → Settings → Security → OIDC Federation**
 
-4. **Service accounts → Create**: e.g. `orcaflex-server`, with only the role **Cloud Datastore User** (Firestore read/write). Checking sign-in tokens needs no role.
-5. On that account, **Keys → Add key → JSON**. The file is a secret: paste it into Vercel (next step), then delete the downloaded file. Never commit it, send it in chat or put it in `.env.example`.
+4. Turn it on with **Issuer mode: Team**. Note the team slug (in the Vercel URL) and the project name. The issuer is then `https://oidc.vercel.com/<team-slug>` and the audience `https://vercel.com/<team-slug>`.
 
-**Vercel → Project → Settings → Environment Variables** (Production and Preview)
+**Google Cloud console (same project)** — no key is created (the organisation forbids them)
+
+5. **APIs & Services**: enable *IAM Service Account Credentials API* and *Security Token Service API*.
+6. **IAM & Admin → Service accounts → Create**: e.g. `orcaflex-server`, then in **IAM** grant it only **Cloud Datastore User** on the project.
+7. **IAM & Admin → Workload Identity Federation → Create pool**: pool id e.g. `vercel`; provider **OpenID Connect**, provider id e.g. `vercel-oidc`:
+   - Issuer: `https://oidc.vercel.com/<team-slug>`; allowed audience: `https://vercel.com/<team-slug>`.
+   - Attribute mapping: `google.subject = assertion.sub`, `attribute.project = assertion.project`, `attribute.environment = assertion.environment`.
+   - Attribute condition: `assertion.project == "<vercel-project-name>"` (only this Vercel project; add `&& assertion.environment == "production"` to exclude previews).
+8. On the service account → **Principals with access → Grant access**: principal `principalSet://iam.googleapis.com/projects/<project-number>/locations/global/workloadIdentityPools/vercel/attribute.project/<vercel-project-name>`, role **Workload Identity User**.
+
+**Vercel → Project → Settings → Environment Variables** (Production and Preview; none is secret)
 
 | Variable | Value |
 |---|---|
 | `NUXT_FIREBASE_PROJECT_ID` | `orca-flex-dev` |
-| `NUXT_FIREBASE_SERVICE_ACCOUNT` | the whole JSON key (or it in base64); **mark Sensitive** |
+| `NUXT_FIREBASE_FEDERATION_PROJECT_NUMBER` | the project **number** (Google Cloud console home), not its id |
+| `NUXT_FIREBASE_FEDERATION_POOL_ID` | `vercel` (step 7) |
+| `NUXT_FIREBASE_FEDERATION_PROVIDER_ID` | `vercel-oidc` (step 7) |
+| `NUXT_FIREBASE_FEDERATION_SERVICE_ACCOUNT` | `orcaflex-server@orca-flex-dev.iam.gserviceaccount.com` (step 6) |
 | `NUXT_PUBLIC_FIREBASE_API_KEY`, `NUXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NUXT_PUBLIC_FIREBASE_PROJECT_ID`, `NUXT_PUBLIC_FIREBASE_APP_ID` | the web app config from step 3 |
 
-Redeploy after changing variables (the public ones are read at build time). A missing, unreadable or other-project key makes the API answer `500 notConfigured` (logged on the server without the key). Rotate the key (create a new one, update Vercel, delete the old one) if it may have leaked or when who administers the Vercel project changes.
+Redeploy after changing variables (the public ones are read at build time). Missing or malformed federation settings make the API answer `500 notConfigured` (logged on the server). If the settings are right but Google refuses the exchange, saving and loading fail (`loadFailed`/`saveFailed`) and the Vercel function log shows Google's reason: check the issuer, audience, attribute condition and the Workload Identity User grant. This can only be checked on a Vercel deployment.

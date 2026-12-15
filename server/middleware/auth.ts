@@ -2,6 +2,7 @@ import { getRequestHeader } from 'h3'
 import { authenticate, requiresSignIn } from '../auth/verify'
 import { failure, send } from '../http'
 import { FirestoreConfigError, getAdminAuth } from '../utils/firestore'
+import { rememberVercelOidcToken } from '../utils/vercel-oidc'
 
 /**
  * Every /api request needs a signed-in user (docs/features/03c-screens-on-api-and-login.md):
@@ -11,6 +12,8 @@ import { FirestoreConfigError, getAdminAuth } from '../utils/firestore'
  */
 export default defineEventHandler(async (event) => {
   if (!requiresSignIn(event.path)) return
+  // On Vercel: the deployment's identity for Firestore access (ADR 0006). Never logged.
+  rememberVercelOidcToken(getRequestHeader(event, 'x-vercel-oidc-token'))
 
   let verifier
   try {

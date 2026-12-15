@@ -19,7 +19,7 @@ Done means: a person signs in with Google, the catalog and saved quotes they see
 |---|---|
 | Old `localStorage` data | **Ignored.** The catalog and saved quotes from phase 1 (beta) are not imported; users know they are gone. Quote numbers restart at 1 on the server. The local catalog and quote repositories are removed. Leftover keys `orcaflex.catalog`, `orcaflex.quotes` and their backups are removed from the browser on first start (closes the "Moving to Firebase" open point in `docs/business/spec.md` §6). |
 | Switch | **Hard switch**, no `local`/`api` flag: the app is not published to end users yet. |
-| Hosting | The static Firebase Hosting deploy (`nuxt generate`, `firebase-hosting-*.yml`) is retired. The app and its API run on **Vercel** (`https://orca-flex-sigma.vercel.app/`, ADR 0006; amended 2026-12-15, replacing App Hosting): Node functions in `gru1`, Admin SDK with a service-account key in a Sensitive Vercel environment variable. |
+| Hosting | The static Firebase Hosting deploy (`nuxt generate`, `firebase-hosting-*.yml`) is retired. The app and its API run on **Vercel** (`https://orca-flex-sigma.vercel.app/`, ADR 0006; amended 2026-12-15, replacing App Hosting): Node functions in `gru1`; Firestore through Workload Identity Federation with Vercel's OIDC tokens (no service-account key; the organisation forbids them). |
 | Login | Firebase Authentication, **Google provider only**, sign-in with a popup. |
 | Who may sign in | **Any Google account** (decided 2026-12-15). Every signed-in user sees and edits the same catalog and quotes (one business). See "Security and personal data" for the accepted risk and its limits. |
 | Draft | Stays in `localStorage` (`orcaflex.draft`), per device, as decided in 3d. **Cleared on "Sair"**, so the next person on the same browser does not see the previous customer. |
@@ -64,16 +64,16 @@ Done means: a person signs in with Google, the catalog and saved quotes they see
 | Setting | Where | Notes |
 |---|---|---|
 | Firebase web config (`apiKey`, `authDomain`, `projectId`, `appId`) | `runtimeConfig.public.firebase` (`NUXT_PUBLIC_FIREBASE_*`), Vercel project environment variables, `.env.example` (names only) | **Public by design** (identifies the project, grants nothing; access is checked on the server). Not a secret. |
-| Service-account key | `runtimeConfig.firebase.serviceAccount` (`NUXT_FIREBASE_SERVICE_ACCOUNT`: JSON or base64 JSON), Vercel only, marked Sensitive | **Secret.** Firestore role only. Never in the repo, logs or `.env.example` values. Absent locally (emulators). |
+| Federation settings | `runtimeConfig.firebase.federation` (`NUXT_FIREBASE_FEDERATION_PROJECT_NUMBER`, `_POOL_ID`, `_PROVIDER_ID`, `_SERVICE_ACCOUNT`), Vercel only | **Not secret** (they name Google Cloud resources). Empty locally (emulators). The Vercel OIDC token is a short-lived credential: never logged. |
 | `FIREBASE_AUTH_EMULATOR_HOST` | `.env.example`, test scripts | Local and test runs use the Auth emulator (port 9099) with `demo-orcaflex`; the browser connects to it when `NUXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST` is set. |
-| Firebase console (manual, per project) | `orca-flex-dev`, later `orca-flex` | Enable the Google provider; add `orca-flex-sigma.vercel.app` to "Authorized domains"; create the service account and its key. Documented in `firebase/README.md`. |
+| Firebase console (manual, per project) | `orca-flex-dev`, later `orca-flex` | Enable the Google provider; add `orca-flex-sigma.vercel.app` to "Authorized domains"; create the service account, the Workload Identity pool and provider for Vercel, and turn on OIDC Federation in Vercel. Documented in `firebase/README.md`. |
 | `firebase.json` | `emulators.auth` (9099) added; `hosting` block removed. | |
 | Security headers | `nuxt.config.ts` `routeRules` | The headers `firebase.json` set for static Hosting (`nosniff`, `X-Frame-Options`, `frame-ancestors`, `Referrer-Policy`, `X-Robots-Tag`) move to the Nuxt server, plus `Cross-Origin-Opener-Policy: same-origin-allow-popups` for the Google popup. |
 
 ## Security and personal data
 
 - **Accepted risk (decided 2026-12-15):** any Google account can sign in and read every saved quote, which holds customer name, phone and email. Therefore, until step 7 (users and roles) limits access: Firestore holds **fictitious data only**, the API runs only on the emulators and on `orca-flex-dev` (served at `https://orca-flex-sigma.vercel.app/`), and **the production Firebase project `orca-flex` is not used**.
-- The Admin SDK on Vercel uses a service-account key (ADR 0006): a long-lived secret, Firestore role only, stored only as a Sensitive Vercel variable, never logged; a key for another project or an unreadable key gives `500 notConfigured`.
+- On Vercel, Firestore access uses Workload Identity Federation (ADR 0006): no Google key exists; Vercel's short-lived OIDC token, accepted only for this Vercel project, lets the server act as a service account with only the Firestore role. The token is never logged. Missing or malformed settings give `500 notConfigured`.
 - ID tokens are verified on the server for every `/api` request; the browser never gets Firestore access (rules stay deny-all, Admin SDK only).
 - Tokens, request bodies and customer data are never logged; auth failures log only the error code.
 - The app now talks to Google sign-in and Firebase Auth endpoints (`*.googleapis.com`, the project's `authDomain`); the architecture note "the app makes no request to other sites" is updated accordingly.

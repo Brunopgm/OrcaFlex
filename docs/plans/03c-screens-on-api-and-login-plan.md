@@ -89,10 +89,10 @@
 
 ### 9. Vercel hosting (added 2026-12-15, ADR 0006)
 
-- `server/utils/service-account.ts`: parse `NUXT_FIREBASE_SERVICE_ACCOUNT` (JSON or base64 JSON; `project_id`, `client_email`, `private_key`), never echoing its content in errors. `server/utils/firestore.ts`: the Admin app uses that key (`cert`) when set, else Application Default Credentials; key for another project or unreadable → `FirestoreConfigError` (`500 notConfigured`).
-- `nuxt.config.ts`: private `runtimeConfig.firebase.serviceAccount`; `nitro.vercel.functions.regions: ['gru1']`.
+- Credentials by Workload Identity Federation (key creation is blocked by the organisation): `server/utils/federation.ts` (settings parsing, `IdentityPoolClient` options), `server/utils/vercel-oidc.ts` (token from `x-vercel-oidc-token`, captured by the API middleware, or `VERCEL_OIDC_TOKEN`), `server/utils/firestore.ts` (federated `@google-cloud/firestore` client with `authClient`; Admin app for Auth). `@google-cloud/firestore` and `google-auth-library` become direct dependencies (already installed through `firebase-admin`).
+- `nuxt.config.ts`: private `runtimeConfig.firebase.federation`; `nitro.vercel.functions.regions: ['gru1']`.
 - Remove `apphosting*.yaml`; `backend-tests.yml` paths; `.env.example` (name only).
-- Tests: `test/unit/server/service-account.test.ts` (valid JSON, base64, missing fields, garbage, no secret in error messages); Admin app tests keep passing. Check `NITRO_PRESET=vercel npm run build` writes `regions: ["gru1"]` and the security headers into `.vercel/output`.
+- Tests: `test/unit/server/federation.test.ts` (settings parsing, exchange options, token source, client created once). The exchange itself can only be checked on Vercel. Check `NITRO_PRESET=vercel npm run build` writes `regions: ["gru1"]` and the security headers into `.vercel/output`.
 - Docs: ADR 0006, ADR 0004 status, README, `firebase/README.md` (service account, Vercel variables, authorized domain), architecture overview, business spec, project spec.
 
 ## Impacts
@@ -102,7 +102,7 @@
 | API contract | Every `/api` route: new `401 { reason: 'unauthenticated' }` without a valid `Authorization: Bearer` Firebase ID token. Nothing else changes. |
 | Data-access interface | `onExternalChange` removed; `load()` status `ok \| empty \| loadFailed`; failure reasons `savingDisabled`, `dataReset` removed, `unauthenticated` added (catalog and quotes). `DraftStore` unchanged. |
 | `localStorage` | `orcaflex.catalog`, `orcaflex.quotes` and backups deleted on start and never written; `orcaflex.draft` unchanged (v1), cleared on "Sair". Firebase Auth session in IndexedDB. |
-| Configuration | Public Firebase web config (not secret); Auth emulator; headers move to Nuxt; static Hosting and its workflows removed; Vercel hosting in `gru1` with a service-account key in a Sensitive Vercel variable (step 9). |
+| Configuration | Public Firebase web config (not secret); Auth emulator; headers move to Nuxt; static Hosting and its workflows removed; Vercel hosting in `gru1`, Firestore by Workload Identity Federation, no key (step 9). |
 | Security / personal data | Authentication on all API routes. Any Google account accepted (accepted risk): fictitious data only, no production deploy until step 7. No tokens or customer data logged. New outbound requests to Google/Firebase Auth. Open-redirect guard on login return path. |
 
 ## Acceptance criteria

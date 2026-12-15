@@ -51,15 +51,20 @@ export default defineNuxtConfig({
       meta: [{ name: 'robots', content: 'noindex, nofollow' }]
     }
   },
-  // Server-only settings (never sent to the browser). Overridden by environment
-  // variables: NUXT_FIREBASE_PROJECT_ID, NUXT_FIREBASE_SERVICE_ACCOUNT (secret: the service-account
-  // JSON key, or that JSON in base64; set only in Vercel, ADR 0006). Without a key, Application
-  // Default Credentials; FIRESTORE_EMULATOR_HOST / FIREBASE_AUTH_EMULATOR_HOST switch the Admin SDK
-  // to the emulators.
+  // Server-only settings (never sent to the browser). Overridden by environment variables:
+  // NUXT_FIREBASE_PROJECT_ID and, on Vercel, NUXT_FIREBASE_FEDERATION_PROJECT_NUMBER, _POOL_ID,
+  // _PROVIDER_ID and _SERVICE_ACCOUNT (Workload Identity Federation, ADR 0006; none is a secret and
+  // no key exists). Without them, Application Default Credentials; FIRESTORE_EMULATOR_HOST /
+  // FIREBASE_AUTH_EMULATOR_HOST switch the Admin SDK to the emulators.
   runtimeConfig: {
     firebase: {
       projectId: '',
-      serviceAccount: ''
+      federation: {
+        projectNumber: '',
+        poolId: '',
+        providerId: '',
+        serviceAccount: ''
+      }
     },
     // Firebase web config for sign-in (NUXT_PUBLIC_FIREBASE_*). Public by design: it only names
     // the project; every API request is checked on the server. authEmulatorHost (e.g.

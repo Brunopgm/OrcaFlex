@@ -18,6 +18,7 @@
     "deploy:rules:prod": "firebase deploy --only firestore:rules,firestore:indexes --project prod"
   },
   "dependencies": {
+    "@google-cloud/firestore": "^9.4.1",
     "@nuxt/ui": "^4.13.2",
     "@tiptap/core": "^3.35.2",
     "@tiptap/extension-bubble-menu": "^3.35.2",
@@ -38,6 +39,7 @@
     "@tiptap/vue-3": "^3.35.2",
     "firebase": "^12.19.0",
     "firebase-admin": "^14.6.0",
+    "google-auth-library": "^11.4.0",
     "nuxt": "^4.7.1",
     "tailwindcss": "^4.3.5",
     "vue": "^3.5.46",

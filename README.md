@@ -40,7 +40,7 @@ Vercel ([ADR 0006](docs/decisions/0006-vercel-hosting.md)): `https://orca-flex-s
 
 ## Security
 
-- No secrets in the repository. Configuration via environment variables; `.env` is git-ignored. The only secret, the Firestore service-account key, lives only in Vercel (Sensitive variable).
+- No secrets in the repository. Configuration via environment variables; `.env` is git-ignored. No Google key exists: on Vercel, Firestore is reached through Workload Identity Federation (ADR 0006).
 - Customer name, phone and email are personal data: fictitious only in tests and fixtures; never logged.
 - Every `/api` request needs a Firebase sign-in, checked on the server. **Any Google account can sign in** until users and roles exist (step 7), so the database holds **fictitious data only** and nothing is deployed to production.
 - The quote being built stays in the browser (`localStorage`, unencrypted) until it is saved, cleared or "Sair" is pressed.
