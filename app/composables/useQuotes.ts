@@ -4,7 +4,7 @@ import type { QuoteResult } from '~/data/quote-repository'
 import type { ServerDataStatus } from '~/data/storage-status'
 
 /**
- * Saved quotes shown on screen. Loaded from the server once, then again after each save here and
+ * Saved quotes shown on screen. Loaded from the server once, then again after each save here (or one refused as stale) and
  * whenever the tab becomes visible. `loadStatus` follows every load, like the catalog's.
  */
 export function useQuotes() {
@@ -26,7 +26,8 @@ export function useQuotes() {
 
   async function saveQuote(input: QuoteInput, target?: RecordRef): Promise<QuoteResult<Quote>> {
     const result = await repository.saveQuote(input, target)
-    if (result.ok) await refresh()
+    // A stale save also reloads the list, so the current version shows behind the dialog.
+    if (result.ok || result.reason === 'conflict' || result.reason === 'notFound') await refresh()
     return result
   }
 

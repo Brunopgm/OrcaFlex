@@ -4,7 +4,7 @@ import type { ServerDataStatus } from '~/data/storage-status'
 
 /**
  * The catalog shown on screen, shared by every component. Loaded from the server once, then again
- * after each change made here and whenever the tab becomes visible (open dialogs keep their own
+ * after each change made here (or refused as stale) and whenever the tab becomes visible (open dialogs keep their own
  * copies). `loadStatus` follows every load: `loadFailed` shows a banner with a retry.
  */
 export function useCatalog() {
@@ -24,10 +24,10 @@ export function useCatalog() {
     loadStatus.value = result.status
   }
 
-  /** Refreshes the lists after a successful change. */
+  /** Refreshes the lists after a change, and after a stale one (so the current version shows). */
   async function track<T, E>(pending: Promise<CatalogResult<T, E>>): Promise<CatalogResult<T, E>> {
     const result = await pending
-    if (result.ok) await refresh()
+    if (result.ok || result.reason === 'conflict' || result.reason === 'notFound') await refresh()
     return result
   }
 

@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app'
-import { connectAuthEmulator, getAuth, onAuthStateChanged, type Auth } from 'firebase/auth'
+import { browserLocalPersistence, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth, onAuthStateChanged, type Auth } from 'firebase/auth'
 import type { SignedInUser } from '~/composables/useAuth'
 
 /**
@@ -24,7 +24,9 @@ export default defineNuxtPlugin({
         projectId: config.projectId,
         appId: config.appId
       })
-      auth = getAuth(app)
+      // No popup resolver here: it would load Google's helper scripts (apis.google.com) on every
+      // page. useAuth passes it only when the person presses "Entrar com Google".
+      auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] })
       auth.languageCode = 'pt-BR'
       if (config.authEmulatorHost) {
         connectAuthEmulator(auth, `http://${config.authEmulatorHost}`, { disableWarnings: true })

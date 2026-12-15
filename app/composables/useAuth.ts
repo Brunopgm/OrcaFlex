@@ -1,4 +1,4 @@
-import { GoogleAuthProvider, signInWithPopup, signOut as firebaseSignOut } from 'firebase/auth'
+import { browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, signOut as firebaseSignOut } from 'firebase/auth'
 
 /** The signed-in person, as Google reports them. Shown as text only, never as HTML. */
 export interface SignedInUser {
@@ -24,7 +24,7 @@ export function useAuth() {
     const auth = nuxtApp.$auth
     if (!auth) return 'failed'
     try {
-      await signInWithPopup(auth, new GoogleAuthProvider())
+      await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver)
       return undefined
     }
     catch (error) {

@@ -61,6 +61,14 @@ describe('load', () => {
     expect(await loadCatalog(db)).toEqual({ status: 'ok', catalog: { items: [item], models: [model] } })
   })
 
+  it('lists items and models by name, whatever their document ids', async () => {
+    for (const name of ['Vidro B', 'água-furtada', 'Vidro A', 'Kit 10', 'Kit 2']) {
+      await created(saveItem(db, { name, pricingUnit: 'perUnit', priceCents: 100 }))
+    }
+    const { catalog } = await loadCatalog(db)
+    expect(catalog.items.map(item => item.name)).toEqual(['água-furtada', 'Kit 2', 'Kit 10', 'Vidro A', 'Vidro B'])
+  })
+
   it('refuses corrupted data', async () => {
     await db.collection(ITEMS).doc('broken').set({ name: 'Quebrado', pricingUnit: 'perUnit', priceCents: 'x', revision: 1 })
     await expect(loadCatalog(db)).rejects.toThrow('Stored catalog failed validation.')
