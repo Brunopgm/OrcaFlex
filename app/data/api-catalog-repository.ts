@@ -1,6 +1,6 @@
 import { parseCatalog, parseItemRecord, parseModelRecord } from '#shared/catalog/parse'
 import type { Catalog, ItemInput, ModelInput } from '#shared/catalog/types'
-import { failureFrom, idSegment } from './api-client'
+import { failureFrom, idSegment, loadFailure } from './api-client'
 import type { ApiClient } from './api-client'
 import type { CatalogRepository, CatalogResult, RecordRef } from './catalog-repository'
 
@@ -29,7 +29,7 @@ export function createApiCatalogRepository(client: ApiClient): CatalogRepository
     async load() {
       const reply = await client.request('GET', '/api/catalog')
       const catalog = reply?.status === 200 ? parseCatalog(reply.body) : null
-      if (!catalog) return { status: 'loadFailed', catalog: { ...EMPTY } }
+      if (!catalog) return { status: loadFailure(reply), catalog: { ...EMPTY } }
       return { status: catalog.items.length || catalog.models.length ? 'ok' : 'empty', catalog }
     },
     saveItem: (input: ItemInput, target) => save('/api/catalog/items', input, target, parseItemRecord),

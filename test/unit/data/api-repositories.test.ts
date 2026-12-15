@@ -71,7 +71,7 @@ describe('requests', () => {
   it('makes no request while signed out and reports it', async () => {
     const r = repositories([], null)
     expect(await r.catalog.saveItem(itemInput)).toEqual({ ok: false, reason: 'unauthenticated' })
-    expect((await r.catalog.load()).status).toBe('loadFailed')
+    expect((await r.catalog.load()).status).toBe('unauthenticated')
     expect(r.calls).toEqual([])
   })
 })
@@ -89,7 +89,6 @@ describe('catalog load', () => {
 
   it.each([
     ['a server error', { status: 500, body: { reason: 'saveFailed' } }],
-    ['signed out', { status: 401, body: { reason: 'unauthenticated' } }],
     ['a body that is not JSON', { status: 200, raw: '<html>' }],
     ['an invalid catalog', { status: 200, body: { items: [{ id: 'x' }], models: [] } }],
     ['a network error', new TypeError('Failed to fetch')]
@@ -97,6 +96,12 @@ describe('catalog load', () => {
     const { catalog: repo } = repositories([reply])
     expect(await repo.load()).toEqual({ status: 'loadFailed', catalog: { items: [], models: [] } })
   })
+})
+
+it('reports an expired sign-in on load', async () => {
+  const r = repositories([{ status: 401, body: { reason: 'unauthenticated' } }, { status: 401, body: { reason: 'unauthenticated' } }])
+  expect(await r.catalog.load()).toEqual({ status: 'unauthenticated', catalog: { items: [], models: [] } })
+  expect(await r.quotes.load()).toEqual({ status: 'unauthenticated', quotes: [] })
 })
 
 describe('catalog changes', () => {

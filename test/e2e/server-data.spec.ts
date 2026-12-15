@@ -32,6 +32,14 @@ test('a failed load says so, keeps the screen and recovers on retry', async ({ p
   await expect(page.getByRole('tab', { name: 'Itens (9)' })).toBeVisible()
 })
 
+test('an expired sign-in while loading says so, not "check the connection"', async ({ page }) => {
+  await page.route('**/api/catalog', route => route.fulfill({ status: 401, json: { reason: 'unauthenticated' } }))
+  await page.goto('/cadastros')
+  const banner = page.getByRole('alert').filter({ hasText: 'Não foi possível carregar o catálogo.' })
+  await expect(banner).toContainText('Sua sessão expirou')
+  await expect(banner).not.toContainText('Verifique a conexão')
+})
+
 test('a failed save shows an error and keeps what was typed', async ({ page }) => {
   await page.goto('/cadastros')
   await expect(page.getByRole('tab', { name: 'Itens (9)' })).toBeVisible()

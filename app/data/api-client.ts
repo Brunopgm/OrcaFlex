@@ -93,6 +93,11 @@ function messages(errors: Fields): Record<string, string> {
   return Object.fromEntries(Object.entries(errors).filter(([, value]) => typeof value === 'string')) as Record<string, string>
 }
 
+/** Load status for a reply that did not carry the data. */
+export function loadFailure(reply: ApiReply | null): 'unauthenticated' | 'loadFailed' {
+  return reply?.status === 401 ? 'unauthenticated' : 'loadFailed'
+}
+
 /** Path segment for a record id (ids come from the server, but are encoded anyway). */
 export function idSegment(id: string): string {
   return encodeURIComponent(id)

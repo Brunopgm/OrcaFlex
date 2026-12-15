@@ -1,7 +1,7 @@
 import { parseQuotes } from '#shared/quotes/parse'
 import type { Quote, QuoteInput } from '#shared/quotes/types'
 import type { QuoteErrors } from '#shared/quotes/validation'
-import { failureFrom, idSegment } from './api-client'
+import { failureFrom, idSegment, loadFailure } from './api-client'
 import type { ApiClient } from './api-client'
 import type { QuoteRepository, QuoteResult } from './quote-repository'
 
@@ -11,7 +11,7 @@ export function createApiQuoteRepository(client: ApiClient): QuoteRepository {
     async load() {
       const reply = await client.request('GET', '/api/quotes')
       const quotes = reply?.status === 200 ? parseQuotes(reply.body) : null
-      if (!quotes) return { status: 'loadFailed', quotes: [] }
+      if (!quotes) return { status: loadFailure(reply), quotes: [] }
       return { status: quotes.length ? 'ok' : 'empty', quotes }
     },
 

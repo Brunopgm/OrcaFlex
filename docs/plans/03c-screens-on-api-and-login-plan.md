@@ -55,7 +55,7 @@
 
 ### 5. HTTP repositories (TDD)
 
-- `app/data/api-client.ts`: `apiRequest(fetch, getToken, method, path, body?)` → `{ status, body }` or network error; adds `Authorization: Bearer`; maps status/`reason` → result (`invalid` with `errors`, `inUse`/`unitLocked` with `models`, `401` → `unauthenticated`, other `4xx`/`5xx`/network → `saveFailed`).
+- `app/data/api-client.ts` (implemented with an injected `fetch` rather than `$fetch`; see the spec): `apiRequest(fetch, getToken, method, path, body?)` → `{ status, body }` or network error; adds `Authorization: Bearer`; maps status/`reason` → result (`invalid` with `errors`, `inUse`/`unitLocked` with `models`, `401` → `unauthenticated`, other `4xx`/`5xx`/network → `saveFailed`).
 - `app/data/api-catalog-repository.ts`: `load` (`GET /api/catalog`; empty lists → `empty`; failure → `loadFailed` and empty catalog), `saveItem`/`saveModel` (POST/PUT with `revision`), `deleteItem`/`deleteModel` (`DELETE ?revision=N`).
 - `app/data/api-quote-repository.ts`: `load` (`GET /api/quotes`), `saveQuote` (POST/PUT). The input is still checked by the screens; the server re-validates.
 - Responses are validated before use (`parseCatalog`/`parseQuotes` from `shared/`); a malformed body → `loadFailed`/`saveFailed`.

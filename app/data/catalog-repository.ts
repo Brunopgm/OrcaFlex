@@ -17,10 +17,11 @@ export interface CatalogRepository {
 }
 
 /**
- * How a load from the server went: `ok`, `empty` (nothing saved yet) or `loadFailed` (server or
- * network unreachable, signed out, or an unexpected reply; the data comes back empty).
+ * How a load from the server went: `ok`, `empty` (nothing saved yet), `unauthenticated` (the
+ * sign-in is missing or expired, HTTP 401) or `loadFailed` (server or network unreachable, or an
+ * unexpected reply). On both failures the data comes back empty.
  */
-export type LoadStatus = 'ok' | 'empty' | 'loadFailed'
+export type LoadStatus = 'ok' | 'empty' | 'unauthenticated' | 'loadFailed'
 
 export interface CatalogLoad {
   status: LoadStatus

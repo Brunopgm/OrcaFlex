@@ -33,6 +33,13 @@ describe('StorageBanner (quote being built, in this browser)', () => {
 })
 
 describe('ServerDataBanner (catalog and saved quotes, from the server)', () => {
+  it('explains an expired sign-in and offers a retry', async () => {
+    const wrapper = await mountSuspended(ServerDataBanner, { props: { status: 'unauthenticated', dataSet: 'quotes' } })
+    expect(wrapper.get('[role="alert"]').text()).toContain('Não foi possível carregar os orçamentos salvos.')
+    expect(wrapper.text()).toContain('Sua sessão expirou')
+    expect(wrapper.findAll('button').some(button => button.text() === 'Tentar de novo')).toBe(true)
+  })
+
   it('shows nothing unless loading failed', async () => {
     for (const status of ['loading', 'empty', 'ok'] as const) {
       const wrapper = await mountSuspended(ServerDataBanner, { props: { status, dataSet: 'catalog' } })

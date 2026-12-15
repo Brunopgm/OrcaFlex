@@ -42,9 +42,9 @@ Done means: a person signs in with Google, the catalog and saved quotes they see
 
 ### Screens on the API
 
-- `createApiCatalogRepository` and `createApiQuoteRepository` (in `app/data/`) call the existing routes with `$fetch`, adding the ID token to each request.
+- `createApiCatalogRepository` and `createApiQuoteRepository` (in `app/data/`) call the existing routes through `api-client.ts`, adding the ID token to each request. Implemented with an injected `fetch` (the browser's `window.fetch`) instead of `$fetch` (amended during implementation): every status, including errors, comes back as a plain reply to map, with no thrown errors to unwrap, and tests pass a fake `fetch`.
 - HTTP errors map one to one to the existing failure reasons (`invalid`, `conflict`, `notFound`, `inUse`, `unitLocked`). `badRequest`, `notConfigured`, `methodNotAllowed`, any `5xx` and network errors → `saveFailed`. `401` → new reason `unauthenticated`.
-- `load()` → status `ok` or `empty`, or new status **`loadFailed`** (server or network unreachable): the screen keeps whatever it already showed and a banner says the data could not be loaded, with "Tentar de novo".
+- `load()` → status `ok` or `empty`, or new status **`loadFailed`** (server or network unreachable) or **`unauthenticated`** (HTTP 401; added after validation): the screen keeps whatever it already showed and a banner says the data could not be loaded ("Sua sessão expirou…" for `unauthenticated`), with "Tentar de novo".
 - Refresh: there are no `storage` events over HTTP. The lists reload when the tab becomes visible again (`visibilitychange`), after each change made here and after a save refused as stale (`conflict`, `notFound`). The catalog is listed by name (Firestore ids are random, so creation order is not kept; amended during implementation). Staleness between users is caught by the revision check (`conflict`), as today.
 - Saving keeps what was typed on screen after any failure (unchanged).
 - pt-BR messages lose the "neste navegador / em outra aba" wording where it no longer fits (for example `conflict`: "foi alterado por outra pessoa ou em outra aba"; `saveFailed`: "Não foi possível salvar. Verifique a conexão e tente de novo. O que você digitou foi mantido."; `unauthenticated`: "Sua sessão expirou. Entre de novo; o que você digitou foi mantido.").
@@ -53,8 +53,8 @@ Done means: a person signs in with Google, the catalog and saved quotes they see
 
 | Change | Detail |
 |---|---|
-| `CatalogRepository` / `QuoteRepository` | `onExternalChange` removed (replaced by reload on visibility). `load()` status becomes `'ok' \| 'empty' \| 'loadFailed'`. Failure reasons `savingDisabled` and `dataReset` removed (they described unreadable `localStorage`); `unauthenticated` added. |
-| `DraftStore` | Unchanged; still `localStorage`. `useDraft()` gains `clear()` use on sign-out. |
+| `CatalogRepository` / `QuoteRepository` | `onExternalChange` removed (replaced by reload on visibility). `load()` status becomes `'ok' \| 'empty' \| 'unauthenticated' \| 'loadFailed'`. Failure reasons `savingDisabled` and `dataReset` removed (they described unreadable `localStorage`); `unauthenticated` added. |
+| `DraftStore` | Still `localStorage`. New `erase()` (after validation): removes `orcaflex.draft` and `orcaflex.draft.backup` whatever their state; "Sair" calls it. |
 | `localStorage` | Keys `orcaflex.catalog`, `orcaflex.quotes` and their `.backup` keys are no longer written and are deleted on start. `orcaflex.draft` unchanged (version 1). Firebase Auth adds its own IndexedDB entries. |
 | `server/api` | Every route now returns `401 { reason: 'unauthenticated' }` without a valid `Authorization: Bearer` ID token. No other path, method, payload or error changes. |
 | Storage banners | `StorageBanner` keeps only the draft states; catalog and quotes get a `loadFailed` banner. |

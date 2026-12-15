@@ -20,7 +20,7 @@ export function useQuotes() {
   /** A failed reload keeps the list already on screen. */
   async function refresh() {
     const result = await repository.load()
-    if (result.status !== 'loadFailed') quotes.value = result.quotes
+    if (result.status === 'ok' || result.status === 'empty') quotes.value = result.quotes
     loadStatus.value = result.status
   }
 

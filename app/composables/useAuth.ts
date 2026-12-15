@@ -37,11 +37,12 @@ export function useAuth() {
   }
 
   /**
-   * Clears the quote being built on this device (it holds a customer's personal data), signs out
-   * and reloads on the login page, so nothing of this person stays in memory.
+   * Erases the quote being built on this device and its backup copy (they can hold a customer's
+   * personal data), signs out and reloads on the login page, so nothing of this person stays in
+   * memory. Blocked storage cannot be erased; it also could not have kept anything.
    */
   async function signOut(): Promise<void> {
-    await nuxtApp.$draftStore.clear()
+    await nuxtApp.$draftStore.erase()
     if (nuxtApp.$auth) await firebaseSignOut(nuxtApp.$auth)
     reloadNuxtApp({ path: '/login', force: true })
   }

@@ -53,15 +53,17 @@ test('a signed-in person skips the login page', async ({ page }) => {
   await expect(page).toHaveURL(/\/cadastros$/)
 })
 
-test('"Sair" clears the quote being built and returns to the login page', async ({ page }) => {
+test('"Sair" erases the quote being built and its backup, and returns to the login page', async ({ page }) => {
   await page.goto('/orcamentos')
+  // A backup of an earlier unreadable draft (fictitious customer) must go too.
+  await page.evaluate(() => localStorage.setItem('orcaflex.draft.backup', '{"customer":{"name":"Joana Lima"}}'))
   await page.getByLabel('Nome', { exact: true }).fill('Maria Souza')
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('orcaflex.draft') ?? 'null')?.data.customer.name)).toBe('Maria Souza')
 
   await openNavigation(page)
   await page.getByRole('button', { name: 'Sair' }).last().click()
   await expect(page).toHaveURL(/\/login$/)
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('orcaflex.draft') ?? 'null')?.data.customer.name ?? '')).toBe('')
+  expect(await page.evaluate(() => [localStorage.getItem('orcaflex.draft.backup'), JSON.parse(localStorage.getItem('orcaflex.draft') ?? 'null')?.data.customer.name ?? ''])).toEqual([null, ''])
 
   await page.goto('/orcamentos')
   await expect(page).toHaveURL(/\/login\?redirect=/)
