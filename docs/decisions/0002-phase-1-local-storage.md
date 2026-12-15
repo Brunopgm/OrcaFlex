@@ -1,6 +1,6 @@
 # 0002 — Phase 1 storage in localStorage
 
-- Status: accepted
+- Status: superseded by `0005-screens-on-api-and-google-login.md` (catalog and saved quotes; the draft stays in localStorage)
 - Date: 2026-12-12
 - Amends: `0001-nuxt-single-app.md` (phase 1 only)
 

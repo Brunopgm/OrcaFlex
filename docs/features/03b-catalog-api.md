@@ -18,7 +18,7 @@ All under `/api/catalog`. JSON in and out. Amounts in integer cents, as in `shar
 
 | Operation (`CatalogRepository`) | Method and path | Body | Success |
 |---|---|---|---|
-| `load()` | `GET /api/catalog` | — | `200` `{ items: Item[], models: Model[] }` |
+| `load()` | `GET /api/catalog` | — | `200` `{ items: Item[], models: Model[] }`, each list by name (pt-BR, case and accents ignored; since step 3c) |
 | `saveItem(input)` | `POST /api/catalog/items` | `{ name, pricingUnit, priceCents }` | `201` `Item` |
 | `saveItem(input, target)` | `PUT /api/catalog/items/:id` | `{ name, pricingUnit, priceCents, revision }` | `200` `Item` |
 | `deleteItem(target)` | `DELETE /api/catalog/items/:id?revision=N` | — | `204` |

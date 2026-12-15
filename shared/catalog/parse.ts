@@ -69,3 +69,16 @@ function parseModel(raw: unknown, itemIds: Set<string>): Model | null {
     ? { id, name, items: entries, revision }
     : { id, name, items: entries, fixedPriceCents, revision }
 }
+
+/** Validates one item from an untrusted source (e.g. an API reply). */
+export function parseItemRecord(raw: unknown): Item | null {
+  return parseItem(raw)
+}
+
+/** Validates one model from an untrusted source; its items are checked for shape, not against a catalog. */
+export function parseModelRecord(raw: unknown): Model | null {
+  const ids = isFields(raw) && Array.isArray(raw.items)
+    ? raw.items.flatMap(entry => (isFields(entry) && typeof entry.itemId === 'string' ? [entry.itemId] : []))
+    : []
+  return parseModel(raw, new Set(ids))
+}

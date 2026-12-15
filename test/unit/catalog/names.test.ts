@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isNameTaken, matchesSearch, normalizeName } from '#shared/catalog/names'
+import { byName, isNameTaken, matchesSearch, normalizeName } from '#shared/catalog/names'
 
 describe('normalizeName', () => {
   it('ignores case, accents and surrounding spaces', () => {
@@ -38,5 +38,12 @@ describe('matchesSearch', () => {
 
   it('matches everything for an empty search', () => {
     expect(matchesSearch('Puxador', '  ')).toBe(true)
+  })
+})
+
+describe('byName', () => {
+  it('orders names as people read them: accents and case ignored, numbers by value', () => {
+    const names = ['Vidro b', 'Kit 10', 'água', 'Ábaco', 'Kit 2', ' Vidro A'].map(name => ({ name }))
+    expect(names.sort(byName).map(entry => entry.name)).toEqual(['Ábaco', 'água', 'Kit 2', 'Kit 10', ' Vidro A', 'Vidro b'])
   })
 })

@@ -1,18 +1,17 @@
 import { expect, test } from './helpers/test'
 
-// Each Playwright test gets a new browser context; helpers/test.ts saves the layout catalog first.
+// Each test starts signed in with the layout catalog saved in Firestore (helpers/test.ts).
 
 test.describe('a browser that never used the app', () => {
   test.use({ layoutCatalog: false })
 
-  test('starts with an empty catalog, saved in localStorage', async ({ page }) => {
+  test('starts with an empty catalog and keeps nothing of it in the browser', async ({ page }) => {
     await page.goto('/cadastros')
 
     await expect(page.getByRole('tab', { name: 'Itens (0)' })).toBeVisible()
     await expect(page.getByRole('tab', { name: 'Modelos (0)' })).toBeVisible()
     await expect(page.getByText('Nenhum item cadastrado.')).toBeVisible()
-    const stored = await page.evaluate(() => localStorage.getItem('orcaflex.catalog'))
-    expect(JSON.parse(stored!)).toEqual({ version: 1, data: { items: [], models: [] } })
+    expect(await page.evaluate(() => localStorage.getItem('orcaflex.catalog'))).toBeNull()
   })
 
   test('the add-product dialog points to Cadastros', async ({ page }) => {

@@ -17,3 +17,10 @@ export function isNameTaken(
 export function matchesSearch(name: string, search: string): boolean {
   return normalizeName(name).includes(normalizeName(search))
 }
+
+const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true })
+
+/** Orders catalog entries by name as people read them (pt-BR, case and accents ignored, numbers by value). */
+export function byName(a: { name: string }, b: { name: string }): number {
+  return collator.compare(a.name.trim(), b.name.trim())
+}

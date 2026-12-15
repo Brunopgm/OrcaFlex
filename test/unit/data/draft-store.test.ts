@@ -28,6 +28,23 @@ describe('draft store', () => {
     expect(storage.values.get(DRAFT_KEY)).toBe(raw)
   })
 
+  it('erases the draft and its backup on sign-out, even when saving is off', async () => {
+    storage.values.set(DRAFT_KEY, JSON.stringify({ version: 2, data: { from: 'a newer app' } }))
+    storage.values.set(DRAFT_BACKUP_KEY, '{"customer":{"name":"Maria Souza"}}')
+    storage.values.set('orcaflex.other', 'untouched')
+    const store = createLocalDraftStore({ storage })
+    await store.load()
+    expect(await store.erase()).toBe(true)
+    expect(storage.values.has(DRAFT_KEY)).toBe(false)
+    expect(storage.values.has(DRAFT_BACKUP_KEY)).toBe(false)
+    expect(storage.values.get('orcaflex.other')).toBe('untouched')
+  })
+
+  it('reports an erase that blocked storage refused', async () => {
+    const blocked = { getItem: () => null, setItem: () => {}, removeItem: () => { throw new Error('blocked') } }
+    expect(await createLocalDraftStore({ storage: blocked }).erase()).toBe(false)
+  })
+
   it('clears the draft', async () => {
     const store = createLocalDraftStore({ storage })
     await store.save(draftWithLine())

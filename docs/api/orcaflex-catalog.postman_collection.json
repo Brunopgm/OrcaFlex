@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "OrcaFlex — API do catálogo",
-    "description": "Roteiro de validação da etapa 3b (docs/features/03b-catalog-api.md). Rode em ordem (Run collection) contra o emulador: veja docs/api/README.md. Só dados fictícios.",
+    "description": "Roteiro de validação da etapa 3b (docs/features/03b-catalog-api.md). Rode em ordem (Run collection) contra o emulador: veja docs/api/README.md. Só dados fictícios.\n\nEvery request needs a sign-in: set the idToken variable to an ID token from the Auth emulator (see docs/api/README.md); without it the API answers 401 unauthenticated.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -737,6 +737,21 @@
     {
       "key": "modelId",
       "value": ""
+    },
+    {
+      "key": "idToken",
+      "value": "",
+      "type": "string"
     }
-  ]
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{idToken}}",
+        "type": "string"
+      }
+    ]
+  }
 }

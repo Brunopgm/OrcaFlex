@@ -2,15 +2,12 @@ import { expect, test } from './helpers/test'
 import type { BrowserContext, Page } from '@playwright/test'
 import { sampleCatalog } from '../support/sample-catalog'
 import { lineFromModel, newDraftLine } from '../../shared/quotes/snapshot'
+import { storedQuotes } from './helpers/backend'
 
-const QUOTES_KEY = 'orcaflex.quotes'
-const QUOTES_BACKUP_KEY = 'orcaflex.quotes.backup'
+// The quote being built stays in this browser (orcaflex.draft); saved quotes go to the server.
+
 const DRAFT_KEY = 'orcaflex.draft'
 const DRAFT_BACKUP_KEY = 'orcaflex.draft.backup'
-const CATALOG_KEY = 'orcaflex.catalog'
-const CATALOG_BACKUP_KEY = 'orcaflex.catalog.backup'
-
-const CATALOG_VALUE = JSON.stringify({ version: 1, data: sampleCatalog() })
 
 /** Fictitious customer only: Maria Souza, 2 × Janela Padrão 1,00 × 1,20 m = R$ 586,00. */
 function validDraftValue() {
@@ -43,52 +40,19 @@ const stored = (page: Page, key: string) => page.evaluate(name => localStorage.g
 const nameField = (page: Page) => page.getByLabel('Nome', { exact: true })
 const savedToast = (page: Page, number: number) => page.getByText(`Orçamento ${number} salvo.`, { exact: true })
 
-test('unreadable saved quotes: backup kept, only the quotes reset, saving works again', async ({ page }) => {
-  await seed(page, { [QUOTES_KEY]: '{broken', [DRAFT_KEY]: validDraftValue(), [CATALOG_KEY]: CATALOG_VALUE })
-  await page.goto('/orcamentos')
-
-  await expect(page.getByRole('alert').filter({ hasText: 'Os orçamentos salvos neste navegador não puderam ser lidos.' })).toBeVisible()
-  expect(await stored(page, QUOTES_BACKUP_KEY)).toBe('{broken')
-  await expect(nameField(page)).toHaveValue('Maria Souza')
-
-  await page.getByRole('button', { name: 'Salvar orçamento' }).click()
-  await expect(savedToast(page, 1)).toBeVisible()
-  expect(JSON.parse((await stored(page, QUOTES_KEY))!).data.quotes).toHaveLength(1)
-
-  await page.goto('/cadastros')
-  await expect(page.getByRole('tab', { name: 'Itens (9)' })).toBeVisible()
-  expect(await stored(page, CATALOG_KEY)).toBe(CATALOG_VALUE)
-  expect(await stored(page, CATALOG_BACKUP_KEY)).toBeNull()
-})
-
-test('saved quotes backup cannot be written: banner, saving off, quotes untouched', async ({ page }) => {
-  await page.addInitScript(([key, value]) => {
-    localStorage.setItem(key!, value!)
-  }, [QUOTES_KEY, '{broken'])
-  await page.addInitScript(failWritesTo, QUOTES_BACKUP_KEY)
-  await seed(page, { [DRAFT_KEY]: validDraftValue() })
-  await page.goto('/orcamentos')
-
-  await expect(page.getByRole('alert').filter({ hasText: 'Não é possível salvar orçamentos neste navegador no momento.' })).toBeVisible()
-  await expect(nameField(page)).toHaveValue('Maria Souza')
-  await expect(page.getByRole('button', { name: 'Salvar orçamento' })).toBeDisabled()
-  await expect(page.getByRole('button', { name: 'Salvar e enviar' })).toBeDisabled()
-  expect(await stored(page, QUOTES_KEY)).toBe('{broken')
-})
-
-test('unreadable draft: backup kept, simulation starts empty, other data untouched', async ({ page }) => {
-  const quotesValue = JSON.stringify({ version: 1, data: { quotes: [] } })
-  await seed(page, { [DRAFT_KEY]: '{broken', [QUOTES_KEY]: quotesValue, [CATALOG_KEY]: CATALOG_VALUE })
+test('unreadable draft: backup kept, simulation starts empty, server data untouched', async ({ page }) => {
+  await seed(page, { [DRAFT_KEY]: '{broken' })
   await page.goto('/orcamentos')
 
   await expect(page.getByRole('alert').filter({ hasText: 'O orçamento em andamento guardado neste navegador não pôde ser lido.' })).toBeVisible()
   expect(await stored(page, DRAFT_BACKUP_KEY)).toBe('{broken')
   await expect(nameField(page)).toHaveValue('')
   await expect(page.locator('article')).toHaveCount(0)
-  expect(await stored(page, QUOTES_KEY)).toBe(quotesValue)
-  expect(await stored(page, CATALOG_KEY)).toBe(CATALOG_VALUE)
-  expect(await stored(page, QUOTES_BACKUP_KEY)).toBeNull()
-  expect(await stored(page, CATALOG_BACKUP_KEY)).toBeNull()
+
+  await page.getByRole('button', { name: 'Adicionar produto' }).click()
+  const adding = page.getByRole('dialog', { name: 'Adicionar produto' })
+  await adding.getByRole('button', { name: 'Modelo fechado' }).click()
+  await expect(adding.getByRole('button', { name: 'Adicionar Janela Padrão' })).toBeVisible()
 })
 
 test('a failed draft write warns without blocking, and the quote can still be saved', async ({ page }) => {
@@ -105,12 +69,12 @@ test('a failed draft write warns without blocking, and the quote can still be sa
 
   await page.getByRole('button', { name: 'Salvar orçamento' }).click()
   await expect(savedToast(page, 1)).toBeVisible()
-  expect(JSON.parse((await stored(page, QUOTES_KEY))!).data.quotes).toHaveLength(1)
+  expect(await storedQuotes()).toHaveLength(1)
   // The stored draft still holds the saved quote: warn not to save it twice after a reload.
   await expect(page.getByRole('alert').filter({ hasText: 'O orçamento 1 foi salvo, mas a simulação não pôde ser apagada' })).toBeVisible()
 })
 
-test('two tabs number quotes from the latest stored data', async ({ context }) => {
+test('the server numbers quotes: two tabs never get the same number', async ({ context }) => {
   await seed(context, { [DRAFT_KEY]: validDraftValue() })
   const first = await context.newPage()
   const second = await context.newPage()
@@ -126,7 +90,7 @@ test('two tabs number quotes from the latest stored data', async ({ context }) =
   await expect(nameField(second)).toHaveValue('Maria Souza')
   await second.getByRole('button', { name: 'Salvar orçamento' }).click()
   await expect(savedToast(second, 2)).toBeVisible()
-  expect(JSON.parse((await stored(second, QUOTES_KEY))!).data.quotes).toHaveLength(2)
+  expect((await storedQuotes()).map(quote => quote.number)).toEqual([1, 2])
 })
 
 test('another tab never replaces the screen; a tab restores the last stored draft when it opens', async ({ context }) => {

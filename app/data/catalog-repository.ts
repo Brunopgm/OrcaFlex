@@ -1,12 +1,10 @@
-import type { ExternalChange } from './external-change'
 import type { Catalog, Item, ItemInput, Model, ModelInput } from '#shared/catalog/types'
 import type { ItemErrors, ModelErrors } from '#shared/catalog/validation'
 import type { CatalogResult, RecordRef } from '#shared/catalog/results'
-import type { ReadStatus } from './versioned-store'
 
 /**
- * Data-access interface for the catalog. Phase 1: localStorage. Firebase phase: server/api.
- * This is the future API contract: report any change to operations or result types.
+ * Data-access interface for the catalog, served by `server/api/catalog` (step 3c).
+ * This is the API contract seen by the screens: report any change to operations or result types.
  */
 export interface CatalogRepository {
   load(): Promise<CatalogLoad>
@@ -16,12 +14,18 @@ export interface CatalogRepository {
   /** Creates a model, or updates `target` when given. */
   saveModel(input: ModelInput, target?: RecordRef): Promise<CatalogResult<Model, ModelErrors>>
   deleteModel(target: RecordRef): Promise<CatalogResult<undefined>>
-  /** Calls back when another tab changes the catalog. Returns an unsubscribe function. */
-  onExternalChange(callback: (change: ExternalChange) => void): () => void
 }
 
+/**
+ * How a load from the server went: `ok`, `empty` (nothing saved yet), `unauthenticated` (the
+ * sign-in is missing or expired, HTTP 401), `serverError` (the server answered with an error or an
+ * unexpected reply) or `loadFailed` (no reply: offline or server unreachable). On every failure
+ * the data comes back empty.
+ */
+export type LoadStatus = 'ok' | 'empty' | 'unauthenticated' | 'serverError' | 'loadFailed'
+
 export interface CatalogLoad {
-  status: ReadStatus
+  status: LoadStatus
   catalog: Catalog
 }
 

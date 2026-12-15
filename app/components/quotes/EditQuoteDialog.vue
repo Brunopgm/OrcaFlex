@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import type { Quote } from '#shared/quotes/types'
 import { formatDateBR } from '#shared/quotes/whatsapp'
-import { savingBlocked } from '~/data/storage-status'
 
 /** The quote being edited; null closes the dialog. */
 const quote = defineModel<Quote | null>('quote', { required: true })
 const emit = defineEmits<{ saved: [quote: Quote], unchanged: [quote: Quote] }>()
 
-const { saveQuote, loadStatus } = useQuotes()
+const { saveQuote } = useQuotes()
 const view = ref<'quote' | 'product'>('quote')
 
 const open = computed({
@@ -49,7 +48,6 @@ function onSaved(saved: Quote) {
         v-model:view="view"
         :quote="quote"
         :save="saveQuote"
-        :saving-disabled="savingBlocked(loadStatus)"
         @saved="onSaved"
         @unchanged="onUnchanged"
         @cancel="open = false"

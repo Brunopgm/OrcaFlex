@@ -28,6 +28,8 @@ logs
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+# Signed-in browser state saved by the E2E global setup (emulator user only)
+/playwright/.auth/
 
 # Firebase
 .firebase/
@@ -38,3 +40,6 @@ firebase-export-*/
 # Service-account keys must never be committed
 service-account*.json
 *-firebase-adminsdk-*.json
+
+# Vercel CLI and local Vercel builds (NITRO_PRESET=vercel)
+.vercel

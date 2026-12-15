@@ -1,0 +1,47 @@
+// Sign-in check for the API (docs/features/03c-screens-on-api-and-login.md): every request under
+// /api must carry `Authorization: Bearer <Firebase ID token>`, verified by the Admin SDK.
+
+/** The signed-in user a request runs for. Kept on `event.context.user` for later steps (roles). */
+export interface AuthUser {
+  uid: string
+  email?: string
+}
+
+/** Checks a Firebase ID token (signature, expiry, audience); throws when it is not valid. */
+export type TokenVerifier = (token: string) => Promise<{ uid: string, email?: string }>
+
+// Firebase ID tokens are JWTs: base64url parts joined by dots. Anything else is refused unread.
+const BEARER = /^Bearer ([\w-]+\.[\w-]+\.[\w-]*)$/
+const MAX_HEADER_LENGTH = 4096
+
+/** True for every path the API serves (any case, repeated slashes and dot segments resolved). */
+export function requiresSignIn(path: string): boolean {
+  let pathname: string
+  try {
+    const collapsed = path.replace(/\/{2,}/g, '/')
+    pathname = decodeURIComponent(new URL(collapsed, 'http://localhost').pathname).toLowerCase()
+  }
+  catch {
+    // Undecodable path: treat it as protected rather than guess.
+    return true
+  }
+  return pathname === '/api' || pathname.startsWith('/api/')
+}
+
+/** The verified user, or undefined when the header is missing, malformed or the token is refused. */
+export async function authenticate(header: string | undefined, verify: TokenVerifier): Promise<AuthUser | undefined> {
+  if (!header || header.length > MAX_HEADER_LENGTH) return undefined
+  const match = BEARER.exec(header)
+  if (!match) return undefined
+  try {
+    const decoded = await verify(match[1]!)
+    if (!decoded.uid) return undefined
+    return decoded.email ? { uid: decoded.uid, email: decoded.email } : { uid: decoded.uid }
+  }
+  catch (error) {
+    // Never the token or the message (it can quote the token): only Firebase's error code.
+    const code = typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : 'unknown'
+    console.warn('[auth] token refused:', code)
+    return undefined
+  }
+}

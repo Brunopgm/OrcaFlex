@@ -1,4 +1,5 @@
 import type { Firestore, Transaction } from 'firebase-admin/firestore'
+import { byName } from '#shared/catalog/names'
 import { parseCatalog } from '#shared/catalog/parse'
 import { modelsUsingItem } from '#shared/catalog/rules'
 import { itemErrors, modelErrors } from '#shared/catalog/validation'
@@ -29,7 +30,8 @@ async function readCatalog(db: Firestore, tx?: Transaction): Promise<Catalog> {
     models: modelDocs.docs.map(doc => ({ ...doc.data(), id: doc.id }))
   })
   if (!catalog) throw new CorruptCatalogError('Stored catalog failed validation.')
-  return catalog
+  // Firestore returns documents by id (random for new records): list them by name instead.
+  return { items: catalog.items.sort(byName), models: catalog.models.sort(byName) }
 }
 
 function check<T extends { id: string, revision: number }>(list: T[], target: RecordRef): T | CatalogFailure {

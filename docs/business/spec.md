@@ -96,7 +96,7 @@ Rules:
 ### Navigation
 
 - Sidebar on desktop (Orçamentos, Cadastro de itens); ☰ menu on phones.
-- "Sair" (log out) is **hidden** until login exists.
+- **Login** (`/login`, step 3c/6): "Entrar com Google" (Firebase Authentication, Google only). Every other screen requires a signed-in person; after signing in, the app returns to the screen that was asked for. "Sair" (log out) shows in the navigation with the person's name and email; it clears the quote being built on this device and returns to the login page. Any Google account may sign in until step 7 (users and roles); everyone signed in shares the same catalog and saved quotes.
 
 ### Simulação de orçamento
 
@@ -133,7 +133,8 @@ Every screen and dialog works on phone (~390 px), tablet (768–1024 px) and des
 ## 6. Constraints
 
 - **Stack:** Nuxt 4 single app (see `docs/decisions/0001-nuxt-single-app.md`). Pages render in the browser (`ssr: false`). From the Firebase phase on, the backend is Nuxt server routes under `server/api`.
-- **Phase 1 storage (`docs/decisions/0002-phase-1-local-storage.md`):** catalog and quotes are saved in the browser's `localStorage`. No server API, database or login yet. Data stays in that browser only and survives reloads.
+- **Since step 3c (`docs/decisions/0005-screens-on-api-and-google-login.md`):** the catalog and saved quotes live in Firestore and are reached only through `server/api` by a signed-in person; they are the same on every browser and device. Lists reload after each change and when the user comes back to the tab; a save of a record changed by someone else since it was opened is refused (revision check), and the server numbers quotes so numbers never repeat. A failed load shows a banner with "Tentar de novo"; a failed save keeps what was typed. Only the quote being built (draft) stays in the browser, as described below. The rest of this list describes phase 1 and applies today only to the draft.
+- **Phase 1 storage (`docs/decisions/0002-phase-1-local-storage.md`, superseded by 0005 except for the draft):** catalog and quotes were saved in the browser's `localStorage`. Data stayed in that browser only and survived reloads.
   - On first use (nothing stored yet), the catalog starts **empty** (amended 2026-12-14 after the step-5a validation); the user registers items and models in Cadastros.
   - The catalog and the saved quotes are stored under **separate keys**, each with a schema version. Data saved by an older known version is converted to the current one; only corrupted data counts as unreadable. Data saved by a **newer** app version is left untouched and saving that data is disabled, with a banner asking to reload the page (amended 2026-12-14 after the step-5a validation).
   - **Unreadable data (per key):** each key has its own single backup copy (a newer backup of that key replaces the older one). Only the unreadable key resets (catalog → empty catalog, saved quotes → empty list, draft → empty simulation); the other key is untouched. A warning is shown. The original is never overwritten silently.
@@ -144,7 +145,7 @@ Every screen and dialog works on phone (~390 px), tablet (768–1024 px) and des
   - **Revisions:** every item, model and quote has a revision number that increases on each save. If the record changed or was deleted since its dialog was opened, the save is refused with a message to reopen it. Catalog rules (blocked delete, per m² ↔ per unit) are checked against the freshly re-read data.
   - **Several tabs:** when another tab saves, resets unreadable data (the warning shows in every tab) or clears the browser storage, only the saved lists are refreshed (catalog and saved quotes). The quote being built (on screen), open dialogs and half-filled forms are never touched. The quote number is taken from the latest stored data at the moment of saving.
   - **Accepted risk (phase 1):** two tabs saving at almost the same moment can still slip past the revision check (overwriting each other) or get the same quote number.
-  - **Moving to Firebase:** phase-1 `localStorage` data, including backup copies, is deleted, not imported (**open:** phase 1 now holds real beta data, so decide before Firebase whether to import it). Quote numbers restart on the server.
+  - **Moving to Firebase:** phase-1 `localStorage` data, including backup copies, is deleted, not imported (decided 2026-12-15: it was beta data and users know it is gone). Quote numbers restart on the server.
 - Pages and components access data only through a **data-access interface** (repository). Phase 1 implements it with `localStorage`; the Firebase phase replaces it with calls to `server/api` without changing the screens. Any change to that interface is reported as a future API contract change.
 - Customer name, phone and email are personal data: fictitious only in tests and fixtures; never logged. `localStorage` is unencrypted on the device and anyone using the same browser can see it, and phase 1 has no option to erase it from the app. The app is in beta and real data is accepted with that risk (decided 2026-12-14).
 - Never render user-entered content as HTML (no `v-html` with user data).
@@ -153,7 +154,7 @@ Every screen and dialog works on phone (~390 px), tablet (768–1024 px) and des
 ## 7. Future (documented, not built)
 
 - **Firebase/Firestore**: collections `items`, `models`, `quotes`, accessed only from Nuxt server routes with the Firebase Admin SDK. Firestore rules deny all direct client access (never `if true`). Service-account credentials live in Nuxt private runtime config (environment variables), never in client code. A digits-only phone field (and likely an index) for filtering.
-- **Hosting** must run server code; static-only hosting is not enough once `server/api` exists. Phase 1, which has no server code, is deployed as a static site on Firebase Hosting (`docs/decisions/0003-phase-1-static-hosting.md`). The Firebase phase moves to Firebase App Hosting (`docs/decisions/0004-firebase-app-hosting.md`); Firestore Standard edition in `southamerica-east1`, production mode, Admin SDK with Application Default Credentials. Configuration in `docs/features/03-firestore.md`; Firebase files are described in `firebase/README.md`.
+- **Hosting** must run server code; static-only hosting is not enough once `server/api` exists. Phase 1, which has no server code, is deployed as a static site on Firebase Hosting (`docs/decisions/0003-phase-1-static-hosting.md`). The app and its API run on Vercel (`docs/decisions/0006-vercel-hosting.md`, replacing App Hosting from `0004-firebase-app-hosting.md`): Node functions in `gru1`, Firestore reached through Workload Identity Federation with Vercel's OIDC tokens (no service-account key); Firestore Standard edition in `southamerica-east1`, production mode. Configuration in `docs/features/03-firestore.md`; Firebase files are described in `firebase/README.md`.
 - Until login exists, the database holds only fictitious data (or the local emulator).
 
 ## 8. Roadmap (user-defined order)
@@ -164,13 +165,13 @@ Each step gets its own spec and plan before implementation (TJ methodology).
 |---|---|---|
 | 1 | Project foundation (stack, conventions, AI workflow via TJ) — **done** on `feat/setup-project` | — |
 | 2 | Visual mockup — **done** (approved layout above) | — |
-| 3 | Firestore setup (collections, rules, environment variables) — **configuration and dependencies** on `feat/firestore-setup` (`docs/plans/03-firestore-plan.md`); rules test and Admin SDK access written (emulator run pending). **3b** catalog API on `feat/catalog-api` (`docs/features/03b-catalog-api.md`); screens not switched yet. **3d** quotes API on `feat/quotes-api` (`docs/features/03d-quotes-api.md`) | 1 |
+| 3 | Firestore setup (collections, rules, environment variables) — **configuration and dependencies** on `feat/firestore-setup` (`docs/plans/03-firestore-plan.md`); rules test and Admin SDK access written (emulator run pending). **3b** catalog API on `feat/catalog-api` (`docs/features/03b-catalog-api.md`). **3d** quotes API on `feat/quotes-api` (`docs/features/03d-quotes-api.md`). **3c** screens on the API, with Google login (step 6), on `feat/screens-on-api-login` (`docs/features/03c-screens-on-api-and-login.md`) | 1 |
 | 4 | Catalog screen (items and models), on `localStorage` until 3 is done — **implemented** on `feat/catalog-screen` and validated | 1, 2 |
 | 5 | Quote screen (simulation, saved quotes, edit, send), on `localStorage` until 3 is done. Part **5a** (simulation, saving, WhatsApp, stored draft) **implemented** on `feat/quote-screen` and validated; part **5b** (saved-quotes list, filter, edit) **implemented** on `feat/quote-screen` (plan `docs/plans/05b-quotes-plan.md`) and validated (APROVADO COM RESSALVAS; suggestions S1–S5 closed in `a0a94cb`) | 1, 2, 4 |
-| 6 | Login | 3 |
+| 6 | Login — **Google sign-in** with Firebase Authentication, done together with 3c on `feat/screens-on-api-login` (`docs/features/03c-screens-on-api-and-login.md`); any Google account accepted until 7 | 3 |
 | 7 | Users, roles and permissions | 6 |
 
-Screens (4, 5) arrive before login (6): until login exists, use only fictitious data, and Firestore rules are never open.
+Screens (4, 5) arrived before login (6). Until users and roles exist (7), any Google account can sign in: use only fictitious data, deploy nothing to production, and Firestore rules are never open.
 
 ## 9. Test strategy
 

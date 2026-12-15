@@ -59,12 +59,15 @@ describe('create', () => {
     expect((await db.collection(QUOTES).doc(quote.id).get()).data()).toEqual(data)
   })
 
+  // Ten transactions retry against one counter: on a slow emulator (e.g. Java in a container)
+  // this takes longer than Vitest's default 5 s, and a timeout would let the still-running
+  // creates leak into the next test. Hence the longer limit.
   it('gives concurrent creates different consecutive numbers', async () => {
     const results = await Promise.all(Array.from({ length: 10 }, () => saveQuote(db, quoteInput())))
     expect(results.every(result => result.ok)).toBe(true)
     const numbers = results.map(result => (result as { value: Quote }).value.number).sort((a, b) => a - b)
     expect(numbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
-  })
+  }, 30_000)
 
   it.each([
     ['empty name', quoteInput({ customer: { name: ' ', phone: '11900000001' } }), { name: CUSTOMER_MESSAGES.nameRequired }],

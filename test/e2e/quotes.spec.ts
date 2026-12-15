@@ -1,4 +1,5 @@
 import { expect, test } from './helpers/test'
+import { storedQuotes } from './helpers/backend'
 import type { Locator, Page } from '@playwright/test'
 import { sampleCatalog } from '../support/sample-catalog'
 import { lineFromModel, newDraftLine } from '../../shared/quotes/snapshot'
@@ -209,19 +210,12 @@ test('the add-product dialog goes back and cancels', async ({ page }) => {
   await expect(page.locator('article')).toHaveCount(0)
 })
 
-const QUOTES_KEY = 'orcaflex.quotes'
-
 /** A quote ready to save: Maria Souza (fictitious), 2 × Janela Padrão 1,00 × 1,20 m = R$ 586,00. */
 async function seedValidQuote(page: Page) {
   await seedDraft(page, {
     customer: { name: 'Maria Souza', phone: '(11) 90000-0001', email: '' },
     lines: [{ ...padraoLine(), quantityText: '2', widthText: '1,00', lengthText: '1,20' }]
   })
-}
-
-async function storedQuotes(page: Page): Promise<unknown[]> {
-  const raw = await page.evaluate(key => localStorage.getItem(key), QUOTES_KEY)
-  return raw === null ? [] : JSON.parse(raw).data.quotes
 }
 
 async function storedDraft(page: Page) {
@@ -243,7 +237,7 @@ test('saves a quote, numbers it and clears the simulation', async ({ page }) => 
   await page.getByRole('button', { name: 'Salvar orçamento' }).click()
   await expect(page.getByText('Orçamento 1 salvo.', { exact: true })).toBeVisible()
   await expectCleared(page)
-  expect(await storedQuotes(page)).toHaveLength(1)
+  expect(await storedQuotes()).toHaveLength(1)
   expect(await storedDraft(page)).toEqual({ customer: { name: '', phone: '', email: '' }, lines: [] })
 
   await fillCustomer(page)
@@ -251,7 +245,7 @@ test('saves a quote, numbers it and clears the simulation', async ({ page }) => 
   await fillMeasures(lineCards(page, 'Janela Padrão'), '1,00', '1,20')
   await page.getByRole('button', { name: 'Salvar orçamento' }).click()
   await expect(page.getByText('Orçamento 2 salvo.', { exact: true })).toBeVisible()
-  expect(await storedQuotes(page)).toHaveLength(2)
+  expect(await storedQuotes()).toHaveLength(2)
 })
 
 test('an incomplete quote shows what is missing and saves nothing', async ({ page }) => {
@@ -265,7 +259,7 @@ test('an incomplete quote shows what is missing and saves nothing', async ({ pag
   await expect(page.getByText('Adicione pelo menos um produto.')).toBeHidden()
   await page.getByRole('button', { name: 'Salvar e enviar' }).click()
   await expect(lineCards(page, 'Janela Padrão').getByText('Informe a medida.')).toHaveCount(2)
-  expect(await storedQuotes(page)).toEqual([])
+  expect(await storedQuotes()).toEqual([])
 })
 
 test('Salvar e enviar opens WhatsApp with the quote', async ({ page, context }) => {
@@ -322,7 +316,7 @@ test('Limpar asks before clearing the simulation', async ({ page }) => {
   await expect(dialog).toBeHidden()
   await expectCleared(page)
   expect(await storedDraft(page)).toEqual({ customer: { name: '', phone: '', email: '' }, lines: [] })
-  expect(await storedQuotes(page)).toEqual([])
+  expect(await storedQuotes()).toEqual([])
 
   // Nothing on screen: clears at once.
   await page.getByRole('button', { name: 'Limpar' }).click()
@@ -333,16 +327,11 @@ test('a failed save shows the error and keeps the quote on screen', async ({ pag
   await seedValidQuote(page)
   await page.goto('/orcamentos')
   await expect(lineCards(page, 'Janela Padrão')).toHaveCount(1)
-  await page.evaluate((key) => {
-    const setItem = Storage.prototype.setItem
-    Storage.prototype.setItem = function (name: string, value: string) {
-      if (name === key) throw new DOMException('full', 'QuotaExceededError')
-      return setItem.call(this, name, value)
-    }
-  }, QUOTES_KEY)
+  // The server fails (e.g. Firestore down): nothing typed may be lost.
+  await page.route('**/api/quotes', route => route.fulfill({ status: 500, json: { reason: 'saveFailed' } }))
 
   await page.getByRole('button', { name: 'Salvar orçamento' }).click()
-  await expect(page.getByRole('alert').filter({ hasText: 'Não foi possível salvar neste navegador' })).toBeVisible()
+  await expect(page.getByRole('alert').filter({ hasText: 'Não foi possível salvar: sem conexão ou erro no servidor' })).toBeVisible()
   await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('Maria Souza')
   await expect(lineCards(page, 'Janela Padrão')).toHaveCount(1)
   await expect(page.getByTestId('total')).toContainText('R$ 586,00')

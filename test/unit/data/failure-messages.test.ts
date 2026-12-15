@@ -3,32 +3,28 @@ import { failureMessage, quoteEditFailureMessage } from '~/data/failure-messages
 
 describe('failureMessage', () => {
   it('names the record kind', () => {
-    expect(failureMessage({ ok: false, reason: 'conflict' }, 'quote')).toBe('Este orçamento foi alterado em outra aba. Feche e abra de novo para ver a versão atual.')
-    expect(failureMessage({ ok: false, reason: 'notFound' }, 'item')).toBe('Este item foi excluído em outra aba.')
+    expect(failureMessage({ ok: false, reason: 'conflict' }, 'quote')).toBe('Este orçamento foi alterado por outra pessoa ou em outra aba. Feche e abra de novo para ver a versão atual.')
+    expect(failureMessage({ ok: false, reason: 'notFound' }, 'item')).toBe('Este item foi excluído por outra pessoa ou em outra aba.')
     expect(failureMessage({ ok: false, reason: 'conflict' }, 'item')).toContain('Este item foi alterado')
   })
 
-  it('explains a data reset for the right data set', () => {
-    expect(failureMessage({ ok: false, reason: 'dataReset' }, 'model')).toContain('o catálogo começou vazio')
-    expect(failureMessage({ ok: false, reason: 'dataReset' }, 'quote'))
-      .toBe('Os orçamentos salvos neste navegador não puderam ser lidos: uma cópia foi guardada e a lista recomeçou vazia. Nada foi salvo; tente de novo.')
+  it('explains server and sign-in failures, keeping what was typed', () => {
+    expect(failureMessage({ ok: false, reason: 'saveFailed' }, 'model'))
+      .toBe('Não foi possível salvar: sem conexão ou erro no servidor. Tente de novo; o que você digitou foi mantido.')
+    expect(failureMessage({ ok: false, reason: 'unauthenticated' }, 'quote'))
+      .toBe('Sua sessão expirou. Entre de novo; o que você digitou foi mantido.')
   })
 })
 
 describe('quoteEditFailureMessage', () => {
-  it('never says a quote was deleted: quotes are only lost when the list is emptied', () => {
+  it('reports a missing quote without saying it was deleted (quotes have no delete)', () => {
     expect(quoteEditFailureMessage({ ok: false, reason: 'notFound' }))
-      .toBe('Este orçamento não está mais salvo neste navegador: a lista de orçamentos foi apagada ou recomeçou vazia em outra aba. Nada foi salvo.')
-  })
-
-  it('does not ask to try again after a reset, which would only find nothing', () => {
-    const message = quoteEditFailureMessage({ ok: false, reason: 'dataReset' })
-    expect(message).toBe('Os orçamentos salvos neste navegador não puderam ser lidos: uma cópia foi guardada e a lista recomeçou vazia, sem este orçamento. Nada foi salvo.')
-    expect(message).not.toContain('tente de novo')
+      .toBe('Este orçamento não foi encontrado no servidor. Nada foi salvo.')
   })
 
   it('uses the common messages for the other failures', () => {
     expect(quoteEditFailureMessage({ ok: false, reason: 'conflict' })).toBe(failureMessage({ ok: false, reason: 'conflict' }, 'quote'))
     expect(quoteEditFailureMessage({ ok: false, reason: 'saveFailed' })).toBe(failureMessage({ ok: false, reason: 'saveFailed' }, 'quote'))
+    expect(quoteEditFailureMessage({ ok: false, reason: 'unauthenticated' })).toBe(failureMessage({ ok: false, reason: 'unauthenticated' }, 'quote'))
   })
 })

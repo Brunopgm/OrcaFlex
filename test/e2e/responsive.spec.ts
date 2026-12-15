@@ -69,15 +69,10 @@ test('delete dialogs', async ({ page }) => {
   await expectResponsive(page)
 })
 
-test('storage warning', async ({ page }) => {
-  await page.addInitScript(() => {
-    if (!sessionStorage.getItem('seeded')) {
-      localStorage.setItem('orcaflex.catalog', '{broken')
-      sessionStorage.setItem('seeded', '1')
-    }
-  })
+test('catalog load failure banner', async ({ page }) => {
+  await page.route('**/api/catalog', route => route.fulfill({ status: 500, json: { reason: 'saveFailed' } }))
   await page.goto('/cadastros')
-  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(page.getByRole('alert').filter({ hasText: 'Não foi possível carregar o catálogo.' })).toBeVisible()
   await expectResponsive(page)
 })
 
@@ -191,23 +186,21 @@ function failWritesTo(key: string) {
   }
 }
 
-test('quote and draft storage banners, reset', async ({ page }) => {
-  await seed(page, { 'orcaflex.quotes': '{broken', [DRAFT_KEY]: '{broken' })
+test('quotes load failure and draft reset banners', async ({ page }) => {
+  await page.route('**/api/quotes', route => route.abort('internetdisconnected'))
+  await seed(page, { [DRAFT_KEY]: '{broken' })
   await page.goto('/orcamentos')
-  await expect(page.getByRole('alert').filter({ hasText: 'Os orçamentos salvos neste navegador não puderam ser lidos.' })).toBeVisible()
+  await expect(page.getByRole('alert').filter({ hasText: 'Não foi possível carregar os orçamentos salvos.' })).toBeVisible()
   await expect(page.getByRole('alert').filter({ hasText: 'O orçamento em andamento guardado neste navegador não pôde ser lido.' })).toBeVisible()
   await expectResponsive(page)
 })
 
-test('quote and draft storage banners, saving disabled', async ({ page }) => {
+test('draft banner, saving disabled', async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('orcaflex.quotes', '{broken')
     localStorage.setItem('orcaflex.draft', '{broken')
   })
-  await page.addInitScript(failWritesTo, 'orcaflex.quotes.backup')
   await page.addInitScript(failWritesTo, 'orcaflex.draft.backup')
   await page.goto('/orcamentos')
-  await expect(page.getByRole('alert').filter({ hasText: 'Não é possível salvar orçamentos neste navegador no momento.' })).toBeVisible()
   await expect(page.getByRole('alert').filter({ hasText: 'Não é possível guardar o orçamento em andamento neste navegador no momento.' })).toBeVisible()
   await expectResponsive(page)
 })

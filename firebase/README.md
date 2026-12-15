@@ -15,25 +15,65 @@ New Firebase files that the CLI can point to (for example Storage rules) go here
 
 | File | Why it stays there |
 |---|---|
-| `firebase.json` (root) | The Firebase CLI looks for it in the project root. Holds phase 1 static Hosting (ADR 0003), the Firestore rules and indexes paths and the emulator ports (Firestore 8080, UI 4000). |
+| `firebase.json` (root) | The Firebase CLI looks for it in the project root. Holds the Firestore rules and indexes paths and the emulator ports (Firestore 8080, Auth 9099, UI 4000). |
 | `.firebaserc` (root) | Read next to `firebase.json`. Aliases `dev` = `orca-flex-dev` (default) and `prod` = `orca-flex`. The emulator always runs with `--project demo-orcaflex`, which never reaches real Firebase services. |
-| `apphosting.yaml`, `apphosting.dev.yaml`, `apphosting.prod.yaml` (root) | Firebase App Hosting reads them from the app root directory (ADR 0004). The backend's Environment name (`dev` or `prod`) picks the override file with the project ID. |
-| `.github/workflows/firebase-hosting-*.yml` | GitHub Actions only reads workflows from that folder (ADR 0003). |
-| `test/emulator/` | Rules and Admin SDK tests, run with Vitest inside the emulator (`npm run test:emulator`). |
-| `server/utils/firestore.ts` | Server-only Firestore access (`getDb()`), used by the `server/api` routes. |
+| `test/emulator/` | Rules, Admin SDK, sign-in and API tests, run with Vitest inside the emulators (`npm run test:emulator`). |
+| `server/utils/firestore.ts` | Server-only Admin app: Firestore (`getDb()`) for the `server/api` routes and Auth (`getAdminAuth()`) for the sign-in check in `server/middleware/auth.ts`. |
+| `app/plugins/firebase.client.ts` | Browser side of Firebase: Authentication only (Google sign-in), never Firestore. |
 
 ## Branches and environments
 
 | Branch | Deployed to |
 |---|---|
-| `dev` (integration; feature branches merge here) | App Hosting backend `orcaflex` in `orca-flex-dev` (Environment name `dev`) |
-| `main` | Static Hosting (phase 1, ADR 0003); later the production App Hosting backend in `orca-flex` |
+| The Vercel project's production branch (Vercel → Settings → Git) | `https://orca-flex-sigma.vercel.app/`, using `orca-flex-dev` (ADR 0006) |
+| Other branches | Vercel preview deployments, same variables; Google sign-in only on domains added to Authorized domains |
+
+The app and its API run on Vercel (ADR 0006); App Hosting and the phase-1 static Hosting deploy were retired. The production project `orca-flex` is not used until users and roles exist (step 7, ADR 0005).
 
 ## Commands
 
 ```
-npm run emulators      # Firestore emulator (needs Java 21+), project demo-orcaflex
-npm run test:emulator  # build, then rules, Admin SDK and catalog API tests inside the emulator
+npm run emulators      # Firestore (needs Java 21+) and Auth emulators, project demo-orcaflex
+npm run test:emulator  # build, then rules, Admin SDK, sign-in and API tests inside the emulators
 npm run deploy:rules        # deploy rules and indexes to dev (orca-flex-dev)
 npm run deploy:rules:prod   # deploy rules and indexes to prod (orca-flex)
 ```
+
+## Vercel and sign-in setup (once per real project)
+
+For `orca-flex-dev` (and later `orca-flex`); the emulators need none of this.
+
+**Firebase console**
+
+1. **Authentication → Sign-in method → Google**: enable it.
+2. **Authentication → Settings → Authorized domains**: add `orca-flex-sigma.vercel.app` (and any preview domain that should allow sign-in; there are no wildcards).
+3. **Project settings → Your apps → Web app**: note `apiKey`, `authDomain`, `projectId`, `appId` (public by design; the server checks every sign-in).
+
+**Vercel → Project → Settings → Security → OIDC Federation**
+
+4. Turn it on with **Issuer mode: Team**. Note the team slug (in the Vercel URL) and the project name. The issuer is then `https://oidc.vercel.com/<team-slug>` and the audience `https://vercel.com/<team-slug>`.
+
+**Google Cloud console (same project)** — no key is created (the organisation forbids them)
+
+5. **APIs & Services**: enable *IAM Service Account Credentials API* and *Security Token Service API*.
+6. **IAM & Admin → Service accounts → Create**: e.g. `orcaflex-server`, then in **IAM** grant it only **Cloud Datastore User** on the project.
+7. **IAM & Admin → Workload Identity Federation → Create pool**: pool id e.g. `vercel`; provider **OpenID Connect**, provider id e.g. `vercel-oidc`:
+   - Issuer: `https://oidc.vercel.com/<team-slug>`; allowed audience: `https://vercel.com/<team-slug>`.
+   - Attribute mapping: `google.subject = assertion.sub`, `attribute.project = assertion.project`, `attribute.environment = assertion.environment`.
+   - Attribute condition: `assertion.project == "<vercel-project-name>"` (only this Vercel project; add `&& assertion.environment == "production"` to exclude previews).
+8. On the service account → **Principals with access → Grant access**: principal `principalSet://iam.googleapis.com/projects/<project-number>/locations/global/workloadIdentityPools/vercel/attribute.project/<vercel-project-name>`, role **Workload Identity User**.
+
+**Vercel → Project → Settings → Environment Variables** (Production and Preview; none is secret)
+
+| Variable | Value |
+|---|---|
+| `NUXT_FIREBASE_PROJECT_ID` | `orca-flex-dev` |
+| `NUXT_FIREBASE_FEDERATION_PROJECT_NUMBER` | the project **number** (Google Cloud console home), not its id |
+| `NUXT_FIREBASE_FEDERATION_POOL_ID` | `vercel` (step 7) |
+| `NUXT_FIREBASE_FEDERATION_PROVIDER_ID` | `vercel-oidc` (step 7) |
+| `NUXT_FIREBASE_FEDERATION_SERVICE_ACCOUNT` | `orcaflex-server@orca-flex-dev.iam.gserviceaccount.com` (step 6) |
+| `NUXT_PUBLIC_FIREBASE_API_KEY`, `NUXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NUXT_PUBLIC_FIREBASE_PROJECT_ID`, `NUXT_PUBLIC_FIREBASE_APP_ID` | the web app config from step 3 |
+
+**Running locally against `orca-flex-dev`** (instead of the emulators): set `NUXT_FIREBASE_PROJECT_ID` and the `NUXT_PUBLIC_FIREBASE_*` values in `.env`, run `gcloud auth application-default login` once, and leave the `NUXT_FIREBASE_FEDERATION_*` variables empty (outside Vercel they are ignored with a warning). Your own Google account then reaches Firestore, with its own permissions; no key is involved. Remember the data there is shared: fictitious only.
+
+Redeploy after changing variables (the public ones are read at build time). Missing or malformed federation settings make the API answer `500 notConfigured` (logged on the server). If the settings are right but Google refuses the exchange, saving and loading fail (`loadFailed`/`saveFailed`) and the Vercel function log shows Google's reason: check the issuer, audience, attribute condition and the Workload Identity User grant. This can only be checked on a Vercel deployment.

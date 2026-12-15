@@ -18,7 +18,7 @@ describe('toResponse', () => {
     [{ ok: false, reason: 'inUse', models: ['Janela de teste'] }, 409, { reason: 'inUse', models: ['Janela de teste'] }],
     [{ ok: false, reason: 'unitLocked', models: ['Janela de teste'] }, 409, { reason: 'unitLocked', models: ['Janela de teste'] }],
     [{ ok: false, reason: 'saveFailed' }, 500, { reason: 'saveFailed' }],
-    [{ ok: false, reason: 'savingDisabled' }, 500, { reason: 'savingDisabled' }]
+    [{ ok: false, reason: 'unauthenticated' }, 401, { reason: 'unauthenticated' }]
   ] as const)('maps %o to %i', (result, status, body) => {
     expect(toResponse(result as never)).toEqual({ status, body })
   })

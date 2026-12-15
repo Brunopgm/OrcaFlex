@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "OrcaFlex — API de orçamentos",
-    "description": "Roteiro de validação da etapa 3d (docs/features/03d-quotes-api.md). Rode em ordem (Run collection). Só clientes fictícios; não há exclusão, então cada execução deixa 2 orçamentos novos. Veja docs/api/README.md.",
+    "description": "Roteiro de validação da etapa 3d (docs/features/03d-quotes-api.md). Rode em ordem (Run collection). Só clientes fictícios; não há exclusão, então cada execução deixa 2 orçamentos novos. Veja docs/api/README.md.\n\nEvery request needs a sign-in: set the idToken variable to an ID token from the Auth emulator (see docs/api/README.md); without it the API answers 401 unauthenticated.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -417,6 +417,21 @@
     {
       "key": "startCount",
       "value": ""
+    },
+    {
+      "key": "idToken",
+      "value": "",
+      "type": "string"
     }
-  ]
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{idToken}}",
+        "type": "string"
+      }
+    ]
+  }
 }

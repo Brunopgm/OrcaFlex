@@ -27,10 +27,21 @@ export default defineNuxtConfig({
       ]
     }
   },
-  // The quotes screen is the app's home. Node server only (dev, E2E); Firebase Hosting has the
-  // same redirect in firebase.json (ADR 0003).
+  // The quotes screen is the app's home. Security headers come from the Nuxt server (App Hosting,
+  // ADR 0005); they were in firebase.json while the app was a static site.
+  // COOP allows the Google sign-in popup to report back to this page.
   routeRules: {
-    '/': { redirect: { to: '/orcamentos', statusCode: 302 } }
+    '/': { redirect: { to: '/orcamentos', statusCode: 302 } },
+    '/**': {
+      headers: {
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'Content-Security-Policy': "frame-ancestors 'none'",
+        'Referrer-Policy': 'no-referrer',
+        'X-Robots-Tag': 'noindex, nofollow',
+        'Cross-Origin-Opener-Policy': 'same-origin-allow-popups'
+      }
+    }
   },
   app: {
     head: {
@@ -40,13 +51,39 @@ export default defineNuxtConfig({
       meta: [{ name: 'robots', content: 'noindex, nofollow' }]
     }
   },
-  // Server-only settings (never sent to the browser). Overridden by environment
-  // variables: NUXT_FIREBASE_PROJECT_ID. Credentials come from Application Default
-  // Credentials (App Hosting service account, or GOOGLE_APPLICATION_CREDENTIALS locally),
-  // and FIRESTORE_EMULATOR_HOST switches the Admin SDK to the emulator.
+  // Server-only settings (never sent to the browser). Overridden by environment variables:
+  // NUXT_FIREBASE_PROJECT_ID and, on Vercel, NUXT_FIREBASE_FEDERATION_PROJECT_NUMBER, _POOL_ID,
+  // _PROVIDER_ID and _SERVICE_ACCOUNT (Workload Identity Federation, ADR 0006; none is a secret and
+  // no key exists). Without them, Application Default Credentials; FIRESTORE_EMULATOR_HOST /
+  // FIREBASE_AUTH_EMULATOR_HOST switch the Admin SDK to the emulators.
   runtimeConfig: {
     firebase: {
-      projectId: ''
+      projectId: '',
+      federation: {
+        projectNumber: '',
+        poolId: '',
+        providerId: '',
+        serviceAccount: ''
+      }
+    },
+    // Firebase web config for sign-in (NUXT_PUBLIC_FIREBASE_*). Public by design: it only names
+    // the project; every API request is checked on the server. authEmulatorHost (e.g.
+    // 127.0.0.1:9099) makes the browser sign in against the local Auth emulator.
+    public: {
+      firebase: {
+        apiKey: '',
+        authDomain: '',
+        projectId: '',
+        appId: '',
+        authEmulatorHost: ''
+      }
+    }
+  },
+  // Vercel (ADR 0006): server routes run as Node functions in São Paulo, next to Firestore
+  // (southamerica-east1). Used only by Nitro's Vercel preset, picked automatically on Vercel.
+  nitro: {
+    vercel: {
+      functions: { regions: ['gru1'] }
     }
   },
   compatibilityDate: '2025-07-15',

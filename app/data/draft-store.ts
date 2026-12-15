@@ -15,6 +15,11 @@ export interface DraftStore {
   /** `reset`: saved, after backing up a stored draft that had become unreadable. */
   save(draft: Draft): Promise<DraftWriteResult>
   clear(): Promise<DraftWriteResult>
+  /**
+   * Removes the draft and its backup copy from this browser, whatever their state (used by "Sair":
+   * both can hold a customer's personal data). False when the browser storage refused.
+   */
+  erase(): Promise<boolean>
 }
 
 export type DraftWriteResult = 'ok' | 'reset' | 'saveFailed' | 'savingDisabled'
@@ -54,6 +59,16 @@ export function createLocalDraftStore(options: { storage: KeyValueStorage }): Dr
     },
     async clear() {
       return write(emptyDraft())
+    },
+    async erase() {
+      try {
+        storage.removeItem(DRAFT_KEY)
+        storage.removeItem(DRAFT_BACKUP_KEY)
+        return true
+      }
+      catch {
+        return false
+      }
     }
   }
 }

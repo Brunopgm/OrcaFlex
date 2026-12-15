@@ -1,4 +1,4 @@
-# Backend tests: server unit tests and the Firestore emulator suite (rules, Admin SDK,
+# Backend tests: server unit tests and the emulator suite (Firestore + Auth: rules, Admin SDK, sign-in checks,
 # catalog store and every API route over HTTP). See docs/api/README.md.
 # Screens, lint and E2E are not run here, by decision (2026-12-14).
 
@@ -13,7 +13,6 @@ on:
       - 'test/emulator/**'
       - 'test/unit/server/**'
       - 'firebase.json'
-      - 'apphosting*.yaml'
       - 'nuxt.config.ts'
       - 'vitest.config.ts'
       - 'package.json'
@@ -30,7 +29,6 @@ on:
       - 'test/emulator/**'
       - 'test/unit/server/**'
       - 'firebase.json'
-      - 'apphosting*.yaml'
       - 'nuxt.config.ts'
       - 'vitest.config.ts'
       - 'package.json'
@@ -75,7 +73,7 @@ jobs:
       - name: Server unit tests
         run: npx vitest run --project unit test/unit/server
 
-      # Builds the app, then runs test/emulator/** inside the emulator (project demo-orcaflex,
+      # Builds the app, then runs test/emulator/** inside the Firestore and Auth emulators (project demo-orcaflex,
       # never a real Firebase project; no credentials needed).
-      - name: Emulator tests (rules, Admin SDK, catalog API over HTTP)
+      - name: Emulator tests (rules, Admin SDK, sign-in, catalog and quotes API over HTTP)
         run: npm run test:emulator

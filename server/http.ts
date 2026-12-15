@@ -7,7 +7,7 @@ import { FirestoreConfigError, getDb } from './utils/firestore'
 // (docs/features/03b-catalog-api.md, 03d-quotes-api.md).
 
 /** Server-only reasons, added to the repository failure reasons. */
-export type ServerReason = 'badRequest' | 'notConfigured' | 'methodNotAllowed'
+export type ServerReason = 'badRequest' | 'notConfigured' | 'methodNotAllowed' | 'unauthenticated'
 
 export interface ApiResponse {
   status: number
@@ -18,6 +18,7 @@ export const MAX_BODY_BYTES = 64 * 1024
 
 const STATUS: Record<string, number> = {
   badRequest: 400,
+  unauthenticated: 401,
   invalid: 400,
   notFound: 404,
   conflict: 409,
@@ -25,10 +26,7 @@ const STATUS: Record<string, number> = {
   unitLocked: 409,
   saveFailed: 500,
   notConfigured: 500,
-  methodNotAllowed: 405,
-  // localStorage-only reasons; never produced by the Firestore store, mapped defensively.
-  savingDisabled: 500,
-  dataReset: 500
+  methodNotAllowed: 405
 }
 
 export function failure(reason: ServerReason | 'saveFailed'): ApiResponse {
