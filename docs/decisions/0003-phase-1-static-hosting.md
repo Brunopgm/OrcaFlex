@@ -1,6 +1,6 @@
 # 0003 — Phase 1 hosting on Firebase Hosting (static)
 
-- Status: accepted
+- Status: superseded by `0005-screens-on-api-and-google-login.md` (static Hosting retired; the app runs on App Hosting)
 - Date: 2026-12-14
 - Amends: `0001-nuxt-single-app.md` (phase 1 only)
 

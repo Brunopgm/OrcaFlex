@@ -9,7 +9,9 @@ Quoting app for the Brazilian market: build quotes from catalog items and fixed 
 - Nuxt 4 single app, `ssr: false`; from the Firebase phase on, backend in `server/api` (`docs/decisions/0001-nuxt-single-app.md`).
 - Nuxt UI v4 (pt_br locale), TypeScript, ESLint (`@nuxt/eslint`).
 - Tests: Vitest (`unit` and `nuxt` projects), Playwright on phone, tablet and desktop.
-- Phase 1: editable catalog and quotes in browser `localStorage` behind a data-access interface (`docs/decisions/0002-phase-1-local-storage.md`); Firebase via `server/api` later.
+- Catalog and saved quotes in Firestore through `server/api` (Admin SDK), behind the data-access interfaces; the quote being built stays in `localStorage` (`docs/decisions/0005-screens-on-api-and-google-login.md`).
+- Login: Firebase Authentication, Google only; every `/api` request needs a verified ID token. Any Google account until users and roles (step 7): fictitious data only, no production deploy.
+- Hosting: Firebase App Hosting (`docs/decisions/0004-firebase-app-hosting.md`); emulators (`demo-orcaflex`) for local work and tests (Java 21+).
 
 ## Conventions
 
