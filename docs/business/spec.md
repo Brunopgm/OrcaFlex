@@ -164,7 +164,7 @@ Each step gets its own spec and plan before implementation (TJ methodology).
 |---|---|---|
 | 1 | Project foundation (stack, conventions, AI workflow via TJ) — **done** on `feat/setup-project` | — |
 | 2 | Visual mockup — **done** (approved layout above) | — |
-| 3 | Firestore setup (collections, rules, environment variables) — **configuration and dependencies** on `feat/firestore-setup` (`docs/plans/03-firestore-plan.md`); rules test and Admin SDK access pending | 1 |
+| 3 | Firestore setup (collections, rules, environment variables) — **configuration and dependencies** on `feat/firestore-setup` (`docs/plans/03-firestore-plan.md`); rules test and Admin SDK access written (emulator run pending). **3b** catalog API on `feat/catalog-api` (`docs/features/03b-catalog-api.md`); screens not switched yet | 1 |
 | 4 | Catalog screen (items and models), on `localStorage` until 3 is done — **implemented** on `feat/catalog-screen` and validated | 1, 2 |
 | 5 | Quote screen (simulation, saved quotes, edit, send), on `localStorage` until 3 is done. Part **5a** (simulation, saving, WhatsApp, stored draft) **implemented** on `feat/quote-screen` and validated; part **5b** (saved-quotes list, filter, edit) **implemented** on `feat/quote-screen` (plan `docs/plans/05b-quotes-plan.md`) and validated (APROVADO COM RESSALVAS; suggestions S1–S5 closed in `a0a94cb`) | 1, 2, 4 |
 | 6 | Login | 3 |

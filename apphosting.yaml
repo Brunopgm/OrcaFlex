@@ -1,6 +1,8 @@
 # Firebase App Hosting settings (docs/decisions/0004-firebase-app-hosting.md).
 # No secrets here: on App Hosting the Admin SDK uses the backend's own service
 # account (Application Default Credentials), so no key file or private key is needed.
+# The project ID comes from apphosting.dev.yaml / apphosting.prod.yaml, picked by the
+# backend's "Environment name". Without one, the API answers 500 notConfigured.
 runConfig:
   # 0 = no instance kept running (and billed) while nobody uses the app.
   minInstances: 0

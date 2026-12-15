@@ -1,0 +1,80 @@
+# Backend tests: server unit tests and the Firestore emulator suite (rules, Admin SDK,
+# catalog store and every API route over HTTP). See docs/api/README.md.
+# Screens, lint and E2E are not run here, by decision (2026-12-14).
+
+name: Backend tests
+
+on:
+  pull_request:
+    paths:
+      - 'server/**'
+      - 'shared/**'
+      - 'firebase/**'
+      - 'test/emulator/**'
+      - 'test/unit/server/**'
+      - 'firebase.json'
+      - 'apphosting*.yaml'
+      - 'nuxt.config.ts'
+      - 'vitest.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/backend-tests.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'server/**'
+      - 'shared/**'
+      - 'firebase/**'
+      - 'test/emulator/**'
+      - 'test/unit/server/**'
+      - 'firebase.json'
+      - 'apphosting*.yaml'
+      - 'nuxt.config.ts'
+      - 'vitest.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/backend-tests.yml'
+
+# A new push to the same pull request or branch cancels the run still going (saves minutes).
+concurrency:
+  group: backend-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # The project needs Node ^22.22.3, ^24.15.0 or >=26 (package.json engines).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      # The Firestore emulator needs Java 21 or newer.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # Keeps the downloaded emulator between runs.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('package-lock.json') }}
+
+      - run: npm ci
+
+      - name: Server unit tests
+        run: npx vitest run --project unit test/unit/server
+
+      # Builds the app, then runs test/emulator/** inside the emulator (project demo-orcaflex,
+      # never a real Firebase project; no credentials needed).
+      - name: Emulator tests (rules, Admin SDK, catalog API over HTTP)
+        run: npm run test:emulator

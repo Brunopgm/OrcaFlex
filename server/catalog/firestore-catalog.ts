@@ -1,0 +1,133 @@
+import type { Firestore, Transaction } from 'firebase-admin/firestore'
+import { parseCatalog } from '#shared/catalog/parse'
+import { modelsUsingItem } from '#shared/catalog/rules'
+import { itemErrors, modelErrors } from '#shared/catalog/validation'
+import type { Catalog, Item, ItemInput, Model, ModelInput } from '#shared/catalog/types'
+import type { CatalogFailure, CatalogResult, RecordRef } from '#shared/catalog/results'
+
+// Catalog store on Firestore (docs/features/03b-catalog-api.md). Every write is one
+// transaction that re-reads the whole catalog and applies the shared rules to that
+// fresh data, so uniqueness, blocked deletes, the unit lock and revisions cannot race.
+
+export const ITEMS = 'items'
+export const MODELS = 'models'
+
+/** A stored document failed `parseCatalog`; nothing is returned or changed. */
+export class CorruptCatalogError extends Error {
+  override name = 'CorruptCatalogError'
+}
+
+async function readCatalog(db: Firestore, tx?: Transaction): Promise<Catalog> {
+  const items = db.collection(ITEMS)
+  const models = db.collection(MODELS)
+  const [itemDocs, modelDocs] = tx
+    ? await Promise.all([tx.get(items), tx.get(models)])
+    : await Promise.all([items.get(), models.get()])
+
+  const catalog = parseCatalog({
+    items: itemDocs.docs.map(doc => ({ ...doc.data(), id: doc.id })),
+    models: modelDocs.docs.map(doc => ({ ...doc.data(), id: doc.id }))
+  })
+  if (!catalog) throw new CorruptCatalogError('Stored catalog failed validation.')
+  return catalog
+}
+
+function check<T extends { id: string, revision: number }>(list: T[], target: RecordRef): T | CatalogFailure {
+  const current = list.find(entry => entry.id === target.id)
+  if (!current) return { ok: false, reason: 'notFound' }
+  if (current.revision !== target.revision) return { ok: false, reason: 'conflict' }
+  return current
+}
+
+const isFailure = (value: object): value is CatalogFailure => 'ok' in value
+
+type Write<T, E> = (tx: Transaction, catalog: Catalog) => CatalogResult<T, E>
+
+/** Runs one transactional write. Corrupted data and Firestore errors become `saveFailed`. */
+async function write<T, E = never>(db: Firestore, run: Write<T, E>): Promise<CatalogResult<T, E>> {
+  try {
+    return await db.runTransaction(async tx => run(tx, await readCatalog(db, tx)))
+  }
+  catch (error) {
+    // Never log request data; the error name and message are enough to investigate.
+    console.error('[catalog] write failed:', error instanceof Error ? `${error.name}: ${error.message}` : 'unknown error')
+    return { ok: false, reason: 'saveFailed' }
+  }
+}
+
+export async function loadCatalog(db: Firestore): Promise<{ status: 'empty' | 'ok', catalog: Catalog }> {
+  const catalog = await readCatalog(db)
+  const empty = catalog.items.length === 0 && catalog.models.length === 0
+  return { status: empty ? 'empty' : 'ok', catalog }
+}
+
+export function saveItem(db: Firestore, input: ItemInput, target?: RecordRef) {
+  return write<Item, ReturnType<typeof itemErrors>>(db, (tx, catalog) => {
+    const current = target ? check(catalog.items, target) : undefined
+    if (current && isFailure(current)) return current
+
+    const errors = itemErrors(input, catalog.items, target?.id)
+    if (Object.keys(errors).length > 0) return { ok: false, reason: 'invalid', errors }
+
+    if (current && current.pricingUnit !== input.pricingUnit) {
+      const users = modelsUsingItem(current.id, catalog.models)
+      if (users.length > 0) return { ok: false, reason: 'unitLocked', models: users.map(model => model.name) }
+    }
+
+    const ref = current ? db.collection(ITEMS).doc(current.id) : db.collection(ITEMS).doc()
+    const item: Item = {
+      id: ref.id,
+      name: input.name.trim(),
+      pricingUnit: input.pricingUnit,
+      priceCents: input.priceCents,
+      revision: (current?.revision ?? 0) + 1
+    }
+    const { id: _id, ...data } = item
+    tx.set(ref, data)
+    return { ok: true, value: item }
+  })
+}
+
+export function deleteItem(db: Firestore, target: RecordRef) {
+  return write<undefined>(db, (tx, catalog) => {
+    const current = check(catalog.items, target)
+    if (isFailure(current)) return current
+
+    const users = modelsUsingItem(current.id, catalog.models)
+    if (users.length > 0) return { ok: false, reason: 'inUse', models: users.map(model => model.name) }
+
+    tx.delete(db.collection(ITEMS).doc(current.id))
+    return { ok: true, value: undefined }
+  })
+}
+
+export function saveModel(db: Firestore, input: ModelInput, target?: RecordRef) {
+  return write<Model, ReturnType<typeof modelErrors>>(db, (tx, catalog) => {
+    const current = target ? check(catalog.models, target) : undefined
+    if (current && isFailure(current)) return current
+
+    const errors = modelErrors(input, catalog, target?.id)
+    if (Object.keys(errors).length > 0) return { ok: false, reason: 'invalid', errors }
+
+    const ref = current ? db.collection(MODELS).doc(current.id) : db.collection(MODELS).doc()
+    const base = {
+      name: input.name.trim(),
+      items: input.items.map(entry => ({ itemId: entry.itemId, quantity: entry.quantity })),
+      revision: (current?.revision ?? 0) + 1
+    }
+    // set() replaces the whole document, so a removed fixed price is removed in Firestore too.
+    const data = input.fixedPriceCents === undefined ? base : { ...base, fixedPriceCents: input.fixedPriceCents }
+    tx.set(ref, data)
+    return { ok: true, value: { id: ref.id, ...data } }
+  })
+}
+
+export function deleteModel(db: Firestore, target: RecordRef) {
+  return write<undefined>(db, (tx, catalog) => {
+    const current = check(catalog.models, target)
+    if (isFailure(current)) return current
+
+    tx.delete(db.collection(MODELS).doc(current.id))
+    return { ok: true, value: undefined }
+  })
+}
