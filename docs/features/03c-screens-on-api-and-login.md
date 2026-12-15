@@ -2,7 +2,7 @@
 
 - Status: **approved** 2026-12-15 (decisions taken in chat); plan `docs/plans/03c-screens-on-api-and-login-plan.md`.
 - Roadmap steps: 3 (Firestore), part c, merged with 6 (Login). Depends on 3b (`docs/features/03b-catalog-api.md`) and 3d (`docs/features/03d-quotes-api.md`). Reference branch: `origin/dev` at `fabce3b`.
-- Decisions: `docs/decisions/0001-nuxt-single-app.md`, `0004-firebase-app-hosting.md`. Supersedes `0002-phase-1-local-storage.md` (for the catalog and quotes) and `0003-phase-1-static-hosting.md` (new ADR 0005 records this).
+- Decisions: `docs/decisions/0001-nuxt-single-app.md`, `0004-firebase-app-hosting.md`, `0005-screens-on-api-and-google-login.md`, `0006-vercel-hosting.md`. Supersedes `0002-phase-1-local-storage.md` (for the catalog and quotes) and `0003-phase-1-static-hosting.md`. **Amended 2026-12-15 after validation:** hosting moves to Vercel (ADR 0006) instead of App Hosting.
 
 ## Problem and outcome
 
@@ -19,7 +19,7 @@ Done means: a person signs in with Google, the catalog and saved quotes they see
 |---|---|
 | Old `localStorage` data | **Ignored.** The catalog and saved quotes from phase 1 (beta) are not imported; users know they are gone. Quote numbers restart at 1 on the server. The local catalog and quote repositories are removed. Leftover keys `orcaflex.catalog`, `orcaflex.quotes` and their backups are removed from the browser on first start (closes the "Moving to Firebase" open point in `docs/business/spec.md` §6). |
 | Switch | **Hard switch**, no `local`/`api` flag: the app is not published to end users yet. |
-| Hosting | The static Firebase Hosting deploy (`nuxt generate`, `firebase-hosting-*.yml`) is retired; the app runs on App Hosting (ADR 0004), which runs the server. |
+| Hosting | The static Firebase Hosting deploy (`nuxt generate`, `firebase-hosting-*.yml`) is retired. The app and its API run on **Vercel** (`https://orca-flex-sigma.vercel.app/`, ADR 0006; amended 2026-12-15, replacing App Hosting): Node functions in `gru1`, Admin SDK with a service-account key in a Sensitive Vercel environment variable. |
 | Login | Firebase Authentication, **Google provider only**, sign-in with a popup. |
 | Who may sign in | **Any Google account** (decided 2026-12-15). Every signed-in user sees and edits the same catalog and quotes (one business). See "Security and personal data" for the accepted risk and its limits. |
 | Draft | Stays in `localStorage` (`orcaflex.draft`), per device, as decided in 3d. **Cleared on "Sair"**, so the next person on the same browser does not see the previous customer. |
@@ -63,15 +63,17 @@ Done means: a person signs in with Google, the catalog and saved quotes they see
 
 | Setting | Where | Notes |
 |---|---|---|
-| Firebase web config (`apiKey`, `authDomain`, `projectId`, `appId`) | `runtimeConfig.public.firebase` (`NUXT_PUBLIC_FIREBASE_*`), `apphosting.dev.yaml` / `.prod.yaml`, `.env.example` | **Public by design** (identifies the project, grants nothing; access is checked on the server). Not a secret. |
+| Firebase web config (`apiKey`, `authDomain`, `projectId`, `appId`) | `runtimeConfig.public.firebase` (`NUXT_PUBLIC_FIREBASE_*`), Vercel project environment variables, `.env.example` (names only) | **Public by design** (identifies the project, grants nothing; access is checked on the server). Not a secret. |
+| Service-account key | `runtimeConfig.firebase.serviceAccount` (`NUXT_FIREBASE_SERVICE_ACCOUNT`: JSON or base64 JSON), Vercel only, marked Sensitive | **Secret.** Firestore role only. Never in the repo, logs or `.env.example` values. Absent locally (emulators). |
 | `FIREBASE_AUTH_EMULATOR_HOST` | `.env.example`, test scripts | Local and test runs use the Auth emulator (port 9099) with `demo-orcaflex`; the browser connects to it when `NUXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST` is set. |
-| Firebase console (manual, per project) | `orca-flex-dev`, later `orca-flex` | Enable the Google provider; add the App Hosting domain to "Authorized domains". Documented in `firebase/README.md`. |
+| Firebase console (manual, per project) | `orca-flex-dev`, later `orca-flex` | Enable the Google provider; add `orca-flex-sigma.vercel.app` to "Authorized domains"; create the service account and its key. Documented in `firebase/README.md`. |
 | `firebase.json` | `emulators.auth` (9099) added; `hosting` block removed. | |
 | Security headers | `nuxt.config.ts` `routeRules` | The headers `firebase.json` set for static Hosting (`nosniff`, `X-Frame-Options`, `frame-ancestors`, `Referrer-Policy`, `X-Robots-Tag`) move to the Nuxt server, plus `Cross-Origin-Opener-Policy: same-origin-allow-popups` for the Google popup. |
 
 ## Security and personal data
 
-- **Accepted risk (decided 2026-12-15):** any Google account can sign in and read every saved quote, which holds customer name, phone and email. Therefore, until step 7 (users and roles) limits access: Firestore holds **fictitious data only**, the API runs only on the emulator and `orca-flex-dev`, and **nothing is deployed to the production project**.
+- **Accepted risk (decided 2026-12-15):** any Google account can sign in and read every saved quote, which holds customer name, phone and email. Therefore, until step 7 (users and roles) limits access: Firestore holds **fictitious data only**, the API runs only on the emulators and on `orca-flex-dev` (served at `https://orca-flex-sigma.vercel.app/`), and **the production Firebase project `orca-flex` is not used**.
+- The Admin SDK on Vercel uses a service-account key (ADR 0006): a long-lived secret, Firestore role only, stored only as a Sensitive Vercel variable, never logged; a key for another project or an unreadable key gives `500 notConfigured`.
 - ID tokens are verified on the server for every `/api` request; the browser never gets Firestore access (rules stay deny-all, Admin SDK only).
 - Tokens, request bodies and customer data are never logged; auth failures log only the error code.
 - The app now talks to Google sign-in and Firebase Auth endpoints (`*.googleapis.com`, the project's `authDomain`); the architecture note "the app makes no request to other sites" is updated accordingly.

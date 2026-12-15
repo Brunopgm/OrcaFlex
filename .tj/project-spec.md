@@ -11,7 +11,7 @@ Quoting app for the Brazilian market: build quotes from catalog items and fixed 
 - Tests: Vitest (`unit` and `nuxt` projects), Playwright on phone, tablet and desktop.
 - Catalog and saved quotes in Firestore through `server/api` (Admin SDK), behind the data-access interfaces; the quote being built stays in `localStorage` (`docs/decisions/0005-screens-on-api-and-google-login.md`).
 - Login: Firebase Authentication, Google only; every `/api` request needs a verified ID token. Any Google account until users and roles (step 7): fictitious data only, no production deploy.
-- Hosting: Firebase App Hosting (`docs/decisions/0004-firebase-app-hosting.md`); emulators (`demo-orcaflex`) for local work and tests (Java 21+).
+- Hosting: Vercel, `https://orca-flex-sigma.vercel.app/` on `orca-flex-dev` (`docs/decisions/0006-vercel-hosting.md`; Firestore per `0004-firebase-app-hosting.md`); emulators (`demo-orcaflex`) for local work and tests (Java 21+).
 
 ## Conventions
 

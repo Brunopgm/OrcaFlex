@@ -1,6 +1,6 @@
 # 0004 — Firebase: Firestore with App Hosting
 
-- Status: accepted
+- Status: accepted; hosting part superseded by `0006-vercel-hosting.md` (Firestore, rules and projects unchanged)
 - Date: 2026-12-13
 - Completes: `0001-nuxt-single-app.md` (hosting was left undecided)
 - Follows: `0003-phase-1-static-hosting.md` (phase 1 stays on static Firebase Hosting; this decision applies once `server/api` exists)

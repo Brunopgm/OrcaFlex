@@ -52,12 +52,14 @@ export default defineNuxtConfig({
     }
   },
   // Server-only settings (never sent to the browser). Overridden by environment
-  // variables: NUXT_FIREBASE_PROJECT_ID. Credentials come from Application Default
-  // Credentials (App Hosting service account, or GOOGLE_APPLICATION_CREDENTIALS locally),
-  // and FIRESTORE_EMULATOR_HOST / FIREBASE_AUTH_EMULATOR_HOST switch the Admin SDK to the emulators.
+  // variables: NUXT_FIREBASE_PROJECT_ID, NUXT_FIREBASE_SERVICE_ACCOUNT (secret: the service-account
+  // JSON key, or that JSON in base64; set only in Vercel, ADR 0006). Without a key, Application
+  // Default Credentials; FIRESTORE_EMULATOR_HOST / FIREBASE_AUTH_EMULATOR_HOST switch the Admin SDK
+  // to the emulators.
   runtimeConfig: {
     firebase: {
-      projectId: ''
+      projectId: '',
+      serviceAccount: ''
     },
     // Firebase web config for sign-in (NUXT_PUBLIC_FIREBASE_*). Public by design: it only names
     // the project; every API request is checked on the server. authEmulatorHost (e.g.
@@ -70,6 +72,13 @@ export default defineNuxtConfig({
         appId: '',
         authEmulatorHost: ''
       }
+    }
+  },
+  // Vercel (ADR 0006): server routes run as Node functions in São Paulo, next to Firestore
+  // (southamerica-east1). Used only by Nitro's Vercel preset, picked automatically on Vercel.
+  nitro: {
+    vercel: {
+      functions: { regions: ['gru1'] }
     }
   },
   compatibilityDate: '2025-07-15',

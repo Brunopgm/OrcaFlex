@@ -36,11 +36,11 @@ npm run build
 
 ## Deploy
 
-Firebase App Hosting ([ADR 0004](docs/decisions/0004-firebase-app-hosting.md)): the `dev` branch deploys to `orca-flex-dev`. Nothing is deployed to production (`orca-flex`) until users and roles exist ([ADR 0005](docs/decisions/0005-screens-on-api-and-google-login.md)); the phase-1 static Hosting deploy was retired. Firestore rules, indexes and the emulator are described in [`firebase/README.md`](firebase/README.md). Running and validating the API locally: [`docs/api/README.md`](docs/api/README.md).
+Vercel ([ADR 0006](docs/decisions/0006-vercel-hosting.md)): `https://orca-flex-sigma.vercel.app/`, using the Firebase project `orca-flex-dev`; server routes run in `gru1` (São Paulo). Setup (Firebase console, service account, Vercel variables) is in [`firebase/README.md`](firebase/README.md). The production Firebase project (`orca-flex`) is not used until users and roles exist ([ADR 0005](docs/decisions/0005-screens-on-api-and-google-login.md)); App Hosting and the phase-1 static Hosting deploy were retired. Firestore rules, indexes and the emulator are described in [`firebase/README.md`](firebase/README.md). Running and validating the API locally: [`docs/api/README.md`](docs/api/README.md).
 
 ## Security
 
-- No secrets in the repository. Configuration via environment variables; `.env` is git-ignored.
+- No secrets in the repository. Configuration via environment variables; `.env` is git-ignored. The only secret, the Firestore service-account key, lives only in Vercel (Sensitive variable).
 - Customer name, phone and email are personal data: fictitious only in tests and fixtures; never logged.
 - Every `/api` request needs a Firebase sign-in, checked on the server. **Any Google account can sign in** until users and roles exist (step 7), so the database holds **fictitious data only** and nothing is deployed to production.
 - The quote being built stays in the browser (`localStorage`, unencrypted) until it is saved, cleared or "Sair" is pressed.

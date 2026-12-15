@@ -40,3 +40,6 @@ firebase-export-*/
 # Service-account keys must never be committed
 service-account*.json
 *-firebase-adminsdk-*.json
+
+# Vercel CLI and local Vercel builds (NITRO_PRESET=vercel)
+.vercel
