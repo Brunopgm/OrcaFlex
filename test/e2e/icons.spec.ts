@@ -1,12 +1,17 @@
 import { expect, test } from './helpers/test'
 import type { Locator, Page } from '@playwright/test'
+import { AUTH_HOST } from './helpers/backend'
 
-/** Every request that leaves the app's own origin while the page is used. */
+/** Firebase Authentication (here its emulator): the only other service the app talks to (ADR 0005). */
+const SIGN_IN_ORIGIN = `http://${AUTH_HOST}`
+
+/** Every request that leaves the app's own origin while the page is used, except sign-in. */
 function watchExternalRequests(page: Page, baseURL: string) {
   const origin = new URL(baseURL).origin
   const external: string[] = []
   page.on('request', (request) => {
-    if (new URL(request.url()).origin !== origin) external.push(request.url())
+    const requestOrigin = new URL(request.url()).origin
+    if (requestOrigin !== origin && requestOrigin !== SIGN_IN_ORIGIN) external.push(request.url())
   })
   return external
 }
@@ -17,7 +22,7 @@ async function hasIcon(button: Locator) {
   return icon.evaluate(element => getComputedStyle(element).maskImage.startsWith('url('))
 }
 
-test('icons come with the app: nothing is fetched from another site', async ({ page, baseURL }) => {
+test('icons come with the app: nothing but sign-in is fetched from another site', async ({ page, baseURL }) => {
   const external = watchExternalRequests(page, baseURL!)
 
   await page.goto('/orcamentos')

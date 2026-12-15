@@ -28,6 +28,8 @@ logs
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+# Signed-in browser state saved by the E2E global setup (emulator user only)
+/playwright/.auth/
 
 # Firebase
 .firebase/

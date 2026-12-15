@@ -1,5 +1,6 @@
 import { expect, test } from './helpers/test'
 import type { Page } from '@playwright/test'
+import { TEST_USER } from './helpers/auth'
 
 /** Below 768 px the links live in the ☰ menu; from 768 px on, in the sidebar. */
 async function openNavigation(page: Page) {
@@ -25,8 +26,11 @@ test('moves between Orçamentos and Cadastros', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Orçamentos' })).toHaveAttribute('aria-current', 'page')
 })
 
-test('has no "Sair" link before login exists', async ({ page }) => {
+test('shows who is signed in, with "Sair"', async ({ page }) => {
   await page.goto('/cadastros')
   await openNavigation(page)
-  await expect(page.getByText('Sair')).toHaveCount(0)
+  const navigation = page.getByRole('navigation', { name: 'Navegação principal' }).last()
+  await expect(navigation).toContainText(TEST_USER.name)
+  await expect(navigation).toContainText(TEST_USER.email)
+  await expect(navigation.getByRole('button', { name: 'Sair' })).toBeVisible()
 })

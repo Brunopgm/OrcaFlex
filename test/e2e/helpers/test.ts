@@ -1,24 +1,25 @@
 import { test as base } from '@playwright/test'
 import { sampleCatalog } from '../../support/sample-catalog'
+import { AUTH_STATE } from './auth'
+import { resetFirestore, seedCatalog } from './backend'
 
 export { expect } from '@playwright/test'
 
-export const LAYOUT_CATALOG_VALUE = JSON.stringify({ version: 1, data: sampleCatalog() })
-
 /**
- * Every page of a test starts with the catalog of the approved layout already saved (the app
- * itself starts empty). Only written while the key is missing, so a reload keeps what the test
- * changed, and a test's own init scripts (registered later) can still replace it.
- * `test.use({ layoutCatalog: false })` starts from a truly empty browser.
+ * Every test starts signed in (global setup) with an empty Firestore holding the catalog of the
+ * approved layout (the app itself starts empty), and a new browser context (empty draft).
+ * `test.use({ layoutCatalog: false })` starts from an empty catalog; `test.use({ signedIn: false })`
+ * from a signed-out browser. Tests share the emulators, so they run one at a time.
  */
-export const test = base.extend<{ layoutCatalog: boolean }>({
+export const test = base.extend<{ layoutCatalog: boolean, signedIn: boolean, backend: undefined }>({
   layoutCatalog: [true, { option: true }],
-  context: async ({ context, layoutCatalog }, use) => {
-    if (layoutCatalog) {
-      await context.addInitScript((value) => {
-        if (localStorage.getItem('orcaflex.catalog') === null) localStorage.setItem('orcaflex.catalog', value)
-      }, LAYOUT_CATALOG_VALUE)
-    }
-    await use(context)
-  }
+  signedIn: [true, { option: true }],
+  storageState: async ({ signedIn }, use) => {
+    await use(signedIn ? AUTH_STATE : { cookies: [], origins: [] })
+  },
+  backend: [async ({ layoutCatalog }, use) => {
+    await resetFirestore()
+    if (layoutCatalog) await seedCatalog(sampleCatalog())
+    await use(undefined)
+  }, { auto: true }]
 })
