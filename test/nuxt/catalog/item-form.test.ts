@@ -72,10 +72,10 @@ describe('ItemForm', () => {
   })
 
   it.each([
-    ['conflict', 'Este item foi alterado em outra aba.'],
-    ['notFound', 'Este item foi excluído em outra aba.'],
-    ['saveFailed', 'Não foi possível salvar neste navegador'],
-    ['savingDisabled', 'O salvamento está desativado']
+    ['conflict', 'Este item foi alterado por outra pessoa ou em outra aba.'],
+    ['notFound', 'Este item foi excluído por outra pessoa ou em outra aba.'],
+    ['saveFailed', 'Não foi possível salvar. Verifique a conexão'],
+    ['unauthenticated', 'Sua sessão expirou']
   ])('explains a %s result and keeps the typed values', async (reason, message) => {
     const save = vi.fn().mockResolvedValue({ ok: false, reason })
     const { wrapper } = await mountForm({ item: vidroA, save })

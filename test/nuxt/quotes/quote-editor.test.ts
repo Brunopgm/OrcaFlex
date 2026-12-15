@@ -165,16 +165,15 @@ describe('QuoteEditor', () => {
     const wrapper = await mount(save)
     await wrapper.get('input[name="customerName"]').setValue('Maria S. Souza')
     await button(wrapper, 'Salvar alterações').trigger('click')
-    await vi.waitFor(() => expect(wrapper.get('[role="alert"]').text()).toContain('Este orçamento foi alterado em outra aba.'))
+    await vi.waitFor(() => expect(wrapper.get('[role="alert"]').text()).toContain('Este orçamento foi alterado por outra pessoa ou em outra aba.'))
     expect(wrapper.emitted('saved')).toBeUndefined()
     expect((wrapper.get('input[name="customerName"]').element as HTMLInputElement).value).toBe('Maria S. Souza')
   })
 
   it.each([
-    ['notFound', 'Este orçamento não está mais salvo neste navegador'],
-    ['dataReset', 'a lista recomeçou vazia, sem este orçamento'],
-    ['saveFailed', 'Não foi possível salvar neste navegador'],
-    ['savingDisabled', 'O salvamento está desativado']
+    ['notFound', 'Este orçamento não foi encontrado no servidor'],
+    ['saveFailed', 'Não foi possível salvar. Verifique a conexão'],
+    ['unauthenticated', 'Sua sessão expirou']
   ] as const)('shows %s and keeps the dialog with what was typed', async (reason, message) => {
     const save = vi.fn<Save>(async () => ({ ok: false, reason }))
     const wrapper = await mount(save)

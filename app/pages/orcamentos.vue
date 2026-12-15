@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { savingBlocked } from '~/data/storage-status'
 import { quoteTotal } from '#shared/quotes/pricing'
 import { newDraftLine } from '#shared/quotes/snapshot'
 import type { DraftLine, LineProduct, Quote } from '#shared/quotes/types'
@@ -9,7 +8,7 @@ import { formatDateBR } from '#shared/quotes/whatsapp'
 useHead({ title: 'Orçamentos' })
 
 const { draft, writeFailed, loadStatus: draftStatus, clear } = useDraft()
-const { quotes, saveQuote, loadStatus: quotesStatus } = useQuotes()
+const { quotes, saveQuote } = useQuotes()
 const toast = useToast()
 
 const tab = ref('simulation')
@@ -59,7 +58,6 @@ const quoteSaving = useQuoteSaving({
   openWindow
 })
 const { saving, showErrors, failure, notCleared, customerErrors, quoteError, blockedLink } = quoteSaving
-const savingDisabled = computed(() => savingBlocked(quotesStatus.value))
 const simulation = useTemplateRef<HTMLElement>('simulation')
 
 async function save(send: boolean) {
@@ -119,7 +117,6 @@ function onQuoteUnchanged(quote: Quote) {
             Adicione os produtos, informe a quantidade e as medidas. O total muda na hora. O orçamento em andamento fica guardado neste navegador até você salvar ou limpar.
           </p>
           <StorageBanner
-            data-set="draft"
             :status="draftStatus"
             @dismiss="draftStatus = 'ok'"
           />
@@ -200,7 +197,6 @@ function onQuoteUnchanged(quote: Quote) {
             </UAlert>
             <QuotesQuoteActions
               :saving="saving"
-              :saving-disabled="savingDisabled"
               @save="save(false)"
               @send="save(true)"
               @clear="askClear"

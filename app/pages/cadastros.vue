@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { savingBlocked } from '~/data/storage-status'
 import { modelsUsingItem } from '#shared/catalog/rules'
 import type { Item, Model } from '#shared/catalog/types'
 
 useHead({ title: 'Cadastros' })
 
-const { catalog, loadStatus, actions, refresh } = useCatalog()
+const { catalog, actions, refresh } = useCatalog()
 const toast = useToast()
 
 const tab = ref('items')
@@ -13,8 +12,6 @@ const tabs = computed(() => [
   { label: `Itens (${catalog.value.items.length})`, value: 'items', slot: 'items' as const },
   { label: `Modelos (${catalog.value.models.length})`, value: 'models', slot: 'models' as const }
 ])
-
-const savingDisabled = computed(() => savingBlocked(loadStatus.value))
 
 const itemDialogOpen = ref(false)
 const editingItem = ref<Item>()
@@ -148,13 +145,11 @@ function onItemSaved() {
       v-model:open="itemDialogOpen"
       :item="editingItem"
       :locked-by="editingItemLockedBy"
-      :saving-disabled="savingDisabled"
       @saved="onItemSaved"
     />
     <CatalogModelDialog
       v-model:open="modelDialogOpen"
       :model="editingModel"
-      :saving-disabled="savingDisabled"
       @saved="onModelSaved"
     />
     <CatalogConfirmDelete
@@ -163,7 +158,6 @@ function onItemSaved() {
       :kind="pendingDelete.kind"
       :name="pendingDelete.name"
       :blocked-by="pendingDelete.blockedBy"
-      :saving-disabled="savingDisabled"
       :remove="removePending"
       @deleted="onDeleted"
     />

@@ -103,7 +103,7 @@ describe('useQuoteSaving', () => {
     const save = vi.fn<Save>().mockResolvedValue({ ok: false, reason: 'saveFailed' })
     const { saving, clear, notify } = setup(validDraft(), save)
     expect(await saving.save()).toBe(false)
-    expect(saving.failure.value).toContain('Não foi possível salvar neste navegador')
+    expect(saving.failure.value).toContain('Não foi possível salvar. Verifique a conexão')
     expect(clear).not.toHaveBeenCalled()
     expect(notify).not.toHaveBeenCalled()
   })

@@ -26,10 +26,7 @@ const STATUS: Record<string, number> = {
   unitLocked: 409,
   saveFailed: 500,
   notConfigured: 500,
-  methodNotAllowed: 405,
-  // localStorage-only reasons; never produced by the Firestore store, mapped defensively.
-  savingDisabled: 500,
-  dataReset: 500
+  methodNotAllowed: 405
 }
 
 export function failure(reason: ServerReason | 'saveFailed'): ApiResponse {

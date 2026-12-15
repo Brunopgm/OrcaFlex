@@ -1,7 +1,7 @@
 import { emptyDraft } from '#shared/quotes/parse'
 import type { Draft } from '#shared/quotes/types'
 import type { DraftWriteResult } from '~/data/draft-store'
-import type { StorageStatus } from '~/data/storage-status'
+import type { DraftStatus } from '~/data/storage-status'
 
 /**
  * The quote being built in this tab. Read from storage once when the app opens, then written
@@ -15,7 +15,7 @@ export function useDraft() {
   /** Shown when the latest change could not be kept in this browser (non-blocking). */
   const writeFailed = useState('draft-write-failed', () => false)
   const statuses = useStorageStatus()
-  const loadStatus = computed<StorageStatus>({
+  const loadStatus = computed<DraftStatus>({
     get: () => statuses.value.draft,
     set: (value) => { statuses.value.draft = value }
   })

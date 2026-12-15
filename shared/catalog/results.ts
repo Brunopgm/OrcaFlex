@@ -17,11 +17,9 @@ export type CatalogFailure<E = never> =
   | { ok: false, reason: 'inUse', models: string[] }
   /** The item's pricing unit can't change while these models use it. */
   | { ok: false, reason: 'unitLocked', models: string[] }
-  /** Storage refused the write (full or blocked). */
+  /** The server or the network failed (or answered something unexpected); nothing was saved. */
   | { ok: false, reason: 'saveFailed' }
-  /** Unreadable data could not be backed up, so saving is off until the data can be read again. */
-  | { ok: false, reason: 'savingDisabled' }
-  /** Stored data had become unreadable: it was backed up, the catalog emptied, and nothing was changed. */
-  | { ok: false, reason: 'dataReset' }
+  /** The sign-in is missing or expired (HTTP 401); nothing was saved. */
+  | { ok: false, reason: 'unauthenticated' }
 
 export type CatalogResult<T, E = never> = { ok: true, value: T } | CatalogFailure<E>

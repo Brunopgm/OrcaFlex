@@ -85,7 +85,7 @@ describe('ModelForm', () => {
     await wrapper.get('input[name="name"]').setValue('Stanley nova')
     await submit(wrapper)
 
-    expect(wrapper.get('[role="alert"]').text()).toContain('Este modelo foi alterado em outra aba.')
+    expect(wrapper.get('[role="alert"]').text()).toContain('Este modelo foi alterado por outra pessoa ou em outra aba.')
     expect((wrapper.get('input[name="name"]').element as HTMLInputElement).value).toBe('Stanley nova')
   })
 

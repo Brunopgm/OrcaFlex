@@ -59,7 +59,7 @@ describe('DeleteConfirmation', () => {
     const { wrapper } = await mountConfirmation({ kind: 'model', remove })
     await button(wrapper, 'Excluir')!.trigger('click')
     await flushPromises()
-    expect(wrapper.get('[role="alert"]').text()).toContain('Este modelo foi alterado em outra aba.')
+    expect(wrapper.get('[role="alert"]').text()).toContain('Este modelo foi alterado por outra pessoa ou em outra aba.')
   })
 
   it('disables deleting while saving is disabled', async () => {

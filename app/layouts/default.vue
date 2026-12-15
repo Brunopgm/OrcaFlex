@@ -1,9 +1,8 @@
 <script setup lang="ts">
 const menuOpen = ref(false)
-useCatalog()
-useQuotes()
+const { refresh: refreshCatalog } = useCatalog()
+const { refresh: refreshQuotes } = useQuotes()
 const statuses = useStorageStatus()
-const dataSets = ['catalog', 'quotes'] as const
 </script>
 
 <template>
@@ -37,12 +36,15 @@ const dataSets = ['catalog', 'quotes'] as const
       </header>
 
       <main class="mx-auto w-full max-w-5xl flex-1 p-4 md:p-8">
-        <StorageBanner
-          v-for="dataSet in dataSets"
-          :key="dataSet"
-          :data-set="dataSet"
-          :status="statuses[dataSet]"
-          @dismiss="statuses[dataSet] = 'ok'"
+        <ServerDataBanner
+          data-set="catalog"
+          :status="statuses.catalog"
+          @retry="refreshCatalog"
+        />
+        <ServerDataBanner
+          data-set="quotes"
+          :status="statuses.quotes"
+          @retry="refreshQuotes"
         />
         <slot />
       </main>
