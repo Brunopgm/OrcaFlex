@@ -1,7 +1,8 @@
 import { parseQuotes } from '#shared/quotes/parse'
 import { priceLine, quoteTotal } from '#shared/quotes/pricing'
-import type { Quote, QuoteInput, QuoteLine } from '#shared/quotes/types'
+import type { Quote } from '#shared/quotes/types'
 import { quoteInputErrors } from '#shared/quotes/validation'
+import { cleanQuoteInput } from '#shared/quotes/saved'
 import type { QuoteFailure, QuoteRepository } from './quote-repository'
 import { onKeyChange } from './external-change'
 import { blocksSaving, readVersioned, writeVersioned } from './versioned-store'
@@ -64,7 +65,7 @@ export function createLocalQuoteRepository(options: LocalQuoteOptions): QuoteRep
       if (target && !current) return { ok: false, reason: 'notFound' }
       if (target && current!.revision !== target.revision) return { ok: false, reason: 'conflict' }
 
-      const { customer, lines } = cleanInput(input)
+      const { customer, lines } = cleanQuoteInput(input)
       const quote: Quote = {
         id: current?.id ?? newId(),
         number: current?.number ?? Math.max(0, ...stored.quotes.map(entry => entry.number)) + 1,
@@ -83,24 +84,4 @@ export function createLocalQuoteRepository(options: LocalQuoteOptions): QuoteRep
       return onKeyChange(events, schema, callback)
     }
   }
-}
-
-/** Keeps only the known fields of the (already validated) input. */
-function cleanInput(input: QuoteInput): QuoteInput {
-  const { name, phone, email } = input.customer
-  const customer = email === undefined ? { name: name.trim(), phone } : { name: name.trim(), phone, email: email.trim() }
-  const lines = input.lines.map((line): QuoteLine => {
-    const clean: QuoteLine = {
-      id: line.id,
-      origin: line.origin.kind === 'model' ? { kind: 'model', modelId: line.origin.modelId } : { kind: 'custom' },
-      name: line.name.trim(),
-      items: line.items.map(({ itemId, name: itemName, pricingUnit, priceCents, quantity }) => ({ itemId, name: itemName, pricingUnit, priceCents, quantity })),
-      quantity: line.quantity
-    }
-    if (line.fixedPriceCents !== undefined) clean.fixedPriceCents = line.fixedPriceCents
-    if (line.widthCm !== undefined) clean.widthCm = line.widthCm
-    if (line.lengthCm !== undefined) clean.lengthCm = line.lengthCm
-    return clean
-  })
-  return { customer, lines }
 }

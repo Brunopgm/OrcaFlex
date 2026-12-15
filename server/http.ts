@@ -1,12 +1,12 @@
 import type { H3Event } from 'h3'
 import { readRawBody, setResponseStatus } from 'h3'
 import type { Firestore } from 'firebase-admin/firestore'
-import type { CatalogResult } from '#shared/catalog/results'
-import { FirestoreConfigError, getDb } from '../utils/firestore'
+import { FirestoreConfigError, getDb } from './utils/firestore'
 
-// HTTP side of the catalog API: status codes and error bodies (docs/features/03b-catalog-api.md).
+// HTTP side shared by the API routes: status codes and error bodies
+// (docs/features/03b-catalog-api.md, 03d-quotes-api.md).
 
-/** Server-only reasons, added to the `CatalogFailure` reasons. */
+/** Server-only reasons, added to the repository failure reasons. */
 export type ServerReason = 'badRequest' | 'notConfigured' | 'methodNotAllowed'
 
 export interface ApiResponse {
@@ -35,7 +35,10 @@ export function failure(reason: ServerReason | 'saveFailed'): ApiResponse {
   return { status: STATUS[reason] ?? 500, body: { reason } }
 }
 
-export function toResponse<T, E>(result: CatalogResult<T, E>, successStatus = 200): ApiResponse {
+/** Any repository result: `{ ok: true, value }` or `{ ok: false, reason, ...details }`. */
+export type AnyResult = { ok: true, value: unknown } | { ok: false, reason: string }
+
+export function toResponse(result: AnyResult, successStatus = 200): ApiResponse {
   if (result.ok) {
     return successStatus === 204 ? { status: 204, body: null } : { status: successStatus, body: result.value }
   }
@@ -43,7 +46,7 @@ export function toResponse<T, E>(result: CatalogResult<T, E>, successStatus = 20
   return { status: STATUS[result.reason] ?? 500, body }
 }
 
-/** Handler for methods a catalog path does not support: JSON 405 instead of the app's HTML page. */
+/** Handler for methods an API path does not support: JSON 405 instead of the app's HTML page. */
 export function methodNotAllowed(event: H3Event): unknown {
   return send(event, failure('methodNotAllowed'))
 }
@@ -67,18 +70,18 @@ export async function readJsonBody(event: H3Event): Promise<unknown> {
 }
 
 /** Runs a handler with Firestore, mapping configuration and unexpected errors to a 500. */
-export async function withCatalogDb(event: H3Event, run: (db: Firestore) => Promise<ApiResponse>): Promise<unknown> {
+export async function withDb(event: H3Event, run: (db: Firestore) => Promise<ApiResponse>): Promise<unknown> {
   let response: ApiResponse
   try {
     response = await run(getDb())
   }
   catch (error) {
     if (error instanceof FirestoreConfigError) {
-      console.error('[catalog] not configured:', error.message)
+      console.error('[api] not configured:', error.message)
       response = failure('notConfigured')
     }
     else {
-      console.error('[catalog] request failed:', error instanceof Error ? `${error.name}: ${error.message}` : 'unknown error')
+      console.error('[api] request failed:', error instanceof Error ? `${error.name}: ${error.message}` : 'unknown error')
       response = failure('saveFailed')
     }
   }

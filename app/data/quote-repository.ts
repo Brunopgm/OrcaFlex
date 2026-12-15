@@ -1,7 +1,7 @@
 import type { ExternalChange } from './external-change'
 import type { Quote, QuoteInput } from '#shared/quotes/types'
-import type { QuoteErrors } from '#shared/quotes/validation'
-import type { CatalogFailure, RecordRef } from './catalog-repository'
+import type { RecordRef } from './catalog-repository'
+import type { QuoteResult } from '#shared/quotes/results'
 import type { ReadStatus } from './versioned-store'
 
 /**
@@ -24,8 +24,5 @@ export interface QuotesLoad {
   quotes: Quote[]
 }
 
-export type QuoteFailure = Extract<CatalogFailure<QuoteErrors>, {
-  reason: 'invalid' | 'conflict' | 'notFound' | 'saveFailed' | 'savingDisabled' | 'dataReset'
-}>
-
-export type QuoteResult<T> = { ok: true, value: T } | QuoteFailure
+// Result types live in shared/ so the server routes use the same contract.
+export type { QuoteFailure, QuoteResult } from '#shared/quotes/results'
