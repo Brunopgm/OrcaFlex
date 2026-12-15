@@ -1,0 +1,422 @@
+{
+  "info": {
+    "name": "OrcaFlex — API de orçamentos",
+    "description": "Roteiro de validação da etapa 3d (docs/features/03d-quotes-api.md). Rode em ordem (Run collection). Só clientes fictícios; não há exclusão, então cada execução deixa 2 orçamentos novos. Veja docs/api/README.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Listar orçamentos",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/quotes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "quotes"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('startCount', pm.response.json().quotes.length);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Criar orçamento",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/quotes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "quotes"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customer\": {\n    \"name\": \"Cliente Fictício\",\n    \"phone\": \"11900000001\",\n    \"email\": \"cliente@exemplo.com\"\n  },\n  \"lines\": [\n    {\n      \"id\": \"linha-1\",\n      \"origin\": {\n        \"kind\": \"custom\"\n      },\n      \"name\": \"Janela de teste\",\n      \"items\": [\n        {\n          \"itemId\": \"item-vidro\",\n          \"name\": \"Vidro\",\n          \"pricingUnit\": \"perSquareMeter\",\n          \"priceCents\": 18000,\n          \"quantity\": 1\n        },\n        {\n          \"itemId\": \"item-roldana\",\n          \"name\": \"Roldana\",\n          \"pricingUnit\": \"perUnit\",\n          \"priceCents\": 450,\n          \"quantity\": 4\n        }\n      ],\n      \"quantity\": 2,\n      \"widthCm\": 100,\n      \"lengthCm\": 120\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 201', () => pm.response.to.have.status(201));",
+              "const q = pm.response.json(); pm.collectionVariables.set('quoteId', q.id); pm.collectionVariables.set('quoteNumber', q.number);",
+              "pm.test('total from the server', () => pm.expect(pm.response.json().totalCents).to.be.a('number'));",
+              "pm.test('revision 1', () => pm.expect(pm.response.json().revision).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Criar outro (número seguinte)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/quotes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "quotes"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customer\": {\n    \"name\": \"Cliente Fictício\",\n    \"phone\": \"11900000001\",\n    \"email\": \"cliente@exemplo.com\"\n  },\n  \"lines\": [\n    {\n      \"id\": \"linha-1\",\n      \"origin\": {\n        \"kind\": \"custom\"\n      },\n      \"name\": \"Janela de teste\",\n      \"items\": [\n        {\n          \"itemId\": \"item-vidro\",\n          \"name\": \"Vidro\",\n          \"pricingUnit\": \"perSquareMeter\",\n          \"priceCents\": 18000,\n          \"quantity\": 1\n        },\n        {\n          \"itemId\": \"item-roldana\",\n          \"name\": \"Roldana\",\n          \"pricingUnit\": \"perUnit\",\n          \"priceCents\": 450,\n          \"quantity\": 4\n        }\n      ],\n      \"quantity\": 2,\n      \"widthCm\": 100,\n      \"lengthCm\": 120\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 201', () => pm.response.to.have.status(201));",
+              "pm.test('next number', () => pm.expect(pm.response.json().number).to.eql(Number(pm.collectionVariables.get('quoteNumber')) + 1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Erro: telefone inválido (400 invalid)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/quotes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "quotes"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customer\": {\n    \"name\": \"Cliente Fictício\",\n    \"phone\": \"119\",\n    \"email\": \"cliente@exemplo.com\"\n  },\n  \"lines\": [\n    {\n      \"id\": \"linha-1\",\n      \"origin\": {\n        \"kind\": \"custom\"\n      },\n      \"name\": \"Janela de teste\",\n      \"items\": [\n        {\n          \"itemId\": \"item-vidro\",\n          \"name\": \"Vidro\",\n          \"pricingUnit\": \"perSquareMeter\",\n          \"priceCents\": 18000,\n          \"quantity\": 1\n        },\n        {\n          \"itemId\": \"item-roldana\",\n          \"name\": \"Roldana\",\n          \"pricingUnit\": \"perUnit\",\n          \"priceCents\": 450,\n          \"quantity\": 4\n        }\n      ],\n      \"quantity\": 2,\n      \"widthCm\": 100,\n      \"lengthCm\": 120\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 400', () => pm.response.to.have.status(400));",
+              "pm.test('reason invalid', () => pm.expect(pm.response.json().reason).to.eql('invalid'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Erro: total enviado pelo cliente (400 badRequest)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/quotes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "quotes"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customer\": {\n    \"name\": \"Cliente Fictício\",\n    \"phone\": \"11900000001\",\n    \"email\": \"cliente@exemplo.com\"\n  },\n  \"lines\": [\n    {\n      \"id\": \"linha-1\",\n      \"origin\": {\n        \"kind\": \"custom\"\n      },\n      \"name\": \"Janela de teste\",\n      \"items\": [\n        {\n          \"itemId\": \"item-vidro\",\n          \"name\": \"Vidro\",\n          \"pricingUnit\": \"perSquareMeter\",\n          \"priceCents\": 18000,\n          \"quantity\": 1\n        },\n        {\n          \"itemId\": \"item-roldana\",\n          \"name\": \"Roldana\",\n          \"pricingUnit\": \"perUnit\",\n          \"priceCents\": 450,\n          \"quantity\": 4\n        }\n      ],\n      \"quantity\": 2,\n      \"widthCm\": 100,\n      \"lengthCm\": 120\n    }\n  ],\n  \"totalCents\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 400', () => pm.response.to.have.status(400));",
+              "pm.test('reason badRequest', () => pm.expect(pm.response.json().reason).to.eql('badRequest'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Editar orçamento (quantidade 1)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/quotes/{{quoteId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "quotes",
+            "{{quoteId}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customer\": {\n    \"name\": \"Cliente Fictício\",\n    \"phone\": \"11900000001\",\n    \"email\": \"cliente@exemplo.com\"\n  },\n  \"lines\": [\n    {\n      \"id\": \"linha-1\",\n      \"origin\": {\n        \"kind\": \"custom\"\n      },\n      \"name\": \"Janela de teste\",\n      \"items\": [\n        {\n          \"itemId\": \"item-vidro\",\n          \"name\": \"Vidro\",\n          \"pricingUnit\": \"perSquareMeter\",\n          \"priceCents\": 18000,\n          \"quantity\": 1\n        },\n        {\n          \"itemId\": \"item-roldana\",\n          \"name\": \"Roldana\",\n          \"pricingUnit\": \"perUnit\",\n          \"priceCents\": 450,\n          \"quantity\": 4\n        }\n      ],\n      \"quantity\": 1,\n      \"widthCm\": 100,\n      \"lengthCm\": 120\n    }\n  ],\n  \"revision\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('same number', () => pm.expect(pm.response.json().number).to.eql(Number(pm.collectionVariables.get('quoteNumber'))));",
+              "pm.test('revision 2', () => pm.expect(pm.response.json().revision).to.eql(2));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Erro: edição desatualizada (409 conflict)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/quotes/{{quoteId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "quotes",
+            "{{quoteId}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customer\": {\n    \"name\": \"Cliente Fictício\",\n    \"phone\": \"11900000001\",\n    \"email\": \"cliente@exemplo.com\"\n  },\n  \"lines\": [\n    {\n      \"id\": \"linha-1\",\n      \"origin\": {\n        \"kind\": \"custom\"\n      },\n      \"name\": \"Janela de teste\",\n      \"items\": [\n        {\n          \"itemId\": \"item-vidro\",\n          \"name\": \"Vidro\",\n          \"pricingUnit\": \"perSquareMeter\",\n          \"priceCents\": 18000,\n          \"quantity\": 1\n        },\n        {\n          \"itemId\": \"item-roldana\",\n          \"name\": \"Roldana\",\n          \"pricingUnit\": \"perUnit\",\n          \"priceCents\": 450,\n          \"quantity\": 4\n        }\n      ],\n      \"quantity\": 2,\n      \"widthCm\": 100,\n      \"lengthCm\": 120\n    }\n  ],\n  \"revision\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 409', () => pm.response.to.have.status(409));",
+              "pm.test('reason conflict', () => pm.expect(pm.response.json().reason).to.eql('conflict'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Erro: orçamento inexistente (404 notFound)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/quotes/naoexiste",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "quotes",
+            "naoexiste"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customer\": {\n    \"name\": \"Cliente Fictício\",\n    \"phone\": \"11900000001\",\n    \"email\": \"cliente@exemplo.com\"\n  },\n  \"lines\": [\n    {\n      \"id\": \"linha-1\",\n      \"origin\": {\n        \"kind\": \"custom\"\n      },\n      \"name\": \"Janela de teste\",\n      \"items\": [\n        {\n          \"itemId\": \"item-vidro\",\n          \"name\": \"Vidro\",\n          \"pricingUnit\": \"perSquareMeter\",\n          \"priceCents\": 18000,\n          \"quantity\": 1\n        },\n        {\n          \"itemId\": \"item-roldana\",\n          \"name\": \"Roldana\",\n          \"pricingUnit\": \"perUnit\",\n          \"priceCents\": 450,\n          \"quantity\": 4\n        }\n      ],\n      \"quantity\": 2,\n      \"widthCm\": 100,\n      \"lengthCm\": 120\n    }\n  ],\n  \"revision\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 404', () => pm.response.to.have.status(404));",
+              "pm.test('reason notFound', () => pm.expect(pm.response.json().reason).to.eql('notFound'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Erro: método não suportado (405)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/quotes/{{quoteId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "quotes",
+            "{{quoteId}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 405', () => pm.response.to.have.status(405));",
+              "pm.test('reason methodNotAllowed', () => pm.expect(pm.response.json().reason).to.eql('methodNotAllowed'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Listar de novo (+2)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/quotes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "quotes"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('two more', () => pm.expect(pm.response.json().quotes.length).to.eql(Number(pm.collectionVariables.get('startCount')) + 2));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "quoteId",
+      "value": ""
+    },
+    {
+      "key": "quoteNumber",
+      "value": ""
+    },
+    {
+      "key": "startCount",
+      "value": ""
+    }
+  ]
+}

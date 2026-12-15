@@ -1,71 +1,18 @@
-import { spawn, type ChildProcess } from 'node:child_process'
-import { existsSync } from 'node:fs'
-import { createServer } from 'node:net'
 import type { Firestore } from 'firebase-admin/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { getFirestoreFor, resetFirestoreForTests } from '../../server/utils/firestore'
 import { ITEMS, MODELS } from '../../server/catalog/firestore-catalog'
+import { clearCollections, startServer, type TestServer } from './helpers/server'
 
-// End to end over HTTP: the built Nuxt server (.output, from `npm run build`, which
-// `npm run test:emulator` runs first) on a free port, talking to the Firestore emulator.
-// Covers every route and every error the spec lists. Fictitious data only.
+// End to end over HTTP: the built Nuxt server against the Firestore emulator
+// (helpers/server.ts). Covers every catalog route and every error the spec lists.
+// Fictitious data only.
 
-const SERVER = '.output/server/index.mjs'
-
-let server: ChildProcess
-let base: string
+let server: TestServer
 let db: Firestore
-let serverLog = ''
 
-function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const probe = createServer()
-    probe.once('error', reject)
-    probe.listen(0, '127.0.0.1', () => {
-      const { port } = probe.address() as { port: number }
-      probe.close(() => resolve(port))
-    })
-  })
-}
-
-async function waitForServer(): Promise<void> {
-  const deadline = Date.now() + 30_000
-  while (Date.now() < deadline) {
-    try {
-      // A 405 needs no Firestore, so it only tells that the server is listening.
-      const response = await fetch(`${base}/api/catalog`, { method: 'PATCH' })
-      if (response.status === 405) return
-    }
-    catch {
-      // not listening yet
-    }
-    await new Promise(resolve => setTimeout(resolve, 200))
-  }
-  throw new Error(`Nuxt server did not start:\n${serverLog}`)
-}
-
-interface Reply {
-  status: number
-  // Parsed JSON from the server; the assertions check its shape.
-  body: Record<string, unknown> & { items?: unknown, models?: unknown } | null
-}
-
-async function call(method: string, path: string, body?: unknown, raw?: string): Promise<Reply> {
-  const response = await fetch(`${base}${path}`, {
-    method,
-    headers: body !== undefined || raw !== undefined ? { 'content-type': 'application/json' } : {},
-    body: raw ?? (body === undefined ? undefined : JSON.stringify(body))
-  })
-  const text = await response.text()
-  return { status: response.status, body: text ? JSON.parse(text) : null }
-}
-
-async function clear() {
-  for (const name of [ITEMS, MODELS]) {
-    const docs = await db.collection(name).listDocuments()
-    await Promise.all(docs.map(doc => doc.delete()))
-  }
-}
+const call: TestServer['call'] = (...args) => server.call(...args)
+const clear = () => clearCollections(db, [ITEMS, MODELS])
 
 const glass = { name: 'Vidro temperado 8 mm', pricingUnit: 'perSquareMeter', priceCents: 18000 }
 const roller = { name: 'Roldana', pricingUnit: 'perUnit', priceCents: 450 }
@@ -87,32 +34,14 @@ async function createModel(itemIds: string[], extra: object = {}) {
 }
 
 beforeAll(async () => {
-  if (!process.env.FIRESTORE_EMULATOR_HOST) {
-    throw new Error('FIRESTORE_EMULATOR_HOST is not set: run these tests with `npm run test:emulator`.')
-  }
-  if (!existsSync(SERVER)) throw new Error(`${SERVER} is missing: run \`npm run build\` first.`)
-
+  server = await startServer()
   db = getFirestoreFor('demo-orcaflex')
-  const port = await freePort()
-  base = `http://127.0.0.1:${port}`
-  server = spawn(process.execPath, [SERVER], {
-    env: {
-      ...process.env,
-      PORT: String(port),
-      HOST: '127.0.0.1',
-      NUXT_FIREBASE_PROJECT_ID: 'demo-orcaflex'
-    },
-    stdio: ['ignore', 'pipe', 'pipe']
-  })
-  server.stdout?.on('data', chunk => (serverLog += chunk))
-  server.stderr?.on('data', chunk => (serverLog += chunk))
-  await waitForServer()
 }, 40_000)
 
 beforeEach(clear)
 
 afterAll(async () => {
-  server?.kill()
+  server?.stop()
   if (db) await clear()
   await resetFirestoreForTests()
 })

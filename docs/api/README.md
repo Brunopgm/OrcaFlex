@@ -18,7 +18,9 @@ Builds the app, starts the emulator, runs `test/emulator/**` and stops it. Every
 - `firestore-rules.test.ts`: the browser can neither read nor write.
 - `firestore-admin.test.ts`: the server's Admin SDK reaches the emulator.
 - `catalog-store.test.ts`: every catalog rule and error at the Firestore level, including two concurrent saves.
-- `catalog-api.test.ts`: **every endpoint over HTTP**, end to end: it starts the built server (`.output`) on a free port against the emulator and checks each route's success, every error status and body, and the `404`/`405` fallbacks.
+- `quotes-store.test.ts`: quote numbers (including ten concurrent creates), totals, every validation error, edits, revisions.
+- `quotes-api.test.ts`: every quotes endpoint over HTTP.
+- `catalog-api.test.ts`: **every catalog endpoint over HTTP**, end to end: it starts the built server (`.output`) on a free port against the emulator and checks each route's success, every error status and body, and the `404`/`405` fallbacks.
 
 ### On GitHub
 
@@ -43,6 +45,8 @@ npm run dev         # app and API on http://localhost:3000
 The emulator starts empty and forgets everything when stopped. The Firestore tab of the emulator UI shows the `items` and `models` documents the API writes.
 
 ## 3. Postman (optional, manual)
+
+Two collections: `orcaflex-catalog.postman_collection.json` and `orcaflex-quotes.postman_collection.json` (quotes cannot be deleted, so each run leaves two fictitious quotes; never use real customers).
 
 Import `docs/api/orcaflex-catalog.postman_collection.json`, check the `baseUrl` variable (`http://localhost:3000`) and use **Run collection** with the emulator freshly started. The 18 requests run in order (they pass ids from one to the next) and each has its own checks: creates, edits, every error (`invalid`, `badRequest`, `conflict`, `unitLocked`, `inUse`, `notFound`, `methodNotAllowed`) and deletes, ending with an empty catalog.
 

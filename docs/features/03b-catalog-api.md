@@ -64,7 +64,7 @@ Cost of this choice: each write reads the whole catalog (tens of documents; the 
 
 | Location | Content |
 |---|---|
-| `server/api/catalog/**` | Thin route handlers: parse input, call the store, map the result to status and body. |
+| `server/api/catalog/**` | Thin route handlers: parse input, call the store, map the result to status and body (helpers in `server/http.ts` since step 3d). |
 | `server/catalog/firestore-catalog.ts` | Catalog store on Firestore: `load`, `saveItem`, `deleteItem`, `saveModel`, `deleteModel`, returning the same `CatalogResult` types. Takes a `Firestore` instance, so tests pass the emulator's. |
 | `server/api/[...path].ts`, `server/api/catalog/**/index.ts`, `[id].ts` | JSON fallbacks (`404`, `405`). |
 | `server/catalog/request.ts` | Parsing of untrusted bodies and query strings into `ItemInput`, `ModelInput` and revisions (`badRequest` on anything else). |

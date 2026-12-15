@@ -1,6 +1,6 @@
 # Feature spec — Step 3d: Quotes API (server routes on Firestore)
 
-- Status: **draft**, 2026-12-14, awaiting approval (TJ brainstorming).
+- Status: **approved** 2026-12-14; implemented on `feat/quotes-api` (plan `docs/plans/03d-quotes-api-plan.md`).
 - Roadmap step: 3 (Firestore), part d. Depends on 3b (`docs/features/03b-catalog-api.md`, same patterns) and 5 (quote rules, `docs/features/05-quotes.md`). Step 3c (screens on the catalog API) runs in parallel.
 - Decisions: `docs/decisions/0001-nuxt-single-app.md`, `0004-firebase-app-hosting.md`.
 
@@ -84,4 +84,4 @@ Same split as the catalog:
 
 ## Open questions
 
-1. Confirm: filter stays in the browser (all quotes returned), no delete, no import of local quotes in this step.
+1. ~~Filter in the browser, no delete, no import of local quotes~~ approved 2026-12-14.

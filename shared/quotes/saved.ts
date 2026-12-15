@@ -1,7 +1,7 @@
 import { matchesSearch } from '../catalog/names'
 import { formatMeters } from './measures'
 import { formatPhone } from './phone'
-import type { Draft, Quote, QuoteInput } from './types'
+import type { Draft, Quote, QuoteInput, QuoteLine } from './types'
 
 /** Newest first: numbers only grow, so the highest number is the latest quote. */
 export function sortNewestFirst(quotes: readonly Quote[]): Quote[] {
@@ -54,4 +54,24 @@ export function draftFromQuote(quote: Quote): Draft {
       lengthText: lengthCm === undefined ? '' : formatMeters(lengthCm)
     }))
   }
+}
+
+/** Keeps only the known fields of the (already validated) input, with names trimmed. */
+export function cleanQuoteInput(input: QuoteInput): QuoteInput {
+  const { name, phone, email } = input.customer
+  const customer = email === undefined ? { name: name.trim(), phone } : { name: name.trim(), phone, email: email.trim() }
+  const lines = input.lines.map((line): QuoteLine => {
+    const clean: QuoteLine = {
+      id: line.id,
+      origin: line.origin.kind === 'model' ? { kind: 'model', modelId: line.origin.modelId } : { kind: 'custom' },
+      name: line.name.trim(),
+      items: line.items.map(({ itemId, name: itemName, pricingUnit, priceCents, quantity }) => ({ itemId, name: itemName, pricingUnit, priceCents, quantity })),
+      quantity: line.quantity
+    }
+    if (line.fixedPriceCents !== undefined) clean.fixedPriceCents = line.fixedPriceCents
+    if (line.widthCm !== undefined) clean.widthCm = line.widthCm
+    if (line.lengthCm !== undefined) clean.lengthCm = line.lengthCm
+    return clean
+  })
+  return { customer, lines }
 }

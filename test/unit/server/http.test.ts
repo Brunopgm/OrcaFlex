@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { failure, toResponse } from '../../../server/catalog/http'
+import { failure, toResponse } from '../../../server/http'
 
 describe('toResponse', () => {
   it('returns the value with the success status', () => {
