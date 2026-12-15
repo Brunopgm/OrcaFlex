@@ -87,14 +87,19 @@ describe('catalog load', () => {
     expect(await repo.load()).toEqual({ status: 'empty', catalog: { items: [], models: [] } })
   })
 
+  it('reports no connection when the request never got a reply', async () => {
+    const { catalog: repo } = repositories([new TypeError('Failed to fetch')])
+    expect(await repo.load()).toEqual({ status: 'loadFailed', catalog: { items: [], models: [] } })
+  })
+
   it.each([
     ['a server error', { status: 500, body: { reason: 'saveFailed' } }],
+    ['a server that is not configured', { status: 500, body: { reason: 'notConfigured' } }],
     ['a body that is not JSON', { status: 200, raw: '<html>' }],
-    ['an invalid catalog', { status: 200, body: { items: [{ id: 'x' }], models: [] } }],
-    ['a network error', new TypeError('Failed to fetch')]
-  ])('fails on %s', async (_case, reply) => {
+    ['an invalid catalog', { status: 200, body: { items: [{ id: 'x' }], models: [] } }]
+  ])('reports a server error on %s', async (_case, reply) => {
     const { catalog: repo } = repositories([reply])
-    expect(await repo.load()).toEqual({ status: 'loadFailed', catalog: { items: [], models: [] } })
+    expect(await repo.load()).toEqual({ status: 'serverError', catalog: { items: [], models: [] } })
   })
 })
 
@@ -153,7 +158,7 @@ describe('quotes', () => {
 
   it('fails to load a quote whose total does not match its lines', async () => {
     const r = repositories([{ status: 200, body: { quotes: [savedQuote({ totalCents: 1 })] } }])
-    expect(await r.quotes.load()).toEqual({ status: 'loadFailed', quotes: [] })
+    expect(await r.quotes.load()).toEqual({ status: 'serverError', quotes: [] })
   })
 
   it('returns the saved quote', async () => {

@@ -4,7 +4,7 @@ import { deleteApp, getApps, initializeApp, type App } from 'firebase-admin/app'
 import { getAuth, type Auth } from 'firebase-admin/auth'
 import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { FirestoreConfigError } from '../config-error'
-import { federationClientOptions, parseFederation, type FederationConfig } from './federation'
+import { activeFederation, federationClientOptions, type FederationConfig } from './federation'
 import { vercelOidcToken } from './vercel-oidc'
 
 export { FirestoreConfigError }
@@ -24,6 +24,14 @@ export { FirestoreConfigError }
 const APP_NAME = 'orcaflex'
 
 let federated: { projectId: string, db: CloudFirestore } | undefined
+let warnedAboutFederation = false
+
+/** Logs the off-Vercel federation warning once per server, not on every request. */
+function once(message: string): void {
+  if (warnedAboutFederation) return
+  warnedAboutFederation = true
+  console.warn(message)
+}
 
 function requireProjectId(projectId: string): void {
   if (!projectId.trim()) {
@@ -70,7 +78,7 @@ export function getAuthFor(projectId: string): Auth {
 /** Firestore for the project in the private runtime config. Server routes call this. */
 export function getDb(): Firestore {
   const { projectId, federation } = useRuntimeConfig().firebase
-  return getFirestoreFor(projectId, parseFederation(federation))
+  return getFirestoreFor(projectId, activeFederation(federation, process.env, once))
 }
 
 /** Auth for the project in the private runtime config. The API sign-in check calls this. */

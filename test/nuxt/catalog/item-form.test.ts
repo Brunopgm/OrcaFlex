@@ -74,7 +74,7 @@ describe('ItemForm', () => {
   it.each([
     ['conflict', 'Este item foi alterado por outra pessoa ou em outra aba.'],
     ['notFound', 'Este item foi excluído por outra pessoa ou em outra aba.'],
-    ['saveFailed', 'Não foi possível salvar. Verifique a conexão'],
+    ['saveFailed', 'Não foi possível salvar: sem conexão ou erro no servidor'],
     ['unauthenticated', 'Sua sessão expirou']
   ])('explains a %s result and keeps the typed values', async (reason, message) => {
     const save = vi.fn().mockResolvedValue({ ok: false, reason })

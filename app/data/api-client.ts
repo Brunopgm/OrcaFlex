@@ -94,8 +94,9 @@ function messages(errors: Fields): Record<string, string> {
 }
 
 /** Load status for a reply that did not carry the data. */
-export function loadFailure(reply: ApiReply | null): 'unauthenticated' | 'loadFailed' {
-  return reply?.status === 401 ? 'unauthenticated' : 'loadFailed'
+export function loadFailure(reply: ApiReply | null): 'unauthenticated' | 'serverError' | 'loadFailed' {
+  if (!reply) return 'loadFailed'
+  return reply.status === 401 ? 'unauthenticated' : 'serverError'
 }
 
 /** Path segment for a record id (ids come from the server, but are encoded anyway). */

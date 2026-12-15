@@ -19,7 +19,7 @@ export function failureMessage(failure: CatalogFailure<unknown>, kind: RecordKin
     case 'unitLocked':
       return unitLockedMessage(failure.models)
     case 'saveFailed':
-      return 'Não foi possível salvar. Verifique a conexão e tente de novo. O que você digitou foi mantido.'
+      return 'Não foi possível salvar: sem conexão ou erro no servidor. Tente de novo; o que você digitou foi mantido.'
     case 'unauthenticated':
       return 'Sua sessão expirou. Entre de novo; o que você digitou foi mantido.'
   }

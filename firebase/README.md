@@ -74,4 +74,6 @@ For `orca-flex-dev` (and later `orca-flex`); the emulators need none of this.
 | `NUXT_FIREBASE_FEDERATION_SERVICE_ACCOUNT` | `orcaflex-server@orca-flex-dev.iam.gserviceaccount.com` (step 6) |
 | `NUXT_PUBLIC_FIREBASE_API_KEY`, `NUXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NUXT_PUBLIC_FIREBASE_PROJECT_ID`, `NUXT_PUBLIC_FIREBASE_APP_ID` | the web app config from step 3 |
 
+**Running locally against `orca-flex-dev`** (instead of the emulators): set `NUXT_FIREBASE_PROJECT_ID` and the `NUXT_PUBLIC_FIREBASE_*` values in `.env`, run `gcloud auth application-default login` once, and leave the `NUXT_FIREBASE_FEDERATION_*` variables empty (outside Vercel they are ignored with a warning). Your own Google account then reaches Firestore, with its own permissions; no key is involved. Remember the data there is shared: fictitious only.
+
 Redeploy after changing variables (the public ones are read at build time). Missing or malformed federation settings make the API answer `500 notConfigured` (logged on the server). If the settings are right but Google refuses the exchange, saving and loading fail (`loadFailed`/`saveFailed`) and the Vercel function log shows Google's reason: check the issuer, audience, attribute condition and the Workload Identity User grant. This can only be checked on a Vercel deployment.

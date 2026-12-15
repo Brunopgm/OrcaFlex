@@ -331,7 +331,7 @@ test('a failed save shows the error and keeps the quote on screen', async ({ pag
   await page.route('**/api/quotes', route => route.fulfill({ status: 500, json: { reason: 'saveFailed' } }))
 
   await page.getByRole('button', { name: 'Salvar orçamento' }).click()
-  await expect(page.getByRole('alert').filter({ hasText: 'Não foi possível salvar. Verifique a conexão' })).toBeVisible()
+  await expect(page.getByRole('alert').filter({ hasText: 'Não foi possível salvar: sem conexão ou erro no servidor' })).toBeVisible()
   await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('Maria Souza')
   await expect(lineCards(page, 'Janela Padrão')).toHaveCount(1)
   await expect(page.getByTestId('total')).toContainText('R$ 586,00')

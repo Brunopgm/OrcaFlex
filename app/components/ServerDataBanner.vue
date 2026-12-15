@@ -10,14 +10,18 @@ const TITLES = {
   quotes: 'Não foi possível carregar os orçamentos salvos.'
 }
 
-const description = computed(() => props.status === 'unauthenticated'
-  ? 'Sua sessão expirou. Tente de novo; se continuar, use "Sair" e entre de novo. O que já estava na tela foi mantido.'
-  : 'Verifique a conexão e tente de novo. O que já estava na tela foi mantido.')
+const DESCRIPTIONS: Partial<Record<ServerDataStatus, string>> = {
+  unauthenticated: 'Sua sessão expirou. Tente de novo; se continuar, use "Sair" e entre de novo. O que já estava na tela foi mantido.',
+  serverError: 'O servidor encontrou um erro. Tente de novo em instantes; se continuar, avise o responsável. O que já estava na tela foi mantido.',
+  loadFailed: 'Sem conexão com o servidor. Verifique a internet e tente de novo. O que já estava na tela foi mantido.'
+}
+
+const description = computed(() => DESCRIPTIONS[props.status])
 </script>
 
 <template>
   <div
-    v-if="status === 'loadFailed' || status === 'unauthenticated'"
+    v-if="description"
     class="mb-4 md:mb-6"
   >
     <UAlert

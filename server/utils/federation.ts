@@ -44,6 +44,22 @@ export function parseFederation(raw: Partial<Record<keyof FederationConfig, unkn
   return values
 }
 
+/**
+ * The federation settings to use here: only on Vercel (VERCEL=1), the one place that sends the
+ * OIDC token. Elsewhere set settings are ignored with a warning, and Application Default
+ * Credentials apply (emulators, or `gcloud auth application-default login` with your own account).
+ */
+export function activeFederation(
+  raw: Partial<Record<keyof FederationConfig, unknown>> | undefined,
+  env: Record<string, string | undefined> = process.env,
+  warn: (message: string) => void = message => console.warn(message)
+): FederationConfig | undefined {
+  const config = parseFederation(raw)
+  if (!config || env.VERCEL === '1') return config
+  warn('[firestore] NUXT_FIREBASE_FEDERATION_* work only on Vercel; using Application Default Credentials here (firebase/README.md).')
+  return undefined
+}
+
 type Supplier = () => Promise<string>
 
 /** Options for google-auth-library's IdentityPoolClient: Vercel token → Google STS → service account. */

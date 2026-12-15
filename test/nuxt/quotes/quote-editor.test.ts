@@ -172,7 +172,7 @@ describe('QuoteEditor', () => {
 
   it.each([
     ['notFound', 'Este orçamento não foi encontrado no servidor'],
-    ['saveFailed', 'Não foi possível salvar. Verifique a conexão'],
+    ['saveFailed', 'Não foi possível salvar: sem conexão ou erro no servidor'],
     ['unauthenticated', 'Sua sessão expirou']
   ] as const)('shows %s and keeps the dialog with what was typed', async (reason, message) => {
     const save = vi.fn<Save>(async () => ({ ok: false, reason }))

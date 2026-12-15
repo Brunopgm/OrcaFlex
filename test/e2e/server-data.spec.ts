@@ -23,13 +23,21 @@ test('a failed load says so, keeps the screen and recovers on retry', async ({ p
   await page.route('**/api/catalog', route => route.abort('internetdisconnected'))
   await page.goto('/cadastros')
   const banner = page.getByRole('alert').filter({ hasText: 'Não foi possível carregar o catálogo.' })
-  await expect(banner).toBeVisible()
+  await expect(banner).toContainText('Sem conexão com o servidor')
   await expect(page.getByRole('tab', { name: 'Itens (0)' })).toBeVisible()
 
   await page.unroute('**/api/catalog')
   await banner.getByRole('button', { name: 'Tentar de novo' }).click()
   await expect(banner).toBeHidden()
   await expect(page.getByRole('tab', { name: 'Itens (9)' })).toBeVisible()
+})
+
+test('a server error while loading says so, not "check the connection"', async ({ page }) => {
+  await page.route('**/api/catalog', route => route.fulfill({ status: 500, json: { reason: 'notConfigured' } }))
+  await page.goto('/cadastros')
+  const banner = page.getByRole('alert').filter({ hasText: 'Não foi possível carregar o catálogo.' })
+  await expect(banner).toContainText('O servidor encontrou um erro')
+  await expect(banner).not.toContainText('conexão')
 })
 
 test('an expired sign-in while loading says so, not "check the connection"', async ({ page }) => {
@@ -47,7 +55,7 @@ test('a failed save shows an error and keeps what was typed', async ({ page }) =
 
   const dialog = await fillNewItem(page)
   await dialog.getByRole('button', { name: 'Salvar item' }).click()
-  await expect(dialog.getByRole('alert')).toContainText('Não foi possível salvar. Verifique a conexão')
+  await expect(dialog.getByRole('alert')).toContainText('Não foi possível salvar: sem conexão ou erro no servidor')
   await expect(dialog.getByLabel('Nome do item')).toHaveValue('Vidro fumê')
 
   await dialog.getByRole('button', { name: 'Cancelar' }).click()

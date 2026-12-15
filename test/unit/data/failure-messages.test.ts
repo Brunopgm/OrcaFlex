@@ -10,7 +10,7 @@ describe('failureMessage', () => {
 
   it('explains server and sign-in failures, keeping what was typed', () => {
     expect(failureMessage({ ok: false, reason: 'saveFailed' }, 'model'))
-      .toBe('Não foi possível salvar. Verifique a conexão e tente de novo. O que você digitou foi mantido.')
+      .toBe('Não foi possível salvar: sem conexão ou erro no servidor. Tente de novo; o que você digitou foi mantido.')
     expect(failureMessage({ ok: false, reason: 'unauthenticated' }, 'quote'))
       .toBe('Sua sessão expirou. Entre de novo; o que você digitou foi mantido.')
   })

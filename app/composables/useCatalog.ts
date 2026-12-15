@@ -5,7 +5,7 @@ import type { ServerDataStatus } from '~/data/storage-status'
 /**
  * The catalog shown on screen, shared by every component. Loaded from the server once, then again
  * after each change made here (or refused as stale) and whenever the tab becomes visible (open dialogs keep their own
- * copies). `loadStatus` follows every load: `loadFailed` and `unauthenticated` show a banner with a retry.
+ * copies). `loadStatus` follows every load: `loadFailed`, `serverError` and `unauthenticated` show a banner with a retry.
  */
 export function useCatalog() {
   const repository = useNuxtApp().$catalogRepository

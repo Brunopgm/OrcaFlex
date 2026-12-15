@@ -33,6 +33,14 @@ describe('StorageBanner (quote being built, in this browser)', () => {
 })
 
 describe('ServerDataBanner (catalog and saved quotes, from the server)', () => {
+  it('tells a server error apart from a lost connection', async () => {
+    const server = await mountSuspended(ServerDataBanner, { props: { status: 'serverError', dataSet: 'catalog' } })
+    expect(server.text()).toContain('O servidor encontrou um erro')
+    expect(server.text()).not.toContain('conexão')
+    const offline = await mountSuspended(ServerDataBanner, { props: { status: 'loadFailed', dataSet: 'catalog' } })
+    expect(offline.text()).toContain('Sem conexão com o servidor')
+  })
+
   it('explains an expired sign-in and offers a retry', async () => {
     const wrapper = await mountSuspended(ServerDataBanner, { props: { status: 'unauthenticated', dataSet: 'quotes' } })
     expect(wrapper.get('[role="alert"]').text()).toContain('Não foi possível carregar os orçamentos salvos.')

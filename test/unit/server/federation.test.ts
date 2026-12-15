@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { IdentityPoolClient } from 'google-auth-library'
-import { federationClientOptions, parseFederation } from '../../../server/utils/federation'
+import { activeFederation, federationClientOptions, parseFederation } from '../../../server/utils/federation'
 import { forgetVercelOidcTokenForTests, rememberVercelOidcToken, vercelOidcToken } from '../../../server/utils/vercel-oidc'
 import { FirestoreConfigError, getFirestoreFor, resetFirestoreForTests } from '../../../server/utils/firestore'
 
@@ -34,6 +34,29 @@ describe('parseFederation', () => {
     ['a user email instead of a service account', { serviceAccount: 'maria@example.com' }, /SERVICE_ACCOUNT/]
   ])('refuses %s', (_label, change, message) => {
     expect(() => parseFederation({ ...config, ...change })).toThrow(message)
+  })
+})
+
+describe('activeFederation', () => {
+  it('uses federation on Vercel', () => {
+    expect(activeFederation(config, { VERCEL: '1' })).toEqual(config)
+  })
+
+  it('ignores the settings elsewhere, with a warning, so local runs use your own Google login', () => {
+    const warnings: string[] = []
+    expect(activeFederation(config, {}, message => warnings.push(message))).toBeUndefined()
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0]).toMatch(/only on Vercel/)
+  })
+
+  it('stays quiet when nothing is set', () => {
+    const warnings: string[] = []
+    expect(activeFederation(empty, {}, message => warnings.push(message))).toBeUndefined()
+    expect(warnings).toEqual([])
+  })
+
+  it('still refuses partial settings off Vercel', () => {
+    expect(() => activeFederation({ ...config, poolId: '' }, {})).toThrow(FirestoreConfigError)
   })
 })
 
