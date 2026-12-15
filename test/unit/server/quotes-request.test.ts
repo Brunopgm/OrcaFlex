@@ -14,8 +14,8 @@ describe('parseNewQuote', () => {
     expect(parseNewQuote(JSON.parse(JSON.stringify(input)))).toEqual({ ok: true, value: input })
   })
 
-  it('accepts an email and a custom line with a fixed price', () => {
-    const custom = { id: 'line-2', origin: { kind: 'custom' }, name: 'Produto', items: [{ itemId: 'a', name: 'Item', pricingUnit: 'perUnit', priceCents: 100, quantity: 2 }], fixedPriceCents: 5000, quantity: 1 }
+  it('accepts an email and a custom line', () => {
+    const custom = { id: 'line-2', origin: { kind: 'custom' }, name: 'Produto', items: [{ itemId: 'a', name: 'Item', pricingUnit: 'perUnit', priceCents: 100, quantity: 2 }], quantity: 1 }
     const body = { customer: { ...input.customer, email: 'maria@exemplo.com' }, lines: [line, custom] }
     expect(parseNewQuote(body)).toEqual({ ok: true, value: body })
   })

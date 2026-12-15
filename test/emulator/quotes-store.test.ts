@@ -13,12 +13,12 @@ let db: Firestore
 const clear = () => clearCollections(db, [QUOTES, COUNTERS])
 const fixedNow = () => new Date('2026-12-14T12:00:00.000Z')
 
-/** Custom line priced by its fixed price × quantity. */
+/** Model line priced by its fixed price × quantity (custom products cannot have a fixed price). */
 function fixedLine(id: string, fixedPriceCents: number, quantity = 1): QuoteLine {
   return {
     id,
-    origin: { kind: 'custom' },
-    name: 'Produto de teste',
+    origin: { kind: 'model', modelId: 'model-a' },
+    name: 'Modelo de teste',
     items: [{ itemId: 'item-a', name: 'Item', pricingUnit: 'perUnit', priceCents: 100, quantity: 1 }],
     fixedPriceCents,
     quantity
