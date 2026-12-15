@@ -22,6 +22,13 @@ New Firebase files that the CLI can point to (for example Storage rules) go here
 | `test/emulator/` | Rules and Admin SDK tests, run with Vitest inside the emulator (`npm run test:emulator`). |
 | `server/utils/firestore.ts` | Server-only Firestore access (`getDb()`), used by the `server/api` routes. |
 
+## Branches and environments
+
+| Branch | Deployed to |
+|---|---|
+| `dev` (integration; feature branches merge here) | App Hosting backend `orcaflex` in `orca-flex-dev` (Environment name `dev`) |
+| `main` | Static Hosting (phase 1, ADR 0003); later the production App Hosting backend in `orca-flex` |
+
 ## Commands
 
 ```

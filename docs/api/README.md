@@ -24,7 +24,7 @@ Builds the app, starts the emulator, runs `test/emulator/**` and stops it. Every
 
 ### On GitHub
 
-`.github/workflows/backend-tests.yml` runs the server unit tests and `npm run test:emulator` on every pull request and every push to `main` that touches backend files (`server/`, `shared/`, `firebase/`, emulator tests, configs). A newer push cancels the run in progress. Screens, lint and E2E are not part of it (decided 2026-12-14).
+`.github/workflows/backend-tests.yml` runs the server unit tests and `npm run test:emulator` on every pull request and every push to `main` or `dev` that touches backend files (`server/`, `shared/`, `firebase/`, emulator tests, configs). A newer push cancels the run in progress. Screens, lint and E2E are not part of it (decided 2026-12-14).
 
 ## 2. Run the app against the emulator
 
