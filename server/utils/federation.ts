@@ -30,8 +30,15 @@ const FORMATS: Record<keyof FederationConfig, RegExp> = {
 
 const KEYS = Object.keys(VARIABLES) as (keyof FederationConfig)[]
 
+/** Nuxt turns numeric environment variables into numbers (the project number is all digits). */
+function text(value: unknown): string {
+  if (typeof value === 'string') return value.trim()
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value)
+  return ''
+}
+
 export function parseFederation(raw: Partial<Record<keyof FederationConfig, unknown>> | undefined): FederationConfig | undefined {
-  const values = Object.fromEntries(KEYS.map(key => [key, typeof raw?.[key] === 'string' ? (raw[key] as string).trim() : ''])) as unknown as FederationConfig
+  const values = Object.fromEntries(KEYS.map(key => [key, text(raw?.[key])])) as unknown as FederationConfig
   const missing = KEYS.filter(key => !values[key])
   if (missing.length === KEYS.length) return undefined
   if (missing.length) {
@@ -46,7 +53,7 @@ export function parseFederation(raw: Partial<Record<keyof FederationConfig, unkn
 
 /**
  * The federation settings to use here: only on Vercel (VERCEL=1), the one place that sends the
- * OIDC token. Elsewhere set settings are ignored with a warning, and Application Default
+ * OIDC token. Elsewhere any setting is ignored, unchecked, with a warning, and Application Default
  * Credentials apply (emulators, or `gcloud auth application-default login` with your own account).
  */
 export function activeFederation(
@@ -54,8 +61,8 @@ export function activeFederation(
   env: Record<string, string | undefined> = process.env,
   warn: (message: string) => void = message => console.warn(message)
 ): FederationConfig | undefined {
-  const config = parseFederation(raw)
-  if (!config || env.VERCEL === '1') return config
+  if (env.VERCEL === '1') return parseFederation(raw)
+  if (!KEYS.some(key => text(raw?.[key]))) return undefined
   warn('[firestore] NUXT_FIREBASE_FEDERATION_* work only on Vercel; using Application Default Credentials here (firebase/README.md).')
   return undefined
 }

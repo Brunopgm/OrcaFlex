@@ -18,6 +18,12 @@ describe('parseFederation', () => {
     expect(parseFederation(undefined)).toBeUndefined()
   })
 
+  it('accepts the project number as Nuxt passes it: a number, not text', () => {
+    // Nuxt turns numeric environment variables into numbers.
+    expect(parseFederation({ ...config, projectNumber: 123456789012 })).toEqual(config)
+    expect(() => parseFederation({ ...config, projectNumber: 1.5 })).toThrow(/PROJECT_NUMBER/)
+  })
+
   it('reads a complete configuration, trimmed', () => {
     expect(parseFederation({ ...config, poolId: ' vercel ' })).toEqual(config)
   })
@@ -55,8 +61,15 @@ describe('activeFederation', () => {
     expect(warnings).toEqual([])
   })
 
-  it('still refuses partial settings off Vercel', () => {
-    expect(() => activeFederation({ ...config, poolId: '' }, {})).toThrow(FirestoreConfigError)
+  it('ignores even partial or malformed settings off Vercel, so they never block local work', () => {
+    const warnings: string[] = []
+    expect(activeFederation({ ...config, poolId: '' }, {}, message => warnings.push(message))).toBeUndefined()
+    expect(activeFederation({ ...config, poolId: 'Bad Id' }, {}, message => warnings.push(message))).toBeUndefined()
+    expect(warnings).toHaveLength(2)
+  })
+
+  it('refuses partial settings on Vercel', () => {
+    expect(() => activeFederation({ ...config, poolId: '' }, { VERCEL: '1' })).toThrow(FirestoreConfigError)
   })
 })
 
