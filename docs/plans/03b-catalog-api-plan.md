@@ -36,6 +36,10 @@ Tests: `test/emulator/catalog-store.test.ts` (every case in the spec, including 
 - `docs/api/orcaflex-catalog.postman_collection.json`: one request per route and the main errors, with `baseUrl` and ids captured between requests.
 - `docs/api/README.md`: run the emulator and `npm run dev` with `.env` (`NUXT_FIREBASE_PROJECT_ID=demo-orcaflex`, `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080`), then the collection.
 
+### 5b. Continuous integration
+
+`.github/workflows/backend-tests.yml`: server unit tests and `npm run test:emulator` (Node 24, Java 21, cached emulator) on pull requests and pushes to `main` that touch backend files. Backend only, by decision.
+
 ### 6. Documentation and checks
 
 Update `docs/architecture/overview.md` (API layer and routes), `docs/features/03-firestore.md` (no `nameKey`), roadmap line in `docs/business/spec.md`. Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`; `npm run test:emulator` and `npm run test:e2e` by the reviewer (the authoring session cannot run the emulator or the browsers).

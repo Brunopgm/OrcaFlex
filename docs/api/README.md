@@ -20,6 +20,10 @@ Builds the app, starts the emulator, runs `test/emulator/**` and stops it. Every
 - `catalog-store.test.ts`: every catalog rule and error at the Firestore level, including two concurrent saves.
 - `catalog-api.test.ts`: **every endpoint over HTTP**, end to end: it starts the built server (`.output`) on a free port against the emulator and checks each route's success, every error status and body, and the `404`/`405` fallbacks.
 
+### On GitHub
+
+`.github/workflows/backend-tests.yml` runs the server unit tests and `npm run test:emulator` on every pull request and every push to `main` that touches backend files (`server/`, `shared/`, `firebase/`, emulator tests, configs). A newer push cancels the run in progress. Screens, lint and E2E are not part of it (decided 2026-12-14).
+
 ## 2. Run the app against the emulator
 
 Create `.env` in the project root (git-ignored):
