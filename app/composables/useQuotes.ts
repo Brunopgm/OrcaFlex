@@ -22,12 +22,14 @@ export function useQuotes() {
     const result = await repository.load()
     if (result.status === 'ok' || result.status === 'empty') quotes.value = result.quotes
     loadStatus.value = result.status
+    if (result.status === 'noStore') await useAccount().lostAccess()
   }
 
   async function saveQuote(input: QuoteInput, target?: RecordRef): Promise<QuoteResult<Quote>> {
     const result = await repository.saveQuote(input, target)
     // A stale save also reloads the list, so the current version shows behind the dialog.
     if (result.ok || result.reason === 'conflict' || result.reason === 'notFound') await refresh()
+    else if (result.reason === 'noStore') await useAccount().lostAccess()
     return result
   }
 

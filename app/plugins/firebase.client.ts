@@ -10,7 +10,7 @@ import type { SignedInUser } from '~/composables/useAuth'
  */
 export default defineNuxtPlugin({
   name: 'firebase',
-  setup() {
+  setup(nuxtApp) {
     const config = useRuntimeConfig().public.firebase
     const user = useState<SignedInUser | null>('auth-user', () => null)
     let auth: Auth | undefined
@@ -40,10 +40,12 @@ export default defineNuxtPlugin({
           restored = true
           markReady()
         }
-        // Signed out here or in another tab: start over from the login page, with nothing of the
-        // previous user left in memory.
+        // Signed out here or in another tab, or the session ended: erase the quote being built on
+        // this device (it can hold a customer's details) and start over from the login page, with
+        // nothing of the previous user left in memory.
         else if (wasSignedIn && !current) {
-          reloadNuxtApp({ path: '/login', force: true })
+          const erased = nuxtApp.$draftStore?.erase() ?? Promise.resolve()
+          erased.finally(() => reloadNuxtApp({ path: '/login', force: true }))
         }
       })
     }

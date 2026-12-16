@@ -22,12 +22,14 @@ export function useCatalog() {
     const result = await repository.load()
     if (result.status === 'ok' || result.status === 'empty') catalog.value = result.catalog
     loadStatus.value = result.status
+    if (result.status === 'noStore') await useAccount().lostAccess()
   }
 
   /** Refreshes the lists after a change, and after a stale one (so the current version shows). */
   async function track<T, E>(pending: Promise<CatalogResult<T, E>>): Promise<CatalogResult<T, E>> {
     const result = await pending
     if (result.ok || result.reason === 'conflict' || result.reason === 'notFound') await refresh()
+    else if (result.reason === 'noStore') await useAccount().lostAccess()
     return result
   }
 

@@ -2,6 +2,7 @@
 defineEmits<{ navigate: [] }>()
 
 const { user, signOut } = useAuth()
+const { me } = useAccount()
 const signingOut = ref(false)
 
 async function leave() {
@@ -9,14 +10,29 @@ async function leave() {
   await signOut()
 }
 
-const links = [
-  { label: 'Orçamentos', to: '/orcamentos', icon: 'i-lucide-file-text' },
-  { label: 'Cadastro de itens', to: '/cadastros', icon: 'i-lucide-package' }
-]
+// Pages per access (ADR 0007): the platform admin sees only Lojas; store admins also Equipe.
+const links = computed(() => {
+  if (me.value?.kind === 'platformAdmin') return [{ label: 'Lojas', to: '/lojas', icon: 'i-lucide-store' }]
+  if (me.value?.kind !== 'member') return []
+  const store = [
+    { label: 'Orçamentos', to: '/orcamentos', icon: 'i-lucide-file-text' },
+    { label: 'Cadastro de itens', to: '/cadastros', icon: 'i-lucide-package' }
+  ]
+  return me.value.store.role === 'admin' ? [...store, { label: 'Equipe', to: '/equipe', icon: 'i-lucide-users' }] : store
+})
+
+const storeName = computed(() => (me.value?.kind === 'member' ? me.value.store.name : ''))
 </script>
 
 <template>
   <nav aria-label="Navegação principal">
+    <p
+      v-if="storeName"
+      class="mb-3 truncate px-3 text-sm font-semibold text-highlighted"
+      data-testid="store-name"
+    >
+      {{ storeName }}
+    </p>
     <ul class="flex flex-col gap-1">
       <li
         v-for="link in links"
