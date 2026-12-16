@@ -13,6 +13,7 @@ const { navigate, refresh, state } = vi.hoisted(() => ({
 }))
 
 mockNuxtImport('navigateTo', () => navigate)
+mockNuxtImport('useAuth', () => () => ({ user: ref({ name: 'Pessoa Teste', email: 'pessoa.teste@example.com' }), signOut: vi.fn() }))
 mockNuxtImport('useAccount', () => () => ({ me: ref(state.me), status: ref(state.status), refresh }))
 
 const base = { email: 'pessoa.teste@example.com', name: 'Pessoa Teste' }
@@ -69,6 +70,7 @@ describe('Acesso', () => {
     const wrapper = await mountSuspended(AccessPage)
     expect(wrapper.find('h1').text()).toBe(title)
     expect(wrapper.text()).toContain('Loja <b>Nova</b>')
+    expect(wrapper.findAll('button').some(button => button.text() === 'Sair')).toBe(true)
     expect(wrapper.find('b').exists()).toBe(false)
   })
 

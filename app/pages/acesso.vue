@@ -132,7 +132,7 @@ async function cancel() {
         :title="message"
         class="text-left"
       />
-      <SignedInAs class="w-full" />
+      <AccountSignedInAs class="w-full" />
     </div>
   </UCard>
 </template>

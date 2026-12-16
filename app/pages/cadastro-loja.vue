@@ -84,7 +84,7 @@ async function send() {
       >
         Enviar solicitação
       </UButton>
-      <SignedInAs />
+      <AccountSignedInAs />
     </form>
   </UCard>
 </template>
