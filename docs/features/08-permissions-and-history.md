@@ -72,7 +72,7 @@ Each entry stores the actor's email and Google name. The panel shows the name (o
 |---|---|
 | `POST/PUT /api/catalog/items[/:id]`, `DELETE /api/catalog/items/:id`, same for `models` | Store admin only: employee → `403 { reason: 'forbidden' }`. |
 | `POST /api/quotes` | Response `Quote` gains `createdBy: { email, name? }`. |
-| `PUT /api/quotes/:id` | Employee editing a quote not created by them (or a legacy quote) → `403 forbidden`. Checked inside the transaction, after `notFound`/`conflict`. |
+| `PUT /api/quotes/:id` | Employee editing a quote not created by them (or a legacy quote) → `403 forbidden`. Checked inside the transaction, after `notFound` and before `conflict` (a stale revision on someone else's quote still answers `403`). |
 | `GET /api/quotes` | Each quote may carry `createdBy`. |
 | `GET /api/history?entity=quote|item|model&id=<recordId>` (new) | Any member of an active store → `200 { entries: HistoryEntry[] }`, newest first, at most 200. Bad query → `400 badRequest`. Only the caller's store. |
 

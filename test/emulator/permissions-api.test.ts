@@ -79,6 +79,7 @@ describe('employees and quotes', () => {
 
     const anas = value(await server.callAs(ANA, 'POST', '/api/quotes', quote()), 201)
     expect(await server.callAs(BIA, 'PUT', `/api/quotes/${anas.id}`, { ...quote(), revision: 1 })).toEqual(forbidden)
+    expect(await server.callAs(BIA, 'PUT', `/api/quotes/${anas.id}`, { ...quote(), revision: 9 })).toEqual(forbidden)
   })
 
   it('cannot claim a creator in the body', async () => {

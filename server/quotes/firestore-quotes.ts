@@ -78,8 +78,9 @@ export async function saveQuote(
         if (!snapshot.exists) return { ok: false, reason: 'notFound' }
 
         const [current] = parseStored([snapshot])
-        if (current!.revision !== target.revision) return { ok: false, reason: 'conflict' }
+        // Permission first, so a refusal does not depend on whether the caller's copy is current.
         if (!mayEdit(store, current!)) return { ok: false, reason: 'forbidden' }
+        if (current!.revision !== target.revision) return { ok: false, reason: 'conflict' }
 
         const quote: Quote = { ...current!, customer, lines, totalCents, revision: current!.revision + 1 }
         tx.set(ref, stored(quote))

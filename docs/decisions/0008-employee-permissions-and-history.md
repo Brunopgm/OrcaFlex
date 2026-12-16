@@ -11,7 +11,7 @@ Step 7 gave employees the same store powers as admins except Equipe. Stores want
 
 ## Decision
 
-- **Employee = read everything, create quotes, edit own quotes.** Catalog writes use the store-admin guard; a quote edit by an employee is allowed only when `createdBy.email` matches the signed-in email. The check runs inside the save transaction on the stored quote, so the body can never claim a creator.
+- **Employee = read everything, create quotes, edit own quotes.** Catalog writes use the store-admin guard; a quote edit by an employee is allowed only when `createdBy.email` matches the signed-in email. The check runs inside the save transaction on the stored quote, before the revision check, so the body can never claim a creator and a refusal never depends on the caller's revision.
 - **Quote creator stored on the quote** (`createdBy: { email, name? }`), set by the server at creation. Legacy quotes without it are admin-only.
 - **History as an append-only collection per store** (`stores/{storeId}/history`), one entry per write, written in the same transaction as the write. The diff is computed on the server from the stored "before" and the saved "after", never sent by the browser.
 - **History never copies customer data**: only "customer name/phone/email changed".

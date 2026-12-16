@@ -148,6 +148,11 @@ describe('creator and permissions (ADR 0008)', () => {
     expect(await saveQuote(db, EMPLOYEE, quoteInput(), { id: admins.id, revision: 1 })).toEqual({ ok: false, reason: 'forbidden' })
   })
 
+  it('refuses another person\'s quote with forbidden even when the revision is stale', async () => {
+    const admins = await created(saveQuote(db, ADMIN, quoteInput()))
+    expect(await saveQuote(db, EMPLOYEE, quoteInput(), { id: admins.id, revision: 9 })).toEqual({ ok: false, reason: 'forbidden' })
+  })
+
   it('leaves quotes without a creator (saved before step 8) to admins', async () => {
     const quote = await created(saveQuote(db, ADMIN, quoteInput()))
     await storeCollection(db, STORE, QUOTES).doc(quote.id).update({ createdBy: FieldValue.delete() })
