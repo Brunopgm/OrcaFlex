@@ -18,11 +18,18 @@ const OTHER = 'outra.pessoa@example.com'
 
 const admin = (method: string, path: string, body?: unknown) => server.callAs(PLATFORM, method, path, body)
 
+/** Each request as Lojas would show it (name and date), kept to send with the approval. */
+const seen = new Map<string, { storeName: string, createdAt: string }>()
+
 async function requestStore(email: string, storeName: string): Promise<string> {
   expect((await server.callAs(email, 'POST', '/api/store-requests', { storeName })).status).toBe(201)
-  const docs = (await db.collection('storeRequests').where('requesterEmail', '==', email).get()).docs
-  return docs[0]!.id
+  const doc = (await db.collection('storeRequests').where('requesterEmail', '==', email).get()).docs[0]!
+  seen.set(doc.id, { storeName: doc.get('storeName'), createdAt: doc.get('createdAt') })
+  return doc.id
 }
+
+/** Approves a request as it was shown when it was made. */
+const approve = (uid: string) => admin('POST', `/api/admin/store-requests/${uid}/approve`, seen.get(uid) ?? { storeName: 'x', createdAt: 'x' })
 
 function body<T>(reply: Reply, status: number): T {
   expect(reply.status).toBe(status)
@@ -78,7 +85,7 @@ describe('GET /api/admin/stores', () => {
 describe('approving and rejecting', () => {
   it('approves: creates the store with the requester as admin, who then reaches it', async () => {
     const uid = await requestStore(NEW, 'Vidraçaria Nova')
-    const store = body<{ id: string, name: string, adminEmails: string[] }>(await admin('POST', `/api/admin/store-requests/${uid}/approve`), 201)
+    const store = body<{ id: string, name: string, adminEmails: string[] }>(await approve(uid), 201)
     expect(store).toMatchObject({ name: 'Vidraçaria Nova', status: 'active', revision: 1, adminEmails: [NEW] })
     expect((await db.collection('storeRequests').doc(uid).get()).exists).toBe(false)
     expect((await server.callAs(NEW, 'GET', '/api/me')).body).toMatchObject({ kind: 'member', store: { name: 'Vidraçaria Nova', role: 'admin' } })
@@ -87,25 +94,44 @@ describe('approving and rejecting', () => {
 
   it('refuses approving twice (404) and a decided request (409)', async () => {
     const uid = await requestStore(NEW, 'Vidraçaria Nova')
-    await admin('POST', `/api/admin/store-requests/${uid}/approve`)
-    expect(await admin('POST', `/api/admin/store-requests/${uid}/approve`)).toEqual({ status: 404, body: { reason: 'notFound' } })
+    await approve(uid)
+    expect(await approve(uid)).toEqual({ status: 404, body: { reason: 'notFound' } })
 
     const other = await requestStore(OTHER, 'Outra Loja')
     expect(await admin('POST', `/api/admin/store-requests/${other}/reject`)).toEqual({ status: 204, body: null })
-    expect(await admin('POST', `/api/admin/store-requests/${other}/approve`)).toEqual({ status: 409, body: { reason: 'conflict' } })
+    expect(await approve(other)).toEqual({ status: 409, body: { reason: 'conflict' } })
+  })
+
+  it('refuses a request replaced after it was shown (409 conflict), and creates nothing', async () => {
+    const uid = await requestStore(NEW, 'Vidraçaria Nova')
+    const shown = seen.get(uid)!
+    expect((await server.callAs(NEW, 'DELETE', '/api/store-requests/mine')).status).toBe(204)
+    expect((await server.callAs(NEW, 'POST', '/api/store-requests', { storeName: 'Nome Diferente' })).status).toBe(201)
+    expect(await admin('POST', `/api/admin/store-requests/${uid}/approve`, shown)).toEqual({ status: 409, body: { reason: 'conflict' } })
+    expect((await db.collection('stores').where('name', '==', 'Nome Diferente').get()).size).toBe(0)
+    expect((await db.collection('storeRequests').doc(uid).get()).get('status')).toBe('pending')
+  })
+
+  it.each([
+    ['no body', undefined],
+    ['a missing date', { storeName: 'Vidraçaria Nova' }],
+    ['an extra field', { storeName: 'Vidraçaria Nova', createdAt: '2026-12-16T10:00:00.000Z', approve: true }]
+  ])('refuses an approval with %s (400 badRequest)', async (_case, payload) => {
+    const uid = await requestStore(NEW, 'Vidraçaria Nova')
+    expect(await admin('POST', `/api/admin/store-requests/${uid}/approve`, payload)).toEqual({ status: 400, body: { reason: 'badRequest' } })
   })
 
   it('refuses a name another store took meanwhile (409 nameTaken)', async () => {
     const first = await requestStore(NEW, 'Vidraçaria Nova')
     const second = await requestStore(OTHER, 'VIDRACARIA NOVA')
-    await admin('POST', `/api/admin/store-requests/${first}/approve`)
-    expect(await admin('POST', `/api/admin/store-requests/${second}/approve`)).toEqual({ status: 409, body: { reason: 'nameTaken' } })
+    await approve(first)
+    expect(await approve(second)).toEqual({ status: 409, body: { reason: 'nameTaken' } })
   })
 
   it('refuses a requester who joined a store meanwhile (409 unavailable)', async () => {
     const uid = await requestStore(NEW, 'Vidraçaria Nova')
     await db.collection('members').doc(NEW).set({ email: NEW, storeId: 'loja-a', role: 'employee', addedAt: '2026-12-16T10:00:00.000Z', addedBy: 'x', revision: 1 })
-    expect(await admin('POST', `/api/admin/store-requests/${uid}/approve`)).toEqual({ status: 409, body: { reason: 'unavailable' } })
+    expect(await approve(uid)).toEqual({ status: 409, body: { reason: 'unavailable' } })
   })
 
   it('rejects: the requester sees it', async () => {

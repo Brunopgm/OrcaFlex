@@ -18,7 +18,8 @@ export function createApiStoresAdminRepository(client: ApiClient): StoresAdminRe
       const overview = reply?.status === 200 ? parseStoresOverview(reply.body) : null
       return overview ? { status: 'ok', overview } : { status: accessLoadFailure(reply), overview: { requests: [], stores: [] } }
     },
-    approve: async id => store(await client.request('POST', `/api/admin/store-requests/${idSegment(id)}/approve`), 201),
+    approve: async ({ id, storeName, createdAt }) =>
+      store(await client.request('POST', `/api/admin/store-requests/${idSegment(id)}/approve`, { storeName, createdAt }), 201),
     async reject(id) {
       const reply = await client.request('POST', `/api/admin/store-requests/${idSegment(id)}/reject`)
       if (reply?.status === 204) return { ok: true, value: undefined }

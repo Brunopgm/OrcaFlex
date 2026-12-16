@@ -44,7 +44,7 @@ function askApprove(request: StoreRequest) {
     description: `A loja “${request.storeName}” será criada e ${request.requesterEmail} será o administrador dela.`,
     confirmLabel: 'Aprovar',
     danger: false,
-    run: () => $storesAdminRepository.approve(request.id),
+    run: () => $storesAdminRepository.approve(request),
     done: 'Loja aprovada.'
   })
 }

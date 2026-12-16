@@ -71,14 +71,22 @@ async function pendingRequest(tx: Transaction, db: Firestore, uid: string): Prom
   return { ok: true, value: request }
 }
 
+/** The request as the platform admin saw it on Lojas. */
+export interface SeenRequest {
+  storeName: string
+  createdAt: string
+}
+
 /**
- * Approves a pending request in one transaction: the name must still be free and the requester
- * must not have joined a store meanwhile. Creates the store, its name reservation and the
- * requester as its admin, and deletes the request.
+ * Approves a pending request in one transaction: it must still be the request the platform admin
+ * saw (same name and date; a cancelled and resent request is `conflict`), the name must still be
+ * free and the requester must not have joined a store meanwhile. Creates the store, its name
+ * reservation and the requester as its admin, and deletes the request.
  */
 export function approveStoreRequest(
   db: Firestore,
   uid: string,
+  seen: SeenRequest,
   approvedBy: string,
   platformAdminEmail: string,
   now: () => Date = () => new Date()
@@ -86,6 +94,7 @@ export function approveStoreRequest(
   return transaction(db, 'approve', async (tx) => {
     const request = await pendingRequest(tx, db, uid)
     if (!request.ok) return request
+    if (request.value.storeName !== seen.storeName || request.value.createdAt !== seen.createdAt) return { ok: false, reason: 'conflict' }
     const key = emailKey(request.value.requesterEmail)
     if (!key) throw new CorruptStoresError('Stored requester email is invalid.')
 

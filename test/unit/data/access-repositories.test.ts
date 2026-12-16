@@ -103,7 +103,8 @@ describe('stores admin', () => {
       { status: 200, body: store }
     ])
     expect(await s.stores.load()).toEqual({ status: 'ok', overview: { requests: [], stores: [store] } })
-    expect(await s.stores.approve('u/1')).toEqual({ ok: true, value: store })
+    expect(await s.stores.approve({ id: 'u/1', storeName: 'Loja Teste', createdAt: '2026-12-16T10:00:00.000Z' })).toEqual({ ok: true, value: store })
+    expect(s.calls[1]!.body).toEqual({ storeName: 'Loja Teste', createdAt: '2026-12-16T10:00:00.000Z' })
     expect(await s.stores.reject('u1')).toEqual({ ok: true, value: undefined })
     expect((await s.stores.setStatus('s1', 'suspended', 1)).ok).toBe(true)
     expect((await s.stores.addAdmin('s1', 'novo@example.com')).ok).toBe(true)
@@ -117,7 +118,7 @@ describe('stores admin', () => {
   })
 
   it('maps nameTaken and forbidden', async () => {
-    expect(await setup([{ status: 409, body: { reason: 'nameTaken' } }]).stores.approve('u1')).toEqual({ ok: false, reason: 'nameTaken' })
+    expect(await setup([{ status: 409, body: { reason: 'nameTaken' } }]).stores.approve({ id: 'u1', storeName: 'Loja', createdAt: '2026-12-16T10:00:00.000Z' })).toEqual({ ok: false, reason: 'nameTaken' })
     expect((await setup([{ status: 403, body: { reason: 'forbidden' } }]).stores.load()).status).toBe('forbidden')
   })
 })

@@ -176,7 +176,8 @@
               "pm.test('status 200', () => pm.response.to.have.status(200));",
               "const request = pm.response.json().requests.find(r => r.storeName === 'Loja Postman Teste');",
               "pm.test('pedido listado', () => pm.expect(request).to.be.an('object'));",
-              "pm.collectionVariables.set('requestId', request.id);"
+              "pm.collectionVariables.set('requestId', request.id);",
+              "pm.collectionVariables.set('requestCreatedAt', request.createdAt);"
             ]
           }
         }
@@ -186,7 +187,12 @@
       "name": "6. Plataforma: aprovar",
       "request": {
         "method": "POST",
-        "header": [],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "url": {
           "raw": "{{baseUrl}}/api/admin/store-requests/{{requestId}}/approve",
           "host": [
@@ -209,6 +215,10 @@
               "type": "string"
             }
           ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"storeName\": \"Loja Postman Teste\",\n  \"createdAt\": \"{{requestCreatedAt}}\"\n}"
         }
       },
       "event": [
@@ -618,6 +628,10 @@
     },
     {
       "key": "selfEmail",
+      "value": ""
+    },
+    {
+      "key": "requestCreatedAt",
       "value": ""
     }
   ],

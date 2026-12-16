@@ -105,7 +105,7 @@ Approving a request is one transaction: check it is still pending, the name is f
 | `GET /api/me` | any signed-in Google account | `{ email, name, kind, store?: { name, role, status }, request?: { storeName, status } }` |
 | `POST /api/store-requests` / `DELETE /api/store-requests/mine` | signed in, no store | Send / cancel a request. `409` if already a member or pending; `400 invalid` for the name. |
 | `GET /api/admin/stores` | platform admin | Stores and pending requests. |
-| `POST /api/admin/store-requests/:uid/approve`, `/reject` | platform admin | Decide a request. `409` if no longer pending or name taken. |
+| `POST /api/admin/store-requests/:uid/approve`, `/reject` | platform admin | Decide a request. `409` if no longer pending or name taken. Approve sends `{ storeName, createdAt }` of the request as shown on Lojas and answers `409 conflict` when the request was cancelled and resent meanwhile, so a name nobody reviewed is never approved (added after the PR security review, 2026-12-16). |
 | `PUT /api/admin/stores/:id` | platform admin | `{ status, revision }`: suspend / reactivate. |
 | `POST /api/admin/stores/:id/admins` | platform admin | Recovery: add an admin by email. |
 | `GET /api/team`, `POST /api/team`, `PUT /api/team/:emailKey`, `DELETE /api/team/:emailKey` | store admin | List, add, change role, remove people (revision checks, last-admin rule). |

@@ -24,6 +24,15 @@ export function parseStoreRequest(body: unknown): Parsed<string> {
   return good(body.storeName)
 }
 
+/**
+ * `{ storeName, createdAt }` of the store request the platform admin saw, sent with an approval so
+ * a request replaced after it was shown is never approved unseen.
+ */
+export function parseApprovalCheck(body: unknown): Parsed<{ storeName: string, createdAt: string }> {
+  if (!isFields(body) || !hasOnly(body, ['storeName', 'createdAt']) || !isText(body.storeName) || !isText(body.createdAt)) return bad
+  return good({ storeName: body.storeName, createdAt: body.createdAt })
+}
+
 /** `{ email, role }` to add a person. The email is checked by the business rules. */
 export function parseMemberInput(body: unknown): Parsed<MemberInput> {
   if (!isFields(body) || !hasOnly(body, ['email', 'role']) || !isText(body.email) || typeof body.role !== 'string') return bad
