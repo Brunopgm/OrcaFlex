@@ -16,7 +16,7 @@ Since step 3c any Google account can sign in and everyone shares one catalog and
 - **Membership is read per request, not stored in custom claims**, so removals, role changes and suspensions apply on the next request. Cost: one or two extra Firestore reads per request.
 - **Google only, verified email.** Tokens are accepted only with `sign_in_provider = google.com`, `email_verified = true`, and not revoked.
 - **Platform admin** is the email in `NUXT_PLATFORM_ADMIN_EMAIL` (server-only config; `orcflex0@gmail.com` on the real projects). Missing config fails closed (`500 notConfigured`). The platform admin approves/rejects store requests, suspends/reactivates stores and can add an admin to a store for recovery; it is never a store member and cannot read store data.
-- **Store roles:** `admin` (everything + team) and `employee` (everything but team). A store always keeps at least one admin.
+- **Store roles:** `admin` (everything + team) and `employee` (everything but team). A store always keeps at least one admin. (Amended by ADR 0008: employees read everything, save quotes and edit only their own.)
 - Firestore rules stay deny-all; the server is the only enforcement point.
 
 ## Consequences

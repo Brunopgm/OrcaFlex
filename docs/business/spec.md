@@ -90,7 +90,7 @@ Rules:
 
 ### Quote record
 
-`id`, `number` (automatic, sequential; taken from the latest saved data at the moment of saving), `createdAt`, `customer { name, phone, email? }`, `lines` (with the item prices captured at the time), `totalCents`, `revision`.
+`id`, `number` (automatic, sequential; taken from the latest saved data at the moment of saving), `createdAt`, `createdBy { email, name? }` (the member who saved it first, set by the server; absent on quotes saved before step 8), `customer { name, phone, email? }`, `lines` (with the item prices captured at the time), `totalCents`, `revision`.
 
 ## 5. Screens (per approved layout)
 
@@ -101,7 +101,7 @@ Rules:
 - **Stores and roles** (step 7, `docs/features/07-stores-and-roles.md`): each store has its own catalog, quotes and quote numbers, and nobody sees another store's data. After signing in, a person goes where their access allows:
   - **Platform admin** (`orcflex0@gmail.com`, a server setting): only **Lojas** (`/lojas`): pending store requests (Aprovar / Recusar) and stores (admins, status, Suspender / Reativar, "Adicionar administrador" to recover a store). Never a store's catalog or quotes.
   - **Store admin**: Orçamentos, Cadastro de itens and **Equipe** (`/equipe`): add a person by Google email as Administrador or Funcionário, change roles, remove people. A store always keeps at least one admin. An email that belongs to another store, has a pending request or is the platform admin's is refused with "Este e-mail não pode ser adicionado", never saying why.
-  - **Employee**: Orçamentos and Cadastro de itens.
+  - **Employee** (step 8, `docs/features/08-permissions-and-history.md`): Orçamentos and Cadastro de itens, **read everything, save quotes and edit only the quotes they created**. They cannot create, edit or delete items or models ("Somente administradores alteram os cadastros."), and open other people's quotes (and quotes saved before step 8) read-only. Nobody deletes quotes.
   - **No store**: **Cadastrar minha loja** (`/cadastro-loja`, store name, unique ignoring case and accents, at most 80 characters); then **Acesso** (`/acesso`) shows "Solicitação enviada" (with "Cancelar solicitação"), "Solicitação recusada" (with "Enviar nova solicitação") or, for a suspended store, "Loja suspensa". A person in one store cannot request another; one Google account belongs to at most one store.
   - The navigation shows the store's name. Removals, role changes and suspensions apply on the person's next action.
 
@@ -116,15 +116,16 @@ Rules:
   - **Limpar** — clears the simulation.
 - Invalid input (empty, negative, text) shows a clear message.
 
-### Orçamentos salvos
+### Histórico (saved quotes; called "Orçamentos salvos" until step 8)
 
-- Table: Nº, Cliente, Valor, Editar (pencil); newest first. Wide tables scroll inside their own box.
+- Table: Nº, Cliente, Criado por, Valor, Ações; newest first. Wide tables scroll inside their own box.
+- Ações: pencil (edit) for quotes the person may edit, otherwise an eye ("Ver orçamento N", read-only: customer, products, total, "Fechar"); and a clock ("Ver alterações do orçamento N") for the **Alterações** panel.
 - One filter box ("Filtrar por nome ou telefone"): digits match the phone ignoring spaces, dashes and brackets; text matches the name ignoring case and accents.
 - Pencil opens "Orçamento N" dialog: created date, editable customer fields, products (tap to edit, delete, "Adicionar produto"), total, "Salvar alterações" / "Cancelar".
 
 ### Cadastros
 
-- Tabs **Itens (n)** and **Modelos (n)**, each with edit and delete actions.
+- Tabs **Itens (n)** and **Modelos (n)**, each with edit and delete actions (store admins only) and a clock button for the **Alterações** panel (everyone).
 - "Novo item": name, how it is charged (Por metro quadrado / Por unidade), value.
 - "Novo modelo": name, items (with per-unit quantities), optional fixed price ("Deixe vazio para somar os itens").
 - The catalog is **editable in phase 1** (create, edit, delete items and models). Changes are saved in the browser (see Constraints).
@@ -132,6 +133,12 @@ Rules:
 - Deleting an item used by any model is **blocked**, with a message naming the models that use it.
 - Changing an item between per m² and per unit is allowed only while no model uses it.
 - Deleting a model or item does not affect saved quotes or lines already added to a quote being built.
+
+### Alterações (record history, step 8)
+
+- A side panel per quote, item or model: "Alterações · <name or Orçamento N>", newest first. Each entry: date and time, who (Google name, or email when there is none) and role, action (Criou, Editou, Excluiu, or "Salvou sem alterações") and one line per change ("Preço: R$ 120,00 → R$ 135,00", "+ 2 × Janela de correr", "Janela: largura 0,90 m → 1,00 m", "Telefone do cliente alterado").
+- Recorded by the server in the same save as the change, never edited. Customer name, phone and email are never copied into history: only which of them changed.
+- A deleted item or model keeps its history, but there is no screen for deleted records yet.
 
 ### Responsiveness
 
@@ -178,6 +185,7 @@ Each step gets its own spec and plan before implementation (TJ methodology).
 | 5 | Quote screen (simulation, saved quotes, edit, send), on `localStorage` until 3 is done. Part **5a** (simulation, saving, WhatsApp, stored draft) **implemented** on `feat/quote-screen` and validated; part **5b** (saved-quotes list, filter, edit) **implemented** on `feat/quote-screen` (plan `docs/plans/05b-quotes-plan.md`) and validated (APROVADO COM RESSALVAS; suggestions S1–S5 closed in `a0a94cb`) | 1, 2, 4 |
 | 6 | Login — **Google sign-in** with Firebase Authentication, done together with 3c on `feat/screens-on-api-login` (`docs/features/03c-screens-on-api-and-login.md`); any Google account accepted until 7 | 3 |
 | 7 | Users, roles and permissions — **stores, sign-up approval and admin/employee roles** on `feat/stores-and-roles` (`docs/features/07-stores-and-roles.md`, ADR 0007, plan `docs/plans/07-stores-and-roles-plan.md`) | 6 |
+| 8 | **Employee permissions and record history** (employees read all, save quotes, edit only their own; "Alterações" panel; tab "Histórico"), on the same branch `feat/stores-and-roles` (`docs/features/08-permissions-and-history.md`, ADR 0008, plan `docs/plans/08-permissions-and-history-plan.md`) | 7 |
 
 Screens (4, 5) arrived before login (6). Since step 7 only approved stores and their members reach store data; until the step 3c follow-ups are closed, use only fictitious data and deploy nothing to production. Firestore rules are never open.
 

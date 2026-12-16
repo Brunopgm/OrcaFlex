@@ -57,7 +57,7 @@ Open the app and press "Entrar com Google": the Auth emulator opens its own popu
 
 ## 3. Postman (optional, manual)
 
-Three collections: `orcaflex-catalog.postman_collection.json`, `orcaflex-quotes.postman_collection.json` (quotes cannot be deleted, so each run leaves two fictitious quotes; never use real customers) and `orcaflex-access.postman_collection.json` (`/api/me`, store requests, Lojas, Equipe).
+Three collections: `orcaflex-catalog.postman_collection.json`, `orcaflex-quotes.postman_collection.json` (quotes cannot be deleted, so each run leaves two fictitious quotes; never use real customers; it also reads the created quote's history from `/api/history`) and `orcaflex-access.postman_collection.json` (`/api/me`, store requests, Lojas, Equipe).
 
 Every request needs a **Google** sign-in (ADR 0007), and catalog and quotes requests need a store. Get an ID token for a fictitious Google user from the Auth emulator and put it in the collection variable `idToken` (it lasts one hour):
 
@@ -65,7 +65,7 @@ Every request needs a **Google** sign-in (ADR 0007), and catalog and quotes requ
 curl -s -X POST 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=demo-key' -H 'content-type: application/json' -d '{"postBody":"id_token={\"sub\":\"pessoa-teste\",\"email\":\"pessoa.teste@example.com\",\"email_verified\":true}&providerId=google.com","requestUri":"http://127.0.0.1","returnSecureToken":true}'
 ```
 
-For the catalog and quotes collections, make that person a store member first: in the app, request a store as them and approve it as the platform admin (or run the access collection, whose platform-admin token is a second variable, `platformToken`).
+For the catalog and quotes collections, make that person a store **admin** first (since step 8, ADR 0008, employees get `403 forbidden` on catalog writes and on quotes they did not create): in the app, request a store as them and approve it as the platform admin (or run the access collection, whose platform-admin token is a second variable, `platformToken`).
 
 Import `docs/api/orcaflex-catalog.postman_collection.json`, check the `baseUrl` variable (`http://localhost:3000`), set `idToken` and use **Run collection** with the emulators freshly started. The 18 requests run in order (they pass ids from one to the next) and each has its own checks: creates, edits, every error (`invalid`, `badRequest`, `conflict`, `unitLocked`, `inUse`, `notFound`, `methodNotAllowed`) and deletes, ending with an empty catalog.
 

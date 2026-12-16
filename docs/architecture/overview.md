@@ -16,7 +16,7 @@
 
 ## Catalog data-access interface (API contract)
 
-`app/data/catalog-repository.ts`, implemented over `/api/catalog` (`docs/features/03b-catalog-api.md`). Any change to these operations or results must be reported. Changed in step 7: load status and failure reason `noStore` added (HTTP 403: no active store; the screens then erase the draft and reload). Changed in step 3c: `onExternalChange` removed; load statuses `reset`, `savingDisabled`, `newerVersion` and failure reasons `savingDisabled`, `dataReset` removed; load statuses `loadFailed`, `serverError` and `unauthenticated` and failure reason `unauthenticated` added.
+`app/data/catalog-repository.ts`, implemented over `/api/catalog` (`docs/features/03b-catalog-api.md`). Any change to these operations or results must be reported. Changed in step 8: failure reason `forbidden` added (HTTP 403: an employee changing the catalog, ADR 0008); item and model writes are store-admin only. Changed in step 7: load status and failure reason `noStore` added (HTTP 403: no active store; the screens then erase the draft and reload). Changed in step 3c: `onExternalChange` removed; load statuses `reset`, `savingDisabled`, `newerVersion` and failure reasons `savingDisabled`, `dataReset` removed; load statuses `loadFailed`, `serverError` and `unauthenticated` and failure reason `unauthenticated` added.
 
 | Operation | Success | Failures |
 |---|---|---|
@@ -37,7 +37,7 @@ Names are at most 80 characters (`MAX_NAME_LENGTH`, checked in `shared/catalog/v
 | Operation | Success | Failures |
 |---|---|---|
 | `load()` | `{ status, quotes }`, status `ok`, `empty`, `unauthenticated`, `serverError` or `loadFailed` | — |
-| `saveQuote(input, target?)` | the saved `Quote` | `invalid` (`errors`: `QuoteErrors`, at most one message each for `name`, `phone`, `email`, `lines` and `total`; no per-line errors), `conflict`, `notFound`, `saveFailed`, `unauthenticated` |
+| `saveQuote(input, target?)` | the saved `Quote` (with `createdBy` since step 8) | `invalid` (`errors`: `QuoteErrors`, at most one message each for `name`, `phone`, `email`, `lines` and `total`; no per-line errors), `conflict`, `notFound`, `forbidden` (step 8: an employee editing a quote they did not create, or one without a creator), `noStore`, `saveFailed`, `unauthenticated` |
 
 No `target` creates a quote: the server takes the next number from `counters/quotes` in a transaction (numbers never repeat, across everyone), sets `createdAt` and revision 1. A `target` (`{ id, revision }`, used by the "Orçamento N" dialog) updates the quote and keeps its id, number and `createdAt`. The input is validated again on the server and the total is always computed there from the lines; the screen shows per-line messages from its own draft check (`quoteFromDraft`) before calling the repository.
 
@@ -54,6 +54,16 @@ Any change to these operations or results must be reported. Result types in `sha
 | `StoresAdminRepository` (`stores-admin-repository.ts`, platform admin) | `load()` → `{ status, overview: { requests, stores } }`; `approve(requestId)` (`notFound`, `conflict`, `nameTaken`, `unavailable`); `reject(requestId)`; `setStatus(storeId, status, revision)`; `addAdmin(storeId, email)` (`invalid`, `unavailable`, `notFound`) |
 
 Firestore (server only, deny-all rules): `stores/{storeId}` (`name`, `nameKey`, `status`, `createdAt`, `approvedBy` uid, `revision`) with its `items`, `models`, `quotes`, `counters`; `members/{emailKey}` (`email`, `storeId`, `role`, `name?`, `uid?` (filled on sign-in), `addedAt`, `addedBy` uid, `revision`); `storeRequests/{uid}` (`storeName`, `requesterEmail`, `requesterName`, `status`, `createdAt`, `decidedAt?`); `storeNames/{nameKey}` (`storeId`). Root `items`, `models`, `quotes`, `counters` are retired (fictitious data, deleted by hand: `firebase/README.md`).
+
+## History data-access interface (API contract, step 8)
+
+`app/data/history-repository.ts`, over `GET /api/history?entity=quote|item|model&id=<recordId>` (ADR 0008). Any change must be reported.
+
+| Operation | Success | Failures |
+|---|---|---|
+| `load(entity, id)` | `{ status: 'ok' \| 'empty', entries: HistoryEntry[] }`, newest first, at most 200 | load statuses as the catalog (`unauthenticated`, `noStore`, `serverError`, `loadFailed`), with no entries |
+
+`HistoryEntry` (`shared/history/types.ts`): `{ id, entity, entityId, label, action: created|updated|deleted, at, by: { name, role }, changes }`; replies are checked with `shared/history/parse.ts`. Firestore: `stores/{storeId}/history/{autoId}` (`entity`, `entityId`, `label`, `action`, `at`, `by: { email, name?, role }`, `changes`), written by every catalog and quote write in the same transaction (`server/history/firestore-history.ts`), never updated or deleted; queried by `entityId` only (single-field index). The actor's email is stored for audit but never returned. Quotes gain `createdBy: { email, name? }` (`stores/{storeId}/quotes/{id}`). Store functions take the caller's `StoreScope`/`StoreAccess` (store ID + actor from the verified sign-in) instead of a bare store ID.
 
 ## Browser storage (`localStorage`)
 

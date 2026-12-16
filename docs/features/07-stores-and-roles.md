@@ -25,7 +25,7 @@ Done means:
 | Adding people | **Pre-authorise by email.** A store admin types a Google email and a role in "Equipe". When that account signs in, it is in the store. The app sends no emails or invitations; the admin tells the person. |
 | Membership | **One store per Google account.** |
 | Platform admin and store data | The platform admin manages stores (approve, reject, suspend, reactivate) but **never reads a store's catalog or quotes** (customer personal data). |
-| Roles in a store | **admin**: everything in the store + "Equipe" (add, change role, remove people). **employee**: everything in the store (catalog, quotes) except "Equipe". |
+| Roles in a store | **admin**: everything in the store + "Equipe" (add, change role, remove people). **employee**: everything in the store (catalog, quotes) except "Equipe". Amended by step 8 (ADR 0008): employees read everything, save quotes and edit only their own. |
 | Existing data | The fictitious data in `orca-flex-dev` root collections (`items`, `models`, `quotes`, `counters`) is **discarded**. Each store starts with an empty catalog and quote numbers from 1. |
 
 ## Further rules (approved 2026-12-16)
@@ -41,7 +41,7 @@ These fill gaps in the decisions above; approved as written.
 7. **Email already elsewhere.** Adding an email that already belongs to another store, or that has a pending store request, or the platform admin's email, is refused with a neutral message ("Este e-mail não pode ser adicionado") that **does not reveal which store** it belongs to.
 8. **Removed or changed people.** Removal or a role change applies on the person's **next request** (no waiting for a token refresh). A removed person's draft on that device is erased on their next action, and they land on "Cadastrar minha loja", whose text tells them to ask their store admin if they work in a store that already uses OrcaFlex. (Amended 2026-12-16 after validation: the original "Sem acesso" screen was dropped because the server keeps no record of removed people, so a removed person and one who never had a store cannot be told apart.) The same erasing applies when the store is suspended.
 9. **Request details.** A store request holds the store name (required, at most 80 characters, unique among stores ignoring case, accents and spaces) plus the requester's Google name and email. No CNPJ, address or phone for now.
-10. **Who did what.** Not recorded on quotes or catalog records in this step (out of scope). Store and member records do keep who added/approved them and when.
+10. **Who did what.** Not recorded on quotes or catalog records in this step (out of scope). Store and member records do keep who added/approved them and when. (Amended by step 8, `docs/features/08-permissions-and-history.md`: quotes keep their creator and every quote, item and model change is recorded.)
 
 ## Behaviour
 
