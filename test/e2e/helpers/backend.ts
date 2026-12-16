@@ -56,11 +56,11 @@ export async function seedCatalog(catalog: Catalog): Promise<void> {
   await batch.commit()
 }
 
-/** Saves quotes with their own ids and numbers, and the counter after the highest number. */
-export async function seedQuotes(quotes: Quote[]): Promise<void> {
+/** Saves quotes with their own ids and numbers, and the counter after the highest number, in a store. */
+export async function seedQuotes(quotes: Quote[], storeId = TEST_STORE.id): Promise<void> {
   const batch = db().batch()
-  for (const { id, ...quote } of quotes) batch.set(inStore('quotes').doc(id), JSON.parse(JSON.stringify(quote)))
-  batch.set(inStore('counters').doc('quotes'), { lastNumber: Math.max(0, ...quotes.map(quote => quote.number)) })
+  for (const { id, ...quote } of quotes) batch.set(inStore('quotes', storeId).doc(id), JSON.parse(JSON.stringify(quote)))
+  batch.set(inStore('counters', storeId).doc('quotes'), { lastNumber: Math.max(0, ...quotes.map(quote => quote.number)) })
   await batch.commit()
 }
 
@@ -79,4 +79,10 @@ export async function deleteAllModels(): Promise<void> {
 /** Changes an item's price directly, as another person would. */
 export async function setItemPrice(itemId: string, priceCents: number): Promise<void> {
   await inStore('items').doc(itemId).update({ priceCents })
+}
+
+/** The store ids in Firestore, and each one's status. */
+export async function storedStores(): Promise<Record<string, string>> {
+  const snapshot = await db().collection('stores').get()
+  return Object.fromEntries(snapshot.docs.map(doc => [doc.id, String(doc.get('status'))]))
 }
