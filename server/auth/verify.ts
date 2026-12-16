@@ -1,14 +1,27 @@
 // Sign-in check for the API (docs/features/03c-screens-on-api-and-login.md): every request under
-// /api must carry `Authorization: Bearer <Firebase ID token>`, verified by the Admin SDK.
+// /api must carry `Authorization: Bearer <Firebase ID token>`, verified by the Admin SDK. Since
+// step 7 (ADR 0007) only Google sign-ins with a verified email are accepted: the email decides
+// which store the person belongs to.
 
-/** The signed-in user a request runs for. Kept on `event.context.user` for later steps (roles). */
+/** The signed-in user a request runs for (`event.context.user`). Personal data: never logged. */
 export interface AuthUser {
   uid: string
-  email?: string
+  email: string
+  /** Their Google name, when the token has one. */
+  name?: string
 }
 
-/** Checks a Firebase ID token (signature, expiry, audience); throws when it is not valid. */
-export type TokenVerifier = (token: string) => Promise<{ uid: string, email?: string }>
+/** The claims of a verified Firebase ID token that the check reads. */
+export interface VerifiedToken {
+  uid: string
+  email?: string
+  email_verified?: boolean
+  name?: unknown
+  firebase?: { sign_in_provider?: string }
+}
+
+/** Checks a Firebase ID token (signature, expiry, audience, revocation); throws when it is not valid. */
+export type TokenVerifier = (token: string) => Promise<VerifiedToken>
 
 // Firebase ID tokens are JWTs: base64url parts joined by dots. Anything else is refused unread.
 const BEARER = /^Bearer ([\w-]+\.[\w-]+\.[\w-]*)$/
@@ -35,8 +48,13 @@ export async function authenticate(header: string | undefined, verify: TokenVeri
   if (!match) return undefined
   try {
     const decoded = await verify(match[1]!)
-    if (!decoded.uid) return undefined
-    return decoded.email ? { uid: decoded.uid, email: decoded.email } : { uid: decoded.uid }
+    if (!decoded.uid || !decoded.email || decoded.email_verified !== true) return undefined
+    if (decoded.firebase?.sign_in_provider !== 'google.com') {
+      console.warn('[auth] token refused:', 'not-google')
+      return undefined
+    }
+    const user: AuthUser = { uid: decoded.uid, email: decoded.email }
+    return typeof decoded.name === 'string' && decoded.name.trim() ? { ...user, name: decoded.name } : user
   }
   catch (error) {
     // Never the token or the message (it can quote the token): only Firebase's error code.

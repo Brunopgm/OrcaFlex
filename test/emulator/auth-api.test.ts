@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { resetFirestoreForTests } from '../../server/utils/firestore'
-import { signIn, startServer, type TestServer } from './helpers/server'
+import { signIn, signInWithPassword, startServer, type TestServer } from './helpers/server'
 
 // Sign-in check over HTTP (docs/features/03c-screens-on-api-and-login.md): the built server
 // against the Auth and Firestore emulators. Every /api path refuses a request without a valid
@@ -65,6 +65,16 @@ describe('without a valid sign-in', () => {
   ])('refuses %s', async (_case, authorization) => {
     expect(await server.callWithHeaders({ authorization }, 'GET', '/api/catalog')).toEqual(UNAUTHENTICATED)
     expect(await server.callWithHeaders({ authorization }, 'GET', '/api/quotes')).toEqual(UNAUTHENTICATED)
+  })
+
+  it('refuses a sign-in that is not Google (email and password)', async () => {
+    const authorization = `Bearer ${await signInWithPassword()}`
+    expect(await server.callWithHeaders({ authorization }, 'GET', '/api/catalog')).toEqual(UNAUTHENTICATED)
+  })
+
+  it('refuses a Google token whose email is not verified', async () => {
+    const authorization = `Bearer ${fakeToken({ email: 'nao.verificado@example.com', email_verified: false, firebase: { sign_in_provider: 'google.com' } })}`
+    expect(await server.callWithHeaders({ authorization }, 'GET', '/api/catalog')).toEqual(UNAUTHENTICATED)
   })
 
   it('serves pages without a token (the app guards them itself)', async () => {

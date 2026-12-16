@@ -26,15 +26,40 @@ describe('requiresSignIn', () => {
 })
 
 describe('authenticate', () => {
-  it('returns the verified user', async () => {
-    const verify = vi.fn().mockResolvedValue({ uid: 'user-1', email: 'pessoa.teste@example.com', name: 'x' })
-    await expect(authenticate('Bearer abc.def.ghi', verify)).resolves.toEqual(user)
+  /** What the Admin SDK returns for a verified Google sign-in (fictitious person). */
+  const google = (extra: object = {}) => ({
+    uid: 'user-1',
+    email: 'pessoa.teste@example.com',
+    email_verified: true,
+    name: 'Pessoa Teste',
+    firebase: { sign_in_provider: 'google.com' },
+    ...extra
+  })
+
+  it('returns the verified Google user, with their name', async () => {
+    const verify = vi.fn().mockResolvedValue(google())
+    await expect(authenticate('Bearer abc.def.ghi', verify)).resolves.toEqual({ ...user, name: 'Pessoa Teste' })
     expect(verify).toHaveBeenCalledWith('abc.def.ghi')
   })
 
-  it('accepts a user without email', async () => {
-    const verify = vi.fn().mockResolvedValue({ uid: 'user-2' })
-    await expect(authenticate('Bearer abc.def.ghi', verify)).resolves.toEqual({ uid: 'user-2' })
+  it('accepts a Google user without a name', async () => {
+    const verify = vi.fn().mockResolvedValue(google({ name: undefined }))
+    await expect(authenticate('Bearer abc.def.ghi', verify)).resolves.toEqual(user)
+  })
+
+  it.each([
+    ['without email', { email: undefined }],
+    ['with an unverified email', { email_verified: false }],
+    ['without email_verified', { email_verified: undefined }],
+    ['signed in with a password', { firebase: { sign_in_provider: 'password' } }],
+    ['signed in anonymously', { firebase: { sign_in_provider: 'anonymous' } }],
+    ['with a custom token', { firebase: { sign_in_provider: 'custom' } }],
+    ['without provider', { firebase: undefined }]
+  ])('refuses a token %s', async (_case, extra) => {
+    const log = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const verify = vi.fn().mockResolvedValue(google(extra))
+    await expect(authenticate('Bearer abc.def.ghi', verify)).resolves.toBeUndefined()
+    expect(JSON.stringify(log.mock.calls)).not.toContain('pessoa.teste')
   })
 
   it.each([
@@ -55,7 +80,7 @@ describe('authenticate', () => {
   })
 
   it('refuses a verified token without uid', async () => {
-    const verify = vi.fn().mockResolvedValue({ uid: '' })
+    const verify = vi.fn().mockResolvedValue(google({ uid: '' }))
     await expect(authenticate('Bearer abc.def.ghi', verify)).resolves.toBeUndefined()
   })
 })

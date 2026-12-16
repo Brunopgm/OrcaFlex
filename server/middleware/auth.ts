@@ -18,7 +18,8 @@ export default defineEventHandler(async (event) => {
   let verifier
   try {
     const auth = getAdminAuth()
-    verifier = (token: string) => auth.verifyIdToken(token)
+    // true: also refuse revoked tokens and disabled accounts (one Auth lookup per request).
+    verifier = (token: string) => auth.verifyIdToken(token, true)
   }
   catch (error) {
     if (!(error instanceof FirestoreConfigError)) throw error

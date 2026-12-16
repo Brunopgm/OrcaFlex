@@ -33,8 +33,34 @@ export function requireEmulator(): void {
   }
 }
 
-/** Creates a fictitious user in the Auth emulator and returns its ID token. */
-export async function signIn(email = `pessoa.teste+${Date.now()}@example.com`): Promise<string> {
+let people = 0
+
+/**
+ * Signs a fictitious person in to the Auth emulator **with Google** (the emulator accepts an
+ * unsigned Google ID token) and returns their Firebase ID token. The same email always gets the
+ * same account; a new email creates one.
+ */
+export async function signIn(email = `pessoa.teste+${Date.now()}.${people++}@example.com`, name = 'Pessoa Teste'): Promise<string> {
+  requireEmulator()
+  const host = process.env.FIREBASE_AUTH_EMULATOR_HOST
+  const googleToken = JSON.stringify({ sub: `google-${email}`, email, email_verified: true, name })
+  const response = await fetch(`http://${host}/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=demo-key`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      postBody: `id_token=${encodeURIComponent(googleToken)}&providerId=google.com`,
+      requestUri: 'http://127.0.0.1',
+      returnIdpCredential: true,
+      returnSecureToken: true
+    })
+  })
+  const body = await response.json() as { idToken?: string }
+  if (!response.ok || !body.idToken) throw new Error(`Auth emulator Google sign-in failed (${response.status})`)
+  return body.idToken
+}
+
+/** Creates a fictitious email-and-password user (not Google): the API must refuse it. */
+export async function signInWithPassword(email = `senha.teste+${Date.now()}@example.com`): Promise<string> {
   requireEmulator()
   const host = process.env.FIREBASE_AUTH_EMULATOR_HOST
   const response = await fetch(`http://${host}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key`, {
