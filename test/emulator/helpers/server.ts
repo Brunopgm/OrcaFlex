@@ -17,7 +17,10 @@ export interface Reply {
 }
 
 export interface TestServer {
+  /** Calls as `TEST_MEMBER` (seed their store with `seedStore` first). */
   call: (method: string, path: string, body?: unknown, raw?: string) => Promise<Reply>
+  /** Calls as the given fictitious Google account (signed in once per email). */
+  callAs: (email: string, method: string, path: string, body?: unknown) => Promise<Reply>
   callWithHeaders: (headers: Record<string, string>, method: string, path: string, body?: unknown) => Promise<Reply>
   baseUrl: string
   stop: () => void
@@ -109,18 +112,22 @@ export async function startServer(probePath = '/api/catalog'): Promise<TestServe
     return { status: response.status, body: text ? JSON.parse(text) : null }
   }
 
-  let token: string | undefined
-  async function call(method: string, path: string, body?: unknown, raw?: string): Promise<Reply> {
-    token ??= await signIn()
-    return send({ authorization: `Bearer ${token}` }, method, path, body, raw)
+  const tokens = new Map<string, Promise<string>>()
+  function tokenFor(email: string): Promise<string> {
+    if (!tokens.has(email)) tokens.set(email, signIn(email))
+    return tokens.get(email)!
   }
+  async function callAs(email: string, method: string, path: string, body?: unknown, raw?: string): Promise<Reply> {
+    return send({ authorization: `Bearer ${await tokenFor(email)}` }, method, path, body, raw)
+  }
+  const call: TestServer['call'] = (method, path, body, raw) => callAs(TEST_MEMBER, method, path, body, raw)
   const callWithHeaders: TestServer['callWithHeaders'] = (headers, method, path, body) => send(headers, method, path, body)
 
   const deadline = Date.now() + 30_000
   while (Date.now() < deadline) {
     try {
       if ((await fetch(`${base}${probePath}`, { method: 'PATCH' })).status === 401) {
-        return { call, callWithHeaders, baseUrl: base, stop: () => child.kill() }
+        return { call, callAs, callWithHeaders, baseUrl: base, stop: () => child.kill() }
       }
     }
     catch {
@@ -130,6 +137,32 @@ export async function startServer(probePath = '/api/catalog'): Promise<TestServe
   }
   child.kill()
   throw new Error(`Nuxt server did not start:\n${log}`)
+}
+
+/** The store and member `call` uses (fictitious). */
+export const TEST_STORE = 'loja-teste'
+export const TEST_MEMBER = 'membro.teste@example.com'
+
+/** Creates an active store (or `status`) with these members, as an approval would. */
+export async function seedStore(
+  db: Firestore,
+  storeId = TEST_STORE,
+  members: { email: string, role: 'admin' | 'employee' }[] = [{ email: TEST_MEMBER, role: 'admin' }],
+  status: 'active' | 'suspended' = 'active'
+): Promise<void> {
+  const batch = db.batch()
+  const name = `Loja ${storeId}`
+  batch.set(db.collection('stores').doc(storeId), { name, nameKey: `k_${encodeURIComponent(name.toLowerCase())}`, status, createdAt: '2026-12-16T10:00:00.000Z', approvedBy: 'plataforma', revision: 1 })
+  batch.set(db.collection('storeNames').doc(`k_${encodeURIComponent(name.toLowerCase())}`), { storeId })
+  for (const { email, role } of members) {
+    batch.set(db.collection('members').doc(email), { email, storeId, role, addedAt: '2026-12-16T10:00:00.000Z', addedBy: 'plataforma', revision: 1 })
+  }
+  await batch.commit()
+}
+
+/** Deletes every store (with its data), member, request and name reservation. */
+export async function clearStores(db: Firestore): Promise<void> {
+  for (const name of ['stores', 'members', 'storeRequests', 'storeNames']) await db.recursiveDelete(db.collection(name))
 }
 
 /** Deletes every document of the given collections. */

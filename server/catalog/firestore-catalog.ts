@@ -5,10 +5,13 @@ import { modelsUsingItem } from '#shared/catalog/rules'
 import { itemErrors, modelErrors } from '#shared/catalog/validation'
 import type { Catalog, Item, ItemInput, Model, ModelInput } from '#shared/catalog/types'
 import type { CatalogFailure, CatalogResult, RecordRef } from '#shared/catalog/results'
+import { storeCollection } from '../access/collections'
 
 // Catalog store on Firestore (docs/features/03b-catalog-api.md). Every write is one
 // transaction that re-reads the whole catalog and applies the shared rules to that
 // fresh data, so uniqueness, blocked deletes, the unit lock and revisions cannot race.
+// Each store has its own catalog under `stores/{storeId}/` (ADR 0007); `storeId` comes only
+// from the caller's access, never from the request.
 
 export const ITEMS = 'items'
 export const MODELS = 'models'
@@ -18,9 +21,9 @@ export class CorruptCatalogError extends Error {
   override name = 'CorruptCatalogError'
 }
 
-async function readCatalog(db: Firestore, tx?: Transaction): Promise<Catalog> {
-  const items = db.collection(ITEMS)
-  const models = db.collection(MODELS)
+async function readCatalog(db: Firestore, storeId: string, tx?: Transaction): Promise<Catalog> {
+  const items = storeCollection(db, storeId, ITEMS)
+  const models = storeCollection(db, storeId, MODELS)
   const [itemDocs, modelDocs] = tx
     ? await Promise.all([tx.get(items), tx.get(models)])
     : await Promise.all([items.get(), models.get()])
@@ -46,9 +49,9 @@ const isFailure = (value: object): value is CatalogFailure => 'ok' in value
 type Write<T, E> = (tx: Transaction, catalog: Catalog) => CatalogResult<T, E>
 
 /** Runs one transactional write. Corrupted data and Firestore errors become `saveFailed`. */
-async function write<T, E = never>(db: Firestore, run: Write<T, E>): Promise<CatalogResult<T, E>> {
+async function write<T, E = never>(db: Firestore, storeId: string, run: Write<T, E>): Promise<CatalogResult<T, E>> {
   try {
-    return await db.runTransaction(async tx => run(tx, await readCatalog(db, tx)))
+    return await db.runTransaction(async tx => run(tx, await readCatalog(db, storeId, tx)))
   }
   catch (error) {
     // Never log request data; the error name and message are enough to investigate.
@@ -57,14 +60,14 @@ async function write<T, E = never>(db: Firestore, run: Write<T, E>): Promise<Cat
   }
 }
 
-export async function loadCatalog(db: Firestore): Promise<{ status: 'empty' | 'ok', catalog: Catalog }> {
-  const catalog = await readCatalog(db)
+export async function loadCatalog(db: Firestore, storeId: string): Promise<{ status: 'empty' | 'ok', catalog: Catalog }> {
+  const catalog = await readCatalog(db, storeId)
   const empty = catalog.items.length === 0 && catalog.models.length === 0
   return { status: empty ? 'empty' : 'ok', catalog }
 }
 
-export function saveItem(db: Firestore, input: ItemInput, target?: RecordRef) {
-  return write<Item, ReturnType<typeof itemErrors>>(db, (tx, catalog) => {
+export function saveItem(db: Firestore, storeId: string, input: ItemInput, target?: RecordRef) {
+  return write<Item, ReturnType<typeof itemErrors>>(db, storeId, (tx, catalog) => {
     const current = target ? check(catalog.items, target) : undefined
     if (current && isFailure(current)) return current
 
@@ -76,7 +79,7 @@ export function saveItem(db: Firestore, input: ItemInput, target?: RecordRef) {
       if (users.length > 0) return { ok: false, reason: 'unitLocked', models: users.map(model => model.name) }
     }
 
-    const ref = current ? db.collection(ITEMS).doc(current.id) : db.collection(ITEMS).doc()
+    const ref = current ? storeCollection(db, storeId, ITEMS).doc(current.id) : storeCollection(db, storeId, ITEMS).doc()
     const item: Item = {
       id: ref.id,
       name: input.name.trim(),
@@ -90,28 +93,28 @@ export function saveItem(db: Firestore, input: ItemInput, target?: RecordRef) {
   })
 }
 
-export function deleteItem(db: Firestore, target: RecordRef) {
-  return write<undefined>(db, (tx, catalog) => {
+export function deleteItem(db: Firestore, storeId: string, target: RecordRef) {
+  return write<undefined>(db, storeId, (tx, catalog) => {
     const current = check(catalog.items, target)
     if (isFailure(current)) return current
 
     const users = modelsUsingItem(current.id, catalog.models)
     if (users.length > 0) return { ok: false, reason: 'inUse', models: users.map(model => model.name) }
 
-    tx.delete(db.collection(ITEMS).doc(current.id))
+    tx.delete(storeCollection(db, storeId, ITEMS).doc(current.id))
     return { ok: true, value: undefined }
   })
 }
 
-export function saveModel(db: Firestore, input: ModelInput, target?: RecordRef) {
-  return write<Model, ReturnType<typeof modelErrors>>(db, (tx, catalog) => {
+export function saveModel(db: Firestore, storeId: string, input: ModelInput, target?: RecordRef) {
+  return write<Model, ReturnType<typeof modelErrors>>(db, storeId, (tx, catalog) => {
     const current = target ? check(catalog.models, target) : undefined
     if (current && isFailure(current)) return current
 
     const errors = modelErrors(input, catalog, target?.id)
     if (Object.keys(errors).length > 0) return { ok: false, reason: 'invalid', errors }
 
-    const ref = current ? db.collection(MODELS).doc(current.id) : db.collection(MODELS).doc()
+    const ref = current ? storeCollection(db, storeId, MODELS).doc(current.id) : storeCollection(db, storeId, MODELS).doc()
     const base = {
       name: input.name.trim(),
       items: input.items.map(entry => ({ itemId: entry.itemId, quantity: entry.quantity })),
@@ -124,12 +127,12 @@ export function saveModel(db: Firestore, input: ModelInput, target?: RecordRef) 
   })
 }
 
-export function deleteModel(db: Firestore, target: RecordRef) {
-  return write<undefined>(db, (tx, catalog) => {
+export function deleteModel(db: Firestore, storeId: string, target: RecordRef) {
+  return write<undefined>(db, storeId, (tx, catalog) => {
     const current = check(catalog.models, target)
     if (isFailure(current)) return current
 
-    tx.delete(db.collection(MODELS).doc(current.id))
+    tx.delete(storeCollection(db, storeId, MODELS).doc(current.id))
     return { ok: true, value: undefined }
   })
 }

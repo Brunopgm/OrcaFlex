@@ -84,10 +84,11 @@ describe('without a valid sign-in', () => {
 })
 
 describe('with a valid sign-in', () => {
-  it('reaches the routes', async () => {
+  it('passes the sign-in check; store data then needs a store (ADR 0007)', async () => {
     const authorization = `Bearer ${await signIn()}`
-    expect((await server.callWithHeaders({ authorization }, 'GET', '/api/catalog')).status).toBe(200)
-    expect((await server.callWithHeaders({ authorization }, 'GET', '/api/quotes')).status).toBe(200)
+    const noStore = { status: 403, body: { reason: 'noStore' } }
+    expect(await server.callWithHeaders({ authorization }, 'GET', '/api/catalog')).toEqual(noStore)
+    expect(await server.callWithHeaders({ authorization }, 'GET', '/api/quotes')).toEqual(noStore)
     expect(await server.callWithHeaders({ authorization }, 'GET', '/api/unknown')).toEqual({ status: 404, body: { reason: 'notFound' } })
   })
 })

@@ -1,8 +1,9 @@
 import type { Firestore } from 'firebase-admin/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { getFirestoreFor, resetFirestoreForTests } from '../../server/utils/firestore'
-import { ITEMS, MODELS } from '../../server/catalog/firestore-catalog'
-import { clearCollections, startServer, type TestServer } from './helpers/server'
+import { storeCollection } from '../../server/access/collections'
+import { ITEMS } from '../../server/catalog/firestore-catalog'
+import { clearStores, seedStore, startServer, TEST_STORE, type TestServer } from './helpers/server'
 
 // End to end over HTTP: the built Nuxt server against the Firestore emulator
 // (helpers/server.ts). Covers every catalog route and every error the spec lists.
@@ -12,7 +13,10 @@ let server: TestServer
 let db: Firestore
 
 const call: TestServer['call'] = (...args) => server.call(...args)
-const clear = () => clearCollections(db, [ITEMS, MODELS])
+async function clear() {
+  await clearStores(db)
+  await seedStore(db)
+}
 
 const glass = { name: 'Vidro temperado 8 mm', pricingUnit: 'perSquareMeter', priceCents: 18000 }
 const roller = { name: 'Roldana', pricingUnit: 'perUnit', priceCents: 450 }
@@ -42,7 +46,7 @@ beforeEach(clear)
 
 afterAll(async () => {
   server?.stop()
-  if (db) await clear()
+  if (db) await clearStores(db)
   await resetFirestoreForTests()
 })
 
@@ -61,7 +65,7 @@ describe('GET /api/catalog', () => {
   })
 
   it('answers 500 saveFailed when stored data is corrupted', async () => {
-    await db.collection(ITEMS).doc('broken').set({ name: 'Quebrado', pricingUnit: 'perUnit', priceCents: 'x', revision: 1 })
+    await storeCollection(db, TEST_STORE, ITEMS).doc('broken').set({ name: 'Quebrado', pricingUnit: 'perUnit', priceCents: 'x', revision: 1 })
     expect(await call('GET', '/api/catalog')).toEqual({ status: 500, body: { reason: 'saveFailed' } })
   })
 })
@@ -70,7 +74,7 @@ describe('POST /api/catalog/items', () => {
   it('creates an item (201) stored in Firestore', async () => {
     const item = await createItem(glass)
     expect(item).toEqual({ id: expect.any(String), ...glass, revision: 1 })
-    expect((await db.collection(ITEMS).doc(item.id).get()).data()).toEqual({ ...glass, revision: 1 })
+    expect((await storeCollection(db, TEST_STORE, ITEMS).doc(item.id).get()).data()).toEqual({ ...glass, revision: 1 })
   })
 
   it('refuses a duplicate name (400 invalid)', async () => {
@@ -127,7 +131,7 @@ describe('DELETE /api/catalog/items/:id', () => {
   it('deletes (204), then answers 404', async () => {
     const item = await createItem(glass)
     expect(await call('DELETE', `/api/catalog/items/${item.id}?revision=1`)).toEqual({ status: 204, body: null })
-    expect((await db.collection(ITEMS).doc(item.id).get()).exists).toBe(false)
+    expect((await storeCollection(db, TEST_STORE, ITEMS).doc(item.id).get()).exists).toBe(false)
     expect(await call('DELETE', `/api/catalog/items/${item.id}?revision=1`)).toEqual({ status: 404, body: { reason: 'notFound' } })
   })
 

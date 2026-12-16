@@ -6,13 +6,15 @@ import { cleanQuoteInput } from '#shared/quotes/saved'
 import type { Quote, QuoteInput } from '#shared/quotes/types'
 import { quoteInputErrors } from '#shared/quotes/validation'
 import type { RecordRef } from '#shared/catalog/results'
+import { storeCollection } from '../access/collections'
 
 // Saved quotes on Firestore (docs/features/03d-quotes-api.md). Quotes hold personal data:
-// nothing from them is ever logged.
+// nothing from them is ever logged. Each store has its own quotes and quote numbers under
+// `stores/{storeId}/` (ADR 0007); `storeId` comes only from the caller's access.
 
 export const QUOTES = 'quotes'
 export const COUNTERS = 'counters'
-/** `counters/quotes.lastNumber`: the last quote number handed out. */
+/** `stores/{storeId}/counters/quotes.lastNumber`: the last quote number handed out in that store. */
 export const QUOTE_COUNTER = 'quotes'
 
 /** Concurrent creates all compete for the counter; give them room to retry. */
@@ -29,8 +31,8 @@ function parseStored(docs: { id: string, data: () => unknown }[]): Quote[] {
   return quotes
 }
 
-export async function loadQuotes(db: Firestore): Promise<Quote[]> {
-  const snapshot = await db.collection(QUOTES).get()
+export async function loadQuotes(db: Firestore, storeId: string): Promise<Quote[]> {
+  const snapshot = await storeCollection(db, storeId, QUOTES).get()
   return parseStored(snapshot.docs)
 }
 
@@ -46,6 +48,7 @@ function stored(quote: Quote): Omit<Quote, 'id'> {
  */
 export async function saveQuote(
   db: Firestore,
+  storeId: string,
   input: QuoteInput,
   target?: RecordRef,
   now: () => Date = () => new Date()
@@ -59,7 +62,7 @@ export async function saveQuote(
   try {
     return await db.runTransaction(async (tx): Promise<QuoteResult<Quote>> => {
       if (target) {
-        const ref = db.collection(QUOTES).doc(target.id)
+        const ref = storeCollection(db, storeId, QUOTES).doc(target.id)
         const snapshot = await tx.get(ref)
         if (!snapshot.exists) return { ok: false, reason: 'notFound' }
 
@@ -71,12 +74,12 @@ export async function saveQuote(
         return { ok: true, value: quote }
       }
 
-      const counterRef = db.collection(COUNTERS).doc(QUOTE_COUNTER)
+      const counterRef = storeCollection(db, storeId, COUNTERS).doc(QUOTE_COUNTER)
       const counter = await tx.get(counterRef)
       const lastNumber = counter.exists ? counter.get('lastNumber') : 0
       if (!Number.isInteger(lastNumber) || lastNumber < 0) throw new CorruptQuotesError('Quote counter is invalid.')
 
-      const ref = db.collection(QUOTES).doc()
+      const ref = storeCollection(db, storeId, QUOTES).doc()
       const quote: Quote = {
         id: ref.id,
         number: lastNumber + 1,

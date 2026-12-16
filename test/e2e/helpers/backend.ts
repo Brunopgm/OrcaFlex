@@ -5,11 +5,36 @@ import type { Quote } from '../../../shared/quotes/types'
 
 // The E2E tests run against the Firestore and Auth emulators (playwright.config.ts), never a real
 // Firebase project. These helpers set up and read Firestore directly with the Admin SDK, using the
-// same documents the server writes (server/catalog, server/quotes). Fictitious data only.
+// same documents the server writes (server/catalog, server/quotes, server/access). Every catalog and
+// quote belongs to a store (ADR 0007): by default the test store. Fictitious data only.
 
 export const PROJECT_ID = 'demo-orcaflex'
 export const FIRESTORE_HOST = '127.0.0.1:8080'
 export const AUTH_HOST = '127.0.0.1:9099'
+
+/** The store the signed-in test people work in. */
+export const TEST_STORE = { id: 'loja-teste', name: 'Loja Teste' }
+
+/** A collection inside a store, as the server builds it. */
+function inStore(name: string, storeId = TEST_STORE.id) {
+  return db().collection('stores').doc(storeId).collection(name)
+}
+
+/** Creates an active (or suspended) store with these members, as an approval would. */
+export async function seedStore(
+  store: { id: string, name: string },
+  members: { email: string, role: 'admin' | 'employee' }[],
+  status: 'active' | 'suspended' = 'active'
+): Promise<void> {
+  const nameKey = `k_${encodeURIComponent(store.name.trim().normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR'))}`
+  const batch = db().batch()
+  batch.set(db().collection('stores').doc(store.id), { name: store.name, nameKey, status, createdAt: '2026-12-16T10:00:00.000Z', approvedBy: 'plataforma', revision: 1 })
+  batch.set(db().collection('storeNames').doc(nameKey), { storeId: store.id })
+  for (const { email, role } of members) {
+    batch.set(db().collection('members').doc(email), { email, storeId: store.id, role, addedAt: '2026-12-16T10:00:00.000Z', addedBy: 'plataforma', revision: 1 })
+  }
+  await batch.commit()
+}
 
 function db(): Firestore {
   process.env.FIRESTORE_EMULATOR_HOST ??= FIRESTORE_HOST
@@ -26,32 +51,32 @@ export async function resetFirestore(): Promise<void> {
 /** Saves a catalog with its own ids, as the API would have stored it. */
 export async function seedCatalog(catalog: Catalog): Promise<void> {
   const batch = db().batch()
-  for (const { id, ...item } of catalog.items) batch.set(db().collection('items').doc(id), item)
-  for (const { id, ...model } of catalog.models) batch.set(db().collection('models').doc(id), model)
+  for (const { id, ...item } of catalog.items) batch.set(inStore('items').doc(id), item)
+  for (const { id, ...model } of catalog.models) batch.set(inStore('models').doc(id), model)
   await batch.commit()
 }
 
 /** Saves quotes with their own ids and numbers, and the counter after the highest number. */
 export async function seedQuotes(quotes: Quote[]): Promise<void> {
   const batch = db().batch()
-  for (const { id, ...quote } of quotes) batch.set(db().collection('quotes').doc(id), JSON.parse(JSON.stringify(quote)))
-  batch.set(db().collection('counters').doc('quotes'), { lastNumber: Math.max(0, ...quotes.map(quote => quote.number)) })
+  for (const { id, ...quote } of quotes) batch.set(inStore('quotes').doc(id), JSON.parse(JSON.stringify(quote)))
+  batch.set(inStore('counters').doc('quotes'), { lastNumber: Math.max(0, ...quotes.map(quote => quote.number)) })
   await batch.commit()
 }
 
 /** The saved quotes in Firestore, by number. */
 export async function storedQuotes(): Promise<Quote[]> {
-  const snapshot = await db().collection('quotes').get()
+  const snapshot = await inStore('quotes').get()
   return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }) as Quote).sort((a, b) => a.number - b.number)
 }
 
 /** Deletes every model, as another person would (the screen is not told). */
 export async function deleteAllModels(): Promise<void> {
-  const docs = await db().collection('models').listDocuments()
+  const docs = await inStore('models').listDocuments()
   await Promise.all(docs.map(doc => doc.delete()))
 }
 
 /** Changes an item's price directly, as another person would. */
 export async function setItemPrice(itemId: string, priceCents: number): Promise<void> {
-  await db().collection('items').doc(itemId).update({ priceCents })
+  await inStore('items').doc(itemId).update({ priceCents })
 }
