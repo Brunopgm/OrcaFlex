@@ -8,6 +8,7 @@ export const MESSAGES = {
   storeNameTooLong: `O nome pode ter no máximo ${MAX_NAME_LENGTH} caracteres.`,
   storeNameTaken: 'Já existe uma loja com esse nome.',
   email: 'Informe um e-mail válido.',
+  alreadyInTeam: 'Essa pessoa já está na equipe.',
   role: 'Escolha a função.'
 } as const
 
