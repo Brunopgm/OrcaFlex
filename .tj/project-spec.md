@@ -10,7 +10,7 @@ Quoting app for the Brazilian market: build quotes from catalog items and fixed 
 - Nuxt UI v4 (pt_br locale), TypeScript, ESLint (`@nuxt/eslint`).
 - Tests: Vitest (`unit` and `nuxt` projects), Playwright on phone, tablet and desktop.
 - Catalog and saved quotes in Firestore through `server/api` (Admin SDK), behind the data-access interfaces; the quote being built stays in `localStorage` (`docs/decisions/0005-screens-on-api-and-google-login.md`).
-- Login: Firebase Authentication, Google only; every `/api` request needs a verified ID token. Any Google account until users and roles (step 7): fictitious data only, no production deploy.
+- Login: Firebase Authentication, Google only; every `/api` request needs a verified Google ID token. Multi-store (step 7, ADR 0007): each store's data under `stores/{storeId}`, store taken from the caller's membership on the server; platform admin (`NUXT_PLATFORM_ADMIN_EMAIL`) approves stores; store roles admin/employee. Fictitious data only and no production deploy until the step 3c follow-ups are closed.
 - Hosting: Vercel, `https://orca-flex-sigma.vercel.app/` on `orca-flex-dev` (`docs/decisions/0006-vercel-hosting.md`; Firestore per `0004-firebase-app-hosting.md`); emulators (`demo-orcaflex`) for local work and tests (Java 21+).
 
 ## Conventions

@@ -13,14 +13,14 @@
 2. **Refuse emulator mode on real deployments** (important; Red Team I2)
    - Now: with `FIREBASE_AUTH_EMULATOR_HOST` set, the Admin SDK accepts unsigned tokens. Set by mistake on Vercel (e.g. importing a local `.env`) and pointing at a host that answers, sign-in is bypassed. Today it fails closed.
    - Fix: answer `500 notConfigured` when `FIREBASE_AUTH_EMULATOR_HOST` or `FIRESTORE_EMULATOR_HOST` is set and the app runs on Vercel or the project ID does not start with `demo-`.
-3. **Erase the draft whenever the session ends** (suggestion; Red Team S3)
+3. **Erase the draft whenever the session ends** (suggestion; Red Team S3) — **done in step 7** (`app/plugins/firebase.client.ts`, and when access is lost)
    - Now: only "Sair" in the same tab erases `orcaflex.draft`; a sign-out in another tab or an expired session reloads without erasing, so a customer's details can stay for the next person in that browser.
    - Fix: call `$draftStore.erase()` in `app/plugins/firebase.client.ts` before `reloadNuxtApp` on sign-out.
 4. **Detect Vercel robustly** (suggestion; validation 3)
    - Now: federation applies only with `VERCEL=1`, which exists only while Vercel's "Automatically expose System Environment Variables" is on; otherwise federation is silently skipped and Firestore fails.
    - Fix: also accept `VERCEL_ENV`; note the setting in `firebase/README.md`.
 5. **Outdated docs and comments** (suggestion; validation 2, 4, 5)
-   - `firebase/README.md`: a refused token exchange now shows as `serverError` ("O servidor encontrou um erro…"), not `loadFailed`/`saveFailed`.
+   - ~~`firebase/README.md`: a refused token exchange now shows as `serverError`~~ (fixed in step 7).
    - `server/utils/federation.ts` comment and `test/unit/server/federation.test.ts` test name: no "local key file" (keys are blocked); mention `gcloud auth application-default login`.
    - `nuxt.config.ts`: comment still says "App Hosting".
    - ADR 0006 consequences: local work can also use `gcloud auth application-default login`, not only the emulators.
@@ -29,7 +29,7 @@
 
 ## Before step 7 (users and roles)
 
-- **Allow only Google sign-ins, and check revocation** (Red Team S1): check `decoded.firebase.sign_in_provider === 'google.com'` in `server/middleware/auth.ts`; consider `verifyIdToken(token, true)` so disabled users and revoked tokens stop working at once.
+- **Allow only Google sign-ins, and check revocation** (Red Team S1) — **done in step 7** (`server/auth/verify.ts`, `verifyIdToken(token, true)`): check `decoded.firebase.sign_in_provider === 'google.com'` in `server/middleware/auth.ts`; consider `verifyIdToken(token, true)` so disabled users and revoked tokens stop working at once.
 - **Preview deployments and the dev database** (both reviews): the documented Workload Identity condition lets every Vercel preview deployment (any pushed branch) read and write `orca-flex-dev`. Decide: add `&& assertion.environment == "production"` as the default, or record previews as accepted in ADR 0006.
 - **Content Security Policy for scripts** (Red Team S4): only `frame-ancestors` is set; add `script-src`, `connect-src` and `frame-src` limited to the app, Firebase Auth and Google sign-in.
 - **`/LOGIN` in capitals** (Red Team S6, cosmetic): `safeReturnPath` and the route guard compare `/login` case-sensitively; `?redirect=/LOGIN` sends a signed-in user back to the login page. Not an open redirect.

@@ -1,6 +1,6 @@
 # Feature spec — Step 7: Stores, sign-up and roles
 
-- Status: **approved** 2026-12-16 (TJ brainstorming; decisions taken in chat, assumptions 1–10 approved as written).
+- Status: **approved** 2026-12-16 (TJ brainstorming; decisions taken in chat, assumptions 1–10 approved as written). **Implemented** on `feat/stores-and-roles` (plan `docs/plans/07-stores-and-roles-plan.md`).
 - Roadmap step: 7 (users, roles and permissions). Depends on 3c/6 (`docs/features/03c-screens-on-api-and-login.md`, ADR 0005). Reference branch: `dev` at `00f3822`.
 - Will need: a new ADR (multi-store data and access, amending ADR 0005 "any Google account"), updates to `docs/business/spec.md`, `docs/architecture/overview.md`, `docs/api/`.
 
