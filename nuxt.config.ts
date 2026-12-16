@@ -57,6 +57,9 @@ export default defineNuxtConfig({
   // no key exists). Without them, Application Default Credentials; FIRESTORE_EMULATOR_HOST /
   // FIREBASE_AUTH_EMULATOR_HOST switch the Admin SDK to the emulators.
   runtimeConfig: {
+    // The platform admin (ADR 0007): approves stores; never a store member. Server only
+    // (NUXT_PLATFORM_ADMIN_EMAIL). Empty → every /api request answers 500 notConfigured.
+    platformAdminEmail: '',
     firebase: {
       projectId: '',
       federation: {

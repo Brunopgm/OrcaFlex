@@ -24,6 +24,8 @@ export interface TestServer {
 }
 
 const PROJECT_ID = 'demo-orcaflex'
+/** The fictitious platform admin the test server is configured with (ADR 0007). */
+export const PLATFORM_ADMIN_EMAIL = 'plataforma.teste@example.com'
 
 export function requireEmulator(): void {
   if (!process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_HOST) {
@@ -65,7 +67,7 @@ export async function startServer(probePath = '/api/catalog'): Promise<TestServe
   const base = `http://127.0.0.1:${port}`
   let log = ''
   const child: ChildProcess = spawn(process.execPath, [SERVER], {
-    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', NUXT_FIREBASE_PROJECT_ID: PROJECT_ID },
+    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', NUXT_FIREBASE_PROJECT_ID: PROJECT_ID, NUXT_PLATFORM_ADMIN_EMAIL: PLATFORM_ADMIN_EMAIL },
     stdio: ['ignore', 'pipe', 'pipe']
   })
   child.stdout?.on('data', chunk => (log += chunk))

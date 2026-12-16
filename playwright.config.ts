@@ -9,6 +9,7 @@ const port = 3100
 const baseURL = `http://127.0.0.1:${port}`
 const emulatorEnv = {
   NUXT_FIREBASE_PROJECT_ID: 'demo-orcaflex',
+  NUXT_PLATFORM_ADMIN_EMAIL: 'plataforma.teste@example.com',
   FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080',
   FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
   NUXT_PUBLIC_FIREBASE_API_KEY: 'demo-key',
