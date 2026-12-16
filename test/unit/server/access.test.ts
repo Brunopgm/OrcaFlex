@@ -4,11 +4,23 @@ import { failure, toResponse } from '../../../server/http'
 
 const member = (role: 'admin' | 'employee', storeStatus: 'active' | 'suspended' = 'active'): Access =>
   ({ kind: 'member', storeId: 'loja-1', role, storeStatus })
+// Fictitious person.
+const user = { email: ' Ana.Teste@Example.com ', name: 'Ana Teste' }
+const scope = (role: 'admin' | 'employee') => ({ storeId: 'loja-1', role, actor: { email: 'ana.teste@example.com', name: 'Ana Teste', role } })
 
 describe('storeMemberOnly', () => {
   it('gives an active store\'s member their store', () => {
-    expect(storeMemberOnly(member('employee'))).toEqual({ ok: true, value: { storeId: 'loja-1', role: 'employee' } })
-    expect(storeMemberOnly(member('admin'))).toEqual({ ok: true, value: { storeId: 'loja-1', role: 'admin' } })
+    expect(storeMemberOnly(member('employee'), user)).toEqual({ ok: true, value: scope('employee') })
+    expect(storeMemberOnly(member('admin'), user)).toEqual({ ok: true, value: scope('admin') })
+  })
+
+  it('leaves the name out when the account has none', () => {
+    const result = storeMemberOnly(member('admin'), { email: 'ana@example.com' })
+    expect(result).toEqual({ ok: true, value: { storeId: 'loja-1', role: 'admin', actor: { email: 'ana@example.com', role: 'admin' } } })
+  })
+
+  it('refuses a request without a signed-in email', () => {
+    expect(storeMemberOnly(member('admin'), undefined)).toEqual({ ok: false, reason: 'noStore' })
   })
 
   it.each([
@@ -17,22 +29,22 @@ describe('storeMemberOnly', () => {
     ['the platform admin', { kind: 'platformAdmin' } as Access],
     ['a suspended store', member('admin', 'suspended')]
   ])('refuses %s with noStore', (_case, access) => {
-    expect(storeMemberOnly(access)).toEqual({ ok: false, reason: 'noStore' })
+    expect(storeMemberOnly(access, user)).toEqual({ ok: false, reason: 'noStore' })
   })
 })
 
 describe('storeAdminOnly', () => {
   it('lets a store admin in', () => {
-    expect(storeAdminOnly(member('admin'))).toEqual({ ok: true, value: { storeId: 'loja-1', role: 'admin' } })
+    expect(storeAdminOnly(member('admin'), user)).toEqual({ ok: true, value: scope('admin') })
   })
 
   it('refuses an employee with forbidden', () => {
-    expect(storeAdminOnly(member('employee'))).toEqual({ ok: false, reason: 'forbidden' })
+    expect(storeAdminOnly(member('employee'), user)).toEqual({ ok: false, reason: 'forbidden' })
   })
 
   it('refuses people without an active store with noStore', () => {
-    expect(storeAdminOnly({ kind: 'none' })).toEqual({ ok: false, reason: 'noStore' })
-    expect(storeAdminOnly(member('admin', 'suspended'))).toEqual({ ok: false, reason: 'noStore' })
+    expect(storeAdminOnly({ kind: 'none' }, user)).toEqual({ ok: false, reason: 'noStore' })
+    expect(storeAdminOnly(member('admin', 'suspended'), user)).toEqual({ ok: false, reason: 'noStore' })
   })
 })
 

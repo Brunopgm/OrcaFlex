@@ -197,9 +197,11 @@ describe('no store (ADR 0007)', () => {
     expect(await repositories([noStore]).quotes.saveQuote(quoteInput())).toEqual({ ok: false, reason: 'noStore' })
   })
 
-  it('treats any other 403 as a server error', async () => {
+  it('passes a role refusal on as forbidden (ADR 0008), and treats any other 403 as a server error', async () => {
     const forbidden = { status: 403, body: { reason: 'forbidden' } }
     expect((await repositories([forbidden]).catalog.load()).status).toBe('serverError')
-    expect(await repositories([forbidden]).catalog.saveItem(itemInput)).toEqual({ ok: false, reason: 'saveFailed' })
+    expect(await repositories([forbidden]).catalog.saveItem(itemInput)).toEqual({ ok: false, reason: 'forbidden' })
+    expect(await repositories([forbidden]).quotes.saveQuote(quoteInput())).toEqual({ ok: false, reason: 'forbidden' })
+    expect(await repositories([{ status: 403, body: { reason: 'other' } }]).catalog.saveItem(itemInput)).toEqual({ ok: false, reason: 'saveFailed' })
   })
 })

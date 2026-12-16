@@ -39,11 +39,20 @@ export interface Customer {
   email?: string
 }
 
+/** The member who saved a quote first (ADR 0008). Email and name: personal data, never logged. */
+export interface QuoteCreator {
+  /** Normalised (trimmed, lower case). */
+  email: string
+  name?: string
+}
+
 export interface Quote {
   id: string
   number: number
   /** ISO 8601 date-time of the first save. */
   createdAt: string
+  /** Set by the server on create. Absent on quotes saved before step 8: only admins edit those. */
+  createdBy?: QuoteCreator
   customer: Customer
   lines: QuoteLine[]
   totalCents: number

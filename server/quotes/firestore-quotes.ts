@@ -6,12 +6,16 @@ import { cleanQuoteInput } from '#shared/quotes/saved'
 import type { Quote, QuoteInput } from '#shared/quotes/types'
 import { quoteInputErrors } from '#shared/quotes/validation'
 import type { RecordRef } from '#shared/catalog/results'
+import { quoteChanges } from '#shared/history/diff'
 import { storeCollection } from '../access/collections'
+import type { StoreAccess } from '../access/guards'
+import { recordHistory } from '../history/firestore-history'
 import { describeError } from '../log'
 
 // Saved quotes on Firestore (docs/features/03d-quotes-api.md). Quotes hold personal data:
 // nothing from them is ever logged. Each store has its own quotes and quote numbers under
-// `stores/{storeId}/` (ADR 0007); `storeId` comes only from the caller's access.
+// `stores/{storeId}/` (ADR 0007); `storeId` comes only from the caller's access. Each quote keeps
+// who created it, employees edit only their own, and every save records history (ADR 0008).
 
 export const QUOTES = 'quotes'
 export const COUNTERS = 'counters'
@@ -43,13 +47,18 @@ function stored(quote: Quote): Omit<Quote, 'id'> {
   return data
 }
 
+/** Admins edit any quote; employees only the ones they created (never one without a creator). */
+function mayEdit(store: Pick<StoreAccess, 'role' | 'actor'>, quote: Quote): boolean {
+  return store.role === 'admin' || quote.createdBy?.email === store.actor.email
+}
+
 /**
- * Creates a quote (number from the counter, createdAt = now) or updates `target` (keeps id,
- * number and createdAt). The total is always computed here from the lines.
+ * Creates a quote (number from the counter, createdAt = now, createdBy = the actor) or updates
+ * `target` (keeps id, number, createdAt and createdBy). The total is always computed here from the lines.
  */
 export async function saveQuote(
   db: Firestore,
-  storeId: string,
+  store: StoreAccess,
   input: QuoteInput,
   target?: RecordRef,
   now: () => Date = () => new Date()
@@ -57,6 +66,7 @@ export async function saveQuote(
   const errors = quoteInputErrors(input)
   if (Object.keys(errors).length > 0) return { ok: false, reason: 'invalid', errors }
 
+  const { storeId, actor } = store
   const { customer, lines } = cleanQuoteInput(input)
   const totalCents = quoteTotal(lines.map(line => priceLine(line)!.subtotalCents)).totalCents
 
@@ -69,9 +79,11 @@ export async function saveQuote(
 
         const [current] = parseStored([snapshot])
         if (current!.revision !== target.revision) return { ok: false, reason: 'conflict' }
+        if (!mayEdit(store, current!)) return { ok: false, reason: 'forbidden' }
 
         const quote: Quote = { ...current!, customer, lines, totalCents, revision: current!.revision + 1 }
         tx.set(ref, stored(quote))
+        recordHistory(tx, db, store, { entity: 'quote', entityId: quote.id, label: `Orçamento ${quote.number}`, action: 'updated', changes: quoteChanges(current, quote) }, now())
         return { ok: true, value: quote }
       }
 
@@ -85,6 +97,7 @@ export async function saveQuote(
         id: ref.id,
         number: lastNumber + 1,
         createdAt: now().toISOString(),
+        createdBy: actor.name ? { email: actor.email, name: actor.name } : { email: actor.email },
         customer,
         lines,
         totalCents,
@@ -92,6 +105,7 @@ export async function saveQuote(
       }
       tx.set(ref, stored(quote))
       tx.set(counterRef, { lastNumber: quote.number })
+      recordHistory(tx, db, store, { entity: 'quote', entityId: quote.id, label: `Orçamento ${quote.number}`, action: 'created', changes: quoteChanges(undefined, quote) }, now())
       return { ok: true, value: quote }
     }, { maxAttempts: MAX_ATTEMPTS })
   }

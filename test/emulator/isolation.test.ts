@@ -12,7 +12,8 @@ let server: TestServer
 let db: Firestore
 
 const ANA = 'ana.loja.a@example.com' // admin of store A
-const BRUNO = 'bruno.loja.b@example.com' // employee of store B
+// Admin of store B: an admin passes every role check (ADR 0008), so only the store scoping stops him.
+const BRUNO = 'bruno.loja.b@example.com'
 const NOBODY = 'sem.loja@example.com'
 const SUSPENDED = 'suspensa@example.com'
 const PLATFORM = 'plataforma.teste@example.com'
@@ -41,7 +42,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await clearStores(db)
   await seedStore(db, 'loja-a', [{ email: ANA, role: 'admin' }])
-  await seedStore(db, 'loja-b', [{ email: BRUNO, role: 'employee' }])
+  await seedStore(db, 'loja-b', [{ email: BRUNO, role: 'admin' }])
   await seedStore(db, 'loja-suspensa', [{ email: SUSPENDED, role: 'admin' }], 'suspended')
 })
 
@@ -76,6 +77,14 @@ describe('between stores', () => {
     expect(quotes.quotes).toEqual([expect.objectContaining({ revision: 1 })])
   })
 
+  it('cannot read another store\'s history (ADR 0008)', async () => {
+    const { item, model, saved } = await storeARecords()
+    for (const [entity, id] of [['item', item.id], ['model', model.id], ['quote', saved.id]]) {
+      expect(await server.callAs(BRUNO, 'GET', `/api/history?entity=${entity}&id=${id}`)).toEqual({ status: 200, body: { entries: [] } })
+      expect(value(await server.callAs(ANA, 'GET', `/api/history?entity=${entity}&id=${id}`), 200)).toMatchObject({ entries: [{ action: 'created' }] })
+    }
+  })
+
   it('cannot build a model from another store\'s item', async () => {
     const { item } = await storeARecords()
     const reply = await server.callAs(BRUNO, 'POST', '/api/catalog/models', { name: 'Janela B', items: [{ itemId: item.id, quantity: 1 }] })
@@ -108,7 +117,8 @@ describe('without an active store', () => {
     ['DELETE', '/api/catalog/models/abc?revision=1'],
     ['GET', '/api/quotes'],
     ['POST', '/api/quotes'],
-    ['PUT', '/api/quotes/abc']
+    ['PUT', '/api/quotes/abc'],
+    ['GET', '/api/history?entity=item&id=abc']
   ] as const
   const noStore = { status: 403, body: { reason: 'noStore' } }
 

@@ -75,6 +75,9 @@ export function failureFrom<E>(reply: ApiReply | null): CatalogFailure<E> {
     case 'noStore':
       if (reply.status === 403) return { ok: false, reason: 'noStore' }
       break
+    case 'forbidden':
+      if (reply.status === 403) return { ok: false, reason: 'forbidden' }
+      break
     case 'invalid':
       if (reply.status === 400 && isFields(body.errors)) return { ok: false, reason: 'invalid', errors: messages(body.errors) as E }
       break

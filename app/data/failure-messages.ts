@@ -26,9 +26,13 @@ export function failureMessage(failure: CatalogFailure<unknown>, kind: RecordKin
       return SESSION_EXPIRED
     case 'noStore':
       return NO_STORE
+    case 'forbidden':
+      return kind === 'quote' ? QUOTE_FORBIDDEN : CATALOG_FORBIDDEN
   }
 }
 
+const QUOTE_FORBIDDEN = 'Você só pode editar orçamentos criados por você. Nada foi salvo.'
+const CATALOG_FORBIDDEN = 'Somente administradores alteram os cadastros. Nada foi salvo.'
 const SAVE_FAILED = 'Não foi possível salvar: sem conexão ou erro no servidor. Tente de novo; o que você digitou foi mantido.'
 const SESSION_EXPIRED = 'Sua sessão expirou. Entre de novo; o que você digitou foi mantido.'
 const NO_STORE = 'Você não tem mais acesso a esta loja. Nada foi salvo.'

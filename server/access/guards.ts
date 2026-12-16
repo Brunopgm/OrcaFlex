@@ -1,6 +1,8 @@
 import type { H3Event } from 'h3'
 import type { Firestore } from 'firebase-admin/firestore'
 import type { Role, StoreStatus } from '#shared/access/types'
+import { emailKey } from '#shared/access/email'
+import type { Actor } from '#shared/history/types'
 import type { AuthUser } from '../auth/verify'
 import { failure, send, toResponse, withDb, type ApiResponse } from '../http'
 
@@ -13,22 +15,33 @@ export type Access =
   | { kind: 'member', storeId: string, role: Role, storeStatus: StoreStatus }
   | { kind: 'none' }
 
-export interface StoreAccess {
+/** The store a write runs in and who runs it (ADR 0008: history and quote creators). */
+export interface StoreScope {
   storeId: string
+  actor: Actor
+}
+
+export interface StoreAccess extends StoreScope {
   role: Role
 }
 
 type Guarded<T> = { ok: true, value: T } | { ok: false, reason: 'noStore' | 'forbidden' }
 
+/** The signed-in person as the author of a change. */
+type Person = Pick<AuthUser, 'email' | 'name'>
+
 /** A member of an active store; anyone else (also the platform admin) gets `noStore`. */
-export function storeMemberOnly(access: Access | undefined): Guarded<StoreAccess> {
-  if (access?.kind !== 'member' || access.storeStatus !== 'active') return { ok: false, reason: 'noStore' }
-  return { ok: true, value: { storeId: access.storeId, role: access.role } }
+export function storeMemberOnly(access: Access | undefined, user: Person | undefined): Guarded<StoreAccess> {
+  const email = emailKey(user?.email)
+  if (access?.kind !== 'member' || access.storeStatus !== 'active' || !email) return { ok: false, reason: 'noStore' }
+  const name = user?.name?.trim()
+  const actor: Actor = name ? { email, name, role: access.role } : { email, role: access.role }
+  return { ok: true, value: { storeId: access.storeId, role: access.role, actor } }
 }
 
 /** An admin of an active store; an employee gets `forbidden`. */
-export function storeAdminOnly(access: Access | undefined): Guarded<StoreAccess> {
-  const member = storeMemberOnly(access)
+export function storeAdminOnly(access: Access | undefined, user: Person | undefined): Guarded<StoreAccess> {
+  const member = storeMemberOnly(access, user)
   if (member.ok && member.value.role !== 'admin') return { ok: false, reason: 'forbidden' }
   return member
 }
@@ -40,12 +53,12 @@ export function platformAdminOnly(access: Access | undefined): Guarded<undefined
 
 /** Runs `run` with Firestore and the caller's store, or answers 403. */
 export function withStore(event: H3Event, run: (db: Firestore, store: StoreAccess) => Promise<ApiResponse>): Promise<unknown> {
-  return guarded(event, storeMemberOnly(event.context.access), run)
+  return guarded(event, storeMemberOnly(event.context.access, event.context.user), run)
 }
 
 /** Like `withStore`, for store admins only. */
 export function withStoreAdmin(event: H3Event, run: (db: Firestore, store: StoreAccess) => Promise<ApiResponse>): Promise<unknown> {
-  return guarded(event, storeAdminOnly(event.context.access), run)
+  return guarded(event, storeAdminOnly(event.context.access, event.context.user), run)
 }
 
 /** Runs `run` with Firestore for the platform admin, or answers 403. */
