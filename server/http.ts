@@ -24,6 +24,11 @@ const STATUS: Record<string, number> = {
   conflict: 409,
   inUse: 409,
   unitLocked: 409,
+  lastAdmin: 409,
+  unavailable: 409,
+  nameTaken: 409,
+  noStore: 403,
+  forbidden: 403,
   saveFailed: 500,
   notConfigured: 500,
   methodNotAllowed: 405
