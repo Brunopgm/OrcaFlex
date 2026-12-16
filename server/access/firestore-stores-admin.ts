@@ -7,6 +7,7 @@ import type { StoreRequest, StoresOverview, StoreStatus, StoreSummary } from '#s
 import { MESSAGES, storeNameKey } from '#shared/access/validation'
 import { MEMBERS, STORE_NAMES, STORE_REQUESTS, STORES } from './collections'
 import { emailAvailability, newMemberData } from './membership'
+import { describeError } from '../log'
 
 // The platform admin's side (docs/features/07-stores-and-roles.md, "Lojas"): store requests and
 // stores. Never reads a store's catalog or quotes. Emails and names are never logged.
@@ -56,7 +57,7 @@ async function transaction<T>(db: Firestore, label: string, run: (tx: Transactio
     return await db.runTransaction(run)
   }
   catch (error) {
-    console.error(`[stores-admin] ${label} failed:`, error instanceof Error ? `${error.name}: ${error.message}` : 'unknown error')
+    console.error(`[stores-admin] ${label} failed:`, describeError(error))
     return { ok: false, reason: 'saveFailed' }
   }
 }

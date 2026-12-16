@@ -7,6 +7,7 @@ import type { Member, MemberInput, Role } from '#shared/access/types'
 import { MESSAGES, memberInputErrors, type MemberErrors } from '#shared/access/validation'
 import { MEMBERS } from './collections'
 import { emailAvailability, newMemberData } from './membership'
+import { describeError } from '../log'
 
 // A store's team, managed by its admins (docs/features/07-stores-and-roles.md, "Equipe").
 // `storeId` always comes from the caller's access. Emails and names are never logged.
@@ -31,7 +32,7 @@ async function transaction<T, E = never>(db: Firestore, label: string, run: (tx:
     return await db.runTransaction(run)
   }
   catch (error) {
-    console.error(`[team] ${label} failed:`, error instanceof Error ? `${error.name}: ${error.message}` : 'unknown error')
+    console.error(`[team] ${label} failed:`, describeError(error))
     return { ok: false, reason: 'saveFailed' }
   }
 }

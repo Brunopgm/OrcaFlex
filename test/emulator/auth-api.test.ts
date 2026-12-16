@@ -72,8 +72,9 @@ describe('without a valid sign-in', () => {
     expect(await server.callWithHeaders({ authorization }, 'GET', '/api/catalog')).toEqual(UNAUTHENTICATED)
   })
 
-  it('refuses a Google token whose email is not verified', async () => {
-    const authorization = `Bearer ${fakeToken({ email: 'nao.verificado@example.com', email_verified: false, firebase: { sign_in_provider: 'google.com' } })}`
+  it('refuses a real Google sign-in whose email is not verified', async () => {
+    // Issued by the Auth emulator for an existing user, so only the email_verified check can refuse it.
+    const authorization = `Bearer ${await signIn(`nao.verificado+${Date.now()}@example.com`, 'Não Verificado', false)}`
     expect(await server.callWithHeaders({ authorization }, 'GET', '/api/catalog')).toEqual(UNAUTHENTICATED)
   })
 

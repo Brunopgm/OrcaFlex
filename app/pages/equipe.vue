@@ -15,22 +15,35 @@ const members = ref<Member[]>([])
 const status = ref<AccessLoadStatus | 'loading'>('loading')
 const selfEmail = computed(() => user.value?.email.trim().toLowerCase() ?? '')
 
-/** Reloads the team; losing the admin role or the store reroutes (ADR 0007). */
-async function load() {
-  const result = await $teamRepository.load()
-  status.value = result.status
-  if (result.status === 'ok') members.value = result.members
-  else if (result.status === 'noStore') await lostAccess()
-  else if (result.status === 'forbidden') {
+/** Losing the store erases its data; losing the admin role leaves Equipe (ADR 0007). */
+async function leaveIfRefused(reason: string): Promise<void> {
+  if (reason === 'noStore') await lostAccess()
+  else if (reason === 'forbidden') {
     await refreshAccount()
     await navigateTo('/orcamentos')
   }
 }
 
+/** Every Equipe action, so a refusal for lost access reroutes like loading does. */
+function guarded<R extends AccessResult<unknown, unknown>>(run: () => Promise<R>): () => Promise<R> {
+  return async () => {
+    const result = await run()
+    if (!result.ok) await leaveIfRefused(result.reason)
+    return result
+  }
+}
+
+async function load() {
+  const result = await $teamRepository.load()
+  status.value = result.status
+  if (result.status === 'ok') members.value = result.members
+  else await leaveIfRefused(result.status)
+}
+
 const addOpen = ref(false)
 
 async function add(input: MemberInput) {
-  const result = await $teamRepository.addMember(input)
+  const result = await guarded(() => $teamRepository.addMember(input))()
   if (result.ok) await load()
   return result
 }
@@ -58,7 +71,7 @@ function askToggleRole(member: Member) {
     description: `${member.email} passará a ser ${roleLabel(role)}.`,
     confirmLabel: role === 'admin' ? 'Tornar administrador' : 'Tornar funcionário',
     danger: false,
-    run: () => $teamRepository.changeRole(member.email, role, member.revision),
+    run: guarded(() => $teamRepository.changeRole(member.email, role, member.revision)),
     done: 'Função alterada.'
   }
   confirmOpen.value = true
@@ -73,7 +86,7 @@ function askRemove(member: Member) {
       : `${member.email} perderá o acesso a esta loja. Os orçamentos e o catálogo continuam na loja.`,
     confirmLabel: 'Remover',
     danger: true,
-    run: () => $teamRepository.removeMember(member.email, member.revision),
+    run: guarded(() => $teamRepository.removeMember(member.email, member.revision)),
     done: 'Pessoa removida.'
   }
   confirmOpen.value = true

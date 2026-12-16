@@ -2,6 +2,7 @@ import type { H3Event } from 'h3'
 import { readRawBody, setResponseStatus } from 'h3'
 import type { Firestore } from 'firebase-admin/firestore'
 import { FirestoreConfigError, getDb } from './utils/firestore'
+import { describeError } from './log'
 
 // HTTP side shared by the API routes: status codes and error bodies
 // (docs/features/03b-catalog-api.md, 03d-quotes-api.md).
@@ -84,7 +85,7 @@ export async function withDb(event: H3Event, run: (db: Firestore) => Promise<Api
       response = failure('notConfigured')
     }
     else {
-      console.error('[api] request failed:', error instanceof Error ? `${error.name}: ${error.message}` : 'unknown error')
+      console.error('[api] request failed:', describeError(error))
       response = failure('saveFailed')
     }
   }

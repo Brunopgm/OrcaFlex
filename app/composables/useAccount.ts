@@ -45,10 +45,9 @@ export function useAccount() {
     reloadNuxtApp({ path: '/acesso', force: true })
   }
 
-  /** Store pages leaving a store page lose their data with a reload; other moves just navigate. */
+  /** Leaving a store without an active store loses its data with a reload; other moves just navigate. */
   async function leaveTo(path: string): Promise<void> {
-    const onStorePage = ['/orcamentos', '/cadastros', '/equipe'].includes(useRoute().path)
-    if (onStorePage && me.value?.kind !== 'member') return lostAccess()
+    if (leavesStoreData(me.value, useRoute().path)) return lostAccess()
     await navigateTo(path)
   }
 

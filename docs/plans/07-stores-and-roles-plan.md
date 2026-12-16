@@ -91,7 +91,7 @@
 
 - `app/composables/useAccount.ts`: `me` state, loaded after sign-in and reloaded on tab focus and on any `noStore` result.
 - `app/middleware/auth.global.ts`: after sign-in, routes by `me` (platform admin → `/lojas`; member → store pages, and `/equipe` for admins only; no store → `/cadastro-loja`; pending, rejected or suspended → `/acesso`). `safeReturnPath` is used only within the allowed set.
-- Pages: `app/pages/cadastro-loja.vue` (name + "Enviar solicitação"), `app/pages/acesso.vue` (pending with "Cancelar solicitação", rejected with "Enviar nova solicitação", suspended, "Sem acesso"). Both use the `auth` layout with Sair.
+- Pages: `app/pages/cadastro-loja.vue` (name + "Enviar solicitação"), `app/pages/acesso.vue` (pending with "Cancelar solicitação", rejected with "Enviar nova solicitação", suspended; a removed person lands on `/cadastro-loja` instead of a "Sem acesso" screen, as amended in the spec's rule 8). Both use the `auth` layout with Sair.
 - `AppNavigation.vue`: store name (text). Equipe link for admins. The platform admin sees only "Lojas".
 - Draft: erased when access is lost (`noStore`) and when a sign-out happens in another tab or the session expires (`app/plugins/firebase.client.ts`, step 3c follow-up 3).
 - Tests: component tests for the new pages and the navigation per role. Guard unit tests per situation.

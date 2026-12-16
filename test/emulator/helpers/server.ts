@@ -43,10 +43,10 @@ let people = 0
  * unsigned Google ID token) and returns their Firebase ID token. The same email always gets the
  * same account; a new email creates one.
  */
-export async function signIn(email = `pessoa.teste+${Date.now()}.${people++}@example.com`, name = 'Pessoa Teste'): Promise<string> {
+export async function signIn(email = `pessoa.teste+${Date.now()}.${people++}@example.com`, name = 'Pessoa Teste', emailVerified = true): Promise<string> {
   requireEmulator()
   const host = process.env.FIREBASE_AUTH_EMULATOR_HOST
-  const googleToken = JSON.stringify({ sub: `google-${email}`, email, email_verified: true, name })
+  const googleToken = JSON.stringify({ sub: `google-${email}`, email, email_verified: emailVerified, name })
   const response = await fetch(`http://${host}/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=demo-key`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },

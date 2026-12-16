@@ -52,7 +52,7 @@ async function submit() {
     <UFormField
       label="E-mail da conta Google"
       :error="errors.email"
-      help="A pessoa entra no OrcaFlex com esta conta Google."
+      help="Digite o e-mail exatamente como na conta Google da pessoa: é com ela que a pessoa entra no OrcaFlex."
     >
       <UInput
         v-model="email"

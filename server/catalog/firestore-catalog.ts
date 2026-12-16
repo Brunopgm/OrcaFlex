@@ -6,6 +6,7 @@ import { itemErrors, modelErrors } from '#shared/catalog/validation'
 import type { Catalog, Item, ItemInput, Model, ModelInput } from '#shared/catalog/types'
 import type { CatalogFailure, CatalogResult, RecordRef } from '#shared/catalog/results'
 import { storeCollection } from '../access/collections'
+import { describeError } from '../log'
 
 // Catalog store on Firestore (docs/features/03b-catalog-api.md). Every write is one
 // transaction that re-reads the whole catalog and applies the shared rules to that
@@ -55,7 +56,7 @@ async function write<T, E = never>(db: Firestore, storeId: string, run: Write<T,
   }
   catch (error) {
     // Never log request data; the error name and message are enough to investigate.
-    console.error('[catalog] write failed:', error instanceof Error ? `${error.name}: ${error.message}` : 'unknown error')
+    console.error('[catalog] write failed:', describeError(error))
     return { ok: false, reason: 'saveFailed' }
   }
 }

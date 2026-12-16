@@ -24,8 +24,21 @@ export function homeFor(me: Me | null): string {
   return allowedPages(me)[0]!
 }
 
+function normalise(path: string): string {
+  return (path.replace(/\/+$/, '') || '/').toLowerCase()
+}
+
 /** Where to send someone opening `path`, or undefined when they may stay. `null`: access unknown. */
 export function routeFor(me: Me | null, path: string): string | undefined {
-  const normalised = (path.replace(/\/+$/, '') || '/').toLowerCase()
-  return allowedPages(me).includes(normalised) ? undefined : homeFor(me)
+  return allowedPages(me).includes(normalise(path)) ? undefined : homeFor(me)
+}
+
+/**
+ * Whether someone on `path` must drop the store's data (the draft, loaded catalog and quotes):
+ * they are on a store page and no longer belong to an active store (removed, suspended store,
+ * access unknown). A role change within an active store keeps them.
+ */
+export function leavesStoreData(me: Me | null, path: string): boolean {
+  const activeMember = me?.kind === 'member' && me.store.status === 'active'
+  return !activeMember && [...STORE_PAGES, '/equipe'].includes(normalise(path))
 }

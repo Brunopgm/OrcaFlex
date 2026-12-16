@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { homeFor, routeFor } from '~/utils/access-route'
+import { homeFor, leavesStoreData, routeFor } from '~/utils/access-route'
 import type { Me } from '#shared/access/types'
 
 const base = { email: 'pessoa@example.com', name: 'Pessoa' }
@@ -57,5 +57,23 @@ describe('routeFor', () => {
   it('without an answer from the server, allows only the access page', () => {
     expect(routeFor(null, '/acesso')).toBeUndefined()
     expect(routeFor(null, '/orcamentos')).toBe('/acesso')
+  })
+})
+
+describe('leavesStoreData', () => {
+  it('is true when someone on a store page no longer has an active store', () => {
+    for (const me of [suspended, nobody, pending, rejected, platform, null]) {
+      for (const path of ['/orcamentos', '/cadastros', '/equipe', '/Orcamentos/']) expect(leavesStoreData(me, path)).toBe(true)
+    }
+  })
+
+  it('is false while the store stays active, whatever the role', () => {
+    for (const me of [admin, employee]) {
+      for (const path of ['/orcamentos', '/cadastros', '/equipe']) expect(leavesStoreData(me, path)).toBe(false)
+    }
+  })
+
+  it('is false away from store pages', () => {
+    for (const path of ['/acesso', '/lojas', '/cadastro-loja', '/login']) expect(leavesStoreData(suspended, path)).toBe(false)
   })
 })

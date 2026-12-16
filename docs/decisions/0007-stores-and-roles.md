@@ -22,7 +22,9 @@ Since step 3c any Google account can sign in and everyone shares one catalog and
 ## Consequences
 
 - Closes the ADR 0005 accepted risk once deployed; production still needs the other step 3c follow-ups (`docs/plans/03c-review-follow-ups.md`).
-- New personal data: member and requester emails and names. Not logged; fictitious in tests.
+- New personal data: member and requester emails and names. Not logged (server logs carry error names and codes only, never messages, which can quote `members/<email>` paths); fictitious in tests.
+- Accepted residual risk: a store admin adding a person can tell an email that is free (`201`, the person is added) from one in use elsewhere (`409 unavailable`). Which store, and whether it is a pending request or the platform admin, is never revealed, and each probe leaves a person in that admin's own team.
+- Emails are matched as typed (trimmed, lowercase): Gmail's dots and `+` aliases count as different emails, so Equipe asks for the email exactly as in the person's Google account.
 - Every catalog/quote store function takes a store ID; a missed scope would be a cross-store leak, so emulator tests cover isolation for every route.
 - Tests need Google-provider sign-ins on the Auth emulator (`accounts:signInWithIdp`) and several fictitious people (platform admin, store admin, employee, outsider).
 - Manual step on `orca-flex-dev`: delete the root collections `items`, `models`, `quotes`, `counters` (fictitious data) and set `NUXT_PLATFORM_ADMIN_EMAIL` on Vercel.

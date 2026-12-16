@@ -4,6 +4,7 @@ import { failure, send } from '../http'
 import { resolveAccess } from '../access/resolve'
 import { FirestoreConfigError, getAdminAuth, getDb } from '../utils/firestore'
 import { rememberVercelOidcToken } from '../utils/vercel-oidc'
+import { describeError } from '../log'
 
 /**
  * Every /api request needs a signed-in user (docs/features/03c-screens-on-api-and-login.md):
@@ -47,7 +48,7 @@ export default defineEventHandler(async (event) => {
       console.error('[api] not configured:', error.message)
       return send(event, failure('notConfigured'))
     }
-    console.error('[access] lookup failed:', error instanceof Error ? error.name : 'unknown error')
+    console.error('[access] lookup failed:', describeError(error))
     return send(event, failure('saveFailed'))
   }
 })

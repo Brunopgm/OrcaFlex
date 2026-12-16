@@ -7,6 +7,7 @@ import type { Quote, QuoteInput } from '#shared/quotes/types'
 import { quoteInputErrors } from '#shared/quotes/validation'
 import type { RecordRef } from '#shared/catalog/results'
 import { storeCollection } from '../access/collections'
+import { describeError } from '../log'
 
 // Saved quotes on Firestore (docs/features/03d-quotes-api.md). Quotes hold personal data:
 // nothing from them is ever logged. Each store has its own quotes and quote numbers under
@@ -96,7 +97,7 @@ export async function saveQuote(
   }
   catch (error) {
     // Never log the quote: it holds the customer's name, phone and email.
-    console.error('[quotes] write failed:', error instanceof Error ? `${error.name}: ${error.message}` : 'unknown error')
+    console.error('[quotes] write failed:', describeError(error))
     return { ok: false, reason: 'saveFailed' }
   }
 }

@@ -6,6 +6,7 @@ import { MESSAGES, storeNameErrors, storeNameKey, type StoreNameErrors } from '#
 import type { AuthUser } from '../auth/verify'
 import type { Access } from './guards'
 import { MEMBERS, STORE_NAMES, STORE_REQUESTS, STORES } from './collections'
+import { describeError } from '../log'
 
 // The signed-in person's own account (docs/features/07-stores-and-roles.md): who they are to
 // OrcaFlex, and their request to register a store. Emails and names are never logged.
@@ -69,7 +70,7 @@ export async function requestStore(
     })
   }
   catch (error) {
-    console.error('[account] store request failed:', error instanceof Error ? error.name : 'unknown error')
+    console.error('[account] store request failed:', describeError(error))
     return { ok: false, reason: 'saveFailed' }
   }
 }
@@ -85,7 +86,7 @@ export async function cancelStoreRequest(db: Firestore, user: AuthUser): Promise
     })
   }
   catch (error) {
-    console.error('[account] cancel request failed:', error instanceof Error ? error.name : 'unknown error')
+    console.error('[account] cancel request failed:', describeError(error))
     return { ok: false, reason: 'saveFailed' }
   }
 }
