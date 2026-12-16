@@ -136,7 +136,7 @@ Rules:
 
 ### Alterações (record history, step 8)
 
-- A side panel per quote, item or model: "Alterações · <name or Orçamento N>", newest first. Each entry: date and time, who (Google name, or email when there is none) and role, action (Criou, Editou, Excluiu, or "Salvou sem alterações") and one line per change ("Preço: R$ 120,00 → R$ 135,00", "+ 2 × Janela de correr", "Janela: largura 0,90 m → 1,00 m", "Telefone do cliente alterado").
+- A side panel per quote, item or model: "Alterações · <name or Orçamento N>", newest first. Each entry: date and time, who (Google name, or email when there is none) and role, action (Criou, Editou, Excluiu, or "Salvou sem alterações", only for a direct API save that changed nothing: the screens don't send those) and one line per change ("Preço: R$ 120,00 → R$ 135,00", "+ 2 × Janela de correr", "Janela: largura 0,90 m → 1,00 m", "Telefone do cliente alterado").
 - Recorded by the server in the same save as the change, never edited. Customer name, phone and email are never copied into history: only which of them changed.
 - A deleted item or model keeps its history, but there is no screen for deleted records yet.
 

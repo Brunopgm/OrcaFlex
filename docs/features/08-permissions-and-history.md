@@ -46,7 +46,7 @@ One entry per successful create, edit or delete of a quote, item or model, writt
 | Model | name, fixed price, items with quantity | name, fixed price, items added / removed / quantity changed | name |
 | Quote | total, products with quantity | total; products added / removed; quantity, width, length per product; **"customer name/phone/email changed" without the values** | — (no delete) |
 
-A save with nothing changed (same values) still counts as an edit and records an entry with no changes ("Salvou sem alterações").
+A save the server receives with nothing changed still counts as an edit and records an entry with no changes ("Salvou sem alterações"). The screens never send one: the quote dialog detects an unchanged quote and saves nothing, so this entry only appears for direct API calls.
 
 Customer data is **never** copied into history: a correction of a phone number must not leave the old number stored elsewhere.
 
