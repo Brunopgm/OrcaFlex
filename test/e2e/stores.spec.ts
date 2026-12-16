@@ -36,7 +36,7 @@ function quote(number: number, name: string): Quote {
 
 async function openSavedQuotes(page: Page) {
   await page.goto('/orcamentos')
-  await page.getByRole('tab', { name: 'Orçamentos salvos' }).click()
+  await page.getByRole('tab', { name: 'Histórico' }).click()
 }
 
 test.describe('a new store', () => {

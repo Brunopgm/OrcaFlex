@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { creatorLabel } from '#shared/access/permissions'
 import type { Quote } from '#shared/quotes/types'
 import { formatDateBR } from '#shared/quotes/whatsapp'
 
-/** The quote being edited; null closes the dialog. */
+/** The quote being edited (or viewed, when `readonly`); null closes the dialog. */
 const quote = defineModel<Quote | null>('quote', { required: true })
+/** For people who may not edit this quote (ADR 0008): shows it without any way to change it. */
+const props = defineProps<{ readonly?: boolean }>()
 const emit = defineEmits<{ saved: [quote: Quote], unchanged: [quote: Quote] }>()
 
 const { saveQuote } = useQuotes()
@@ -19,7 +22,7 @@ watch(() => quote.value?.id, () => { view.value = 'quote' })
 
 const title = computed(() => view.value === 'product' ? 'Editar produto' : `Orçamento ${quote.value?.number ?? ''}`)
 const description = computed(() => quote.value && view.value === 'quote'
-  ? `Criado em ${formatDateBR(new Date(quote.value.createdAt))}`
+  ? `Criado em ${formatDateBR(new Date(quote.value.createdAt))} por ${creatorLabel(quote.value)}`
   : 'Altere a quantidade e as medidas. Os preços guardados no orçamento não mudam.')
 
 function onUnchanged() {
@@ -42,8 +45,13 @@ function onSaved(saved: Quote) {
     :close="{ size: 'xl' }"
   >
     <template #body>
+      <QuotesQuoteView
+        v-if="quote && props.readonly"
+        :quote="quote"
+        @close="open = false"
+      />
       <QuotesQuoteEditor
-        v-if="quote"
+        v-else-if="quote"
         :key="`${quote.id}-${quote.revision}`"
         v-model:view="view"
         :quote="quote"

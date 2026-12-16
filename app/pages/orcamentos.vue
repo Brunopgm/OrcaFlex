@@ -4,17 +4,19 @@ import { newDraftLine } from '#shared/quotes/snapshot'
 import type { DraftLine, LineProduct, Quote } from '#shared/quotes/types'
 import { draftLineState, QUOTE_MESSAGES } from '#shared/quotes/validation'
 import { formatDateBR } from '#shared/quotes/whatsapp'
+import type { HistoryTarget } from '#shared/history/types'
 
 useHead({ title: 'Orçamentos' })
 
 const { draft, writeFailed, loadStatus: draftStatus, clear } = useDraft()
 const { quotes, saveQuote } = useQuotes()
+const { canEditQuote } = usePermissions()
 const toast = useToast()
 
 const tab = ref('simulation')
 const tabs = [
   { label: 'Simulação', value: 'simulation', slot: 'simulation' as const },
-  { label: 'Orçamentos salvos', value: 'saved', slot: 'saved' as const }
+  { label: 'Histórico', value: 'saved', slot: 'saved' as const }
 ]
 
 const today = formatDateBR(new Date())
@@ -84,6 +86,20 @@ async function clearSimulation() {
 
 /** The saved quote open in the "Orçamento N" dialog, as it was when opened. */
 const editingQuote = ref<Quote | null>(null)
+/** True when that quote was opened read-only (someone else's quote, for an employee: ADR 0008). */
+const viewOnly = ref(false)
+
+function openQuote(quote: Quote, readonly: boolean) {
+  viewOnly.value = readonly
+  editingQuote.value = quote
+}
+
+/** The quote whose "Alterações" are open. */
+const historyTarget = ref<HistoryTarget | null>(null)
+
+function openHistory(quote: Quote) {
+  historyTarget.value = { entity: 'quote', id: quote.id, title: `Orçamento ${quote.number}` }
+}
 
 function onQuoteUpdated(quote: Quote) {
   toast.add({ title: `Orçamento ${quote.number} atualizado.`, color: 'success', icon: 'i-lucide-check' })
@@ -211,17 +227,22 @@ function onQuoteUnchanged(quote: Quote) {
       <template #saved>
         <div class="flex flex-col gap-4">
           <p class="text-muted">
-            Filtre pelo nome do cliente ou pelo telefone e toque no lápis para editar.
+            Filtre pelo nome do cliente ou pelo telefone. Toque no lápis para editar, no olho para ver um orçamento de outra pessoa e no relógio para ver as alterações.
           </p>
           <QuotesSavedQuotes
             :quotes="quotes"
-            @edit="editingQuote = $event"
+            :can-edit="canEditQuote"
+            @edit="openQuote($event, false)"
+            @view="openQuote($event, true)"
+            @history="openHistory"
           />
           <QuotesEditQuoteDialog
             v-model:quote="editingQuote"
+            :readonly="viewOnly"
             @saved="onQuoteUpdated"
             @unchanged="onQuoteUnchanged"
           />
+          <HistoryPanel v-model:target="historyTarget" />
         </div>
       </template>
     </UTabs>

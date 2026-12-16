@@ -3,8 +3,12 @@ import type { TableColumn } from '@nuxt/ui'
 import { pricingUnitLabel, priceWithUnit } from '#shared/catalog/format'
 import type { Item } from '#shared/catalog/types'
 
-defineProps<{ items: Item[] }>()
-defineEmits<{ edit: [item: Item], delete: [item: Item] }>()
+withDefaults(defineProps<{
+  items: Item[]
+  /** False for employees (ADR 0008): the table only shows the items and their history. */
+  canEdit?: boolean
+}>(), { canEdit: true })
+defineEmits<{ edit: [item: Item], delete: [item: Item], history: [item: Item] }>()
 
 const columns: TableColumn<Item>[] = [
   { accessorKey: 'name', header: 'Nome' },
@@ -33,6 +37,16 @@ const columns: TableColumn<Item>[] = [
     <template #actions-cell="{ row }">
       <div class="flex justify-end gap-1">
         <UButton
+          icon="i-lucide-history"
+          color="neutral"
+          variant="ghost"
+          size="xl"
+          square
+          :aria-label="`Ver alterações de ${row.original.name}`"
+          @click="$emit('history', row.original)"
+        />
+        <UButton
+          v-if="canEdit"
           icon="i-lucide-pencil"
           color="neutral"
           variant="ghost"
@@ -42,6 +56,7 @@ const columns: TableColumn<Item>[] = [
           @click="$emit('edit', row.original)"
         />
         <UButton
+          v-if="canEdit"
           icon="i-lucide-trash-2"
           color="error"
           variant="ghost"

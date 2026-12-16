@@ -1,6 +1,7 @@
 import { createApiClient } from '~/data/api-client'
 import { createApiAccountRepository } from '~/data/api-account-repository'
 import { createApiCatalogRepository } from '~/data/api-catalog-repository'
+import { createApiHistoryRepository } from '~/data/api-history-repository'
 import { createApiQuoteRepository } from '~/data/api-quote-repository'
 import { createApiStoresAdminRepository } from '~/data/api-stores-admin-repository'
 import { createApiTeamRepository } from '~/data/api-team-repository'
@@ -11,7 +12,7 @@ import type { KeyValueStorage } from '~/data/versioned-store'
 const RETIRED_KEYS = ['orcaflex.catalog', 'orcaflex.catalog.backup', 'orcaflex.quotes', 'orcaflex.quotes.backup']
 
 /**
- * Provides the data-access layer: the catalog, saved quotes, account, team and stores through
+ * Provides the data-access layer: the catalog, saved quotes, record history, account, team and stores through
  * `server/api` (signed in with Firebase), and the quote being built in this browser's localStorage.
  */
 export default defineNuxtPlugin({
@@ -39,6 +40,8 @@ export default defineNuxtPlugin({
         accountRepository: createApiAccountRepository(client),
         teamRepository: createApiTeamRepository(client),
         storesAdminRepository: createApiStoresAdminRepository(client),
+        // Step 8 (ADR 0008): who changed a quote, item or model, and when.
+        historyRepository: createApiHistoryRepository(client),
         draftStore: createLocalDraftStore({ storage })
       }
     }

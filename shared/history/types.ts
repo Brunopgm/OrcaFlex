@@ -57,3 +57,11 @@ export interface HistoryEntry {
 export interface StoredHistoryEntry extends Omit<HistoryEntry, 'id' | 'by'> {
   by: Actor
 }
+
+/** A record whose "Alterações" panel is open (screens only). */
+export interface HistoryTarget {
+  entity: HistoryEntity
+  id: string
+  /** e.g. "Vidro 8mm" or "Orçamento 42". */
+  title: string
+}
