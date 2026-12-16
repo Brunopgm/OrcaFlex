@@ -1,7 +1,8 @@
 import type { H3Event } from 'h3'
 import type { Firestore } from 'firebase-admin/firestore'
 import type { Role, StoreStatus } from '#shared/access/types'
-import { send, toResponse, withDb, type ApiResponse } from '../http'
+import type { AuthUser } from '../auth/verify'
+import { failure, send, toResponse, withDb, type ApiResponse } from '../http'
 
 // Who may call what (ADR 0007). The middleware resolves `event.context.access` on every /api
 // request; routes pass through one of these guards before touching Firestore. Store routes take
@@ -50,6 +51,14 @@ export function withStoreAdmin(event: H3Event, run: (db: Firestore, store: Store
 /** Runs `run` with Firestore for the platform admin, or answers 403. */
 export function withPlatformAdmin(event: H3Event, run: (db: Firestore) => Promise<ApiResponse>): Promise<unknown> {
   return guarded(event, platformAdminOnly(event.context.access), db => run(db))
+}
+
+/** Runs `run` for any signed-in person (their own account: `me`, store requests). */
+export function withPerson(event: H3Event, run: (db: Firestore, user: AuthUser, access: Access) => Promise<ApiResponse>): Promise<unknown> {
+  const { user, access } = event.context
+  // The middleware sets both on every /api request; missing means it did not run.
+  if (!user || !access) return Promise.resolve(send(event, failure('unauthenticated')))
+  return withDb(event, db => run(db, user, access))
 }
 
 async function guarded<T>(event: H3Event, check: Guarded<T>, run: (db: Firestore, value: T) => Promise<ApiResponse>): Promise<unknown> {
