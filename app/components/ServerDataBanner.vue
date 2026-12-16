@@ -13,7 +13,8 @@ const TITLES = {
 const DESCRIPTIONS: Partial<Record<ServerDataStatus, string>> = {
   unauthenticated: 'Sua sessão expirou. Tente de novo; se continuar, use "Sair" e entre de novo. O que já estava na tela foi mantido.',
   serverError: 'O servidor encontrou um erro. Tente de novo em instantes; se continuar, avise o responsável. O que já estava na tela foi mantido.',
-  loadFailed: 'Sem conexão com o servidor. Verifique a internet e tente de novo. O que já estava na tela foi mantido.'
+  loadFailed: 'Sem conexão com o servidor. Verifique a internet e tente de novo. O que já estava na tela foi mantido.',
+  noStore: 'Você não tem mais acesso a esta loja. Use "Sair" e fale com o administrador da loja.'
 }
 
 const description = computed(() => DESCRIPTIONS[props.status])

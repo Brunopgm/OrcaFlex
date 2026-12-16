@@ -183,3 +183,23 @@ describe('quotes', () => {
     expect(await r.quotes.saveQuote(quoteInput(), { id: 'q1', revision: 1 })).toEqual({ ok: false, reason: 'saveFailed' })
   })
 })
+
+describe('no store (ADR 0007)', () => {
+  const noStore = { status: 403, body: { reason: 'noStore' } }
+
+  it('loads report noStore', async () => {
+    expect((await repositories([noStore]).catalog.load()).status).toBe('noStore')
+    expect((await repositories([noStore]).quotes.load()).status).toBe('noStore')
+  })
+
+  it('changes fail with noStore', async () => {
+    expect(await repositories([noStore]).catalog.saveItem(itemInput)).toEqual({ ok: false, reason: 'noStore' })
+    expect(await repositories([noStore]).quotes.saveQuote(quoteInput())).toEqual({ ok: false, reason: 'noStore' })
+  })
+
+  it('treats any other 403 as a server error', async () => {
+    const forbidden = { status: 403, body: { reason: 'forbidden' } }
+    expect((await repositories([forbidden]).catalog.load()).status).toBe('serverError')
+    expect(await repositories([forbidden]).catalog.saveItem(itemInput)).toEqual({ ok: false, reason: 'saveFailed' })
+  })
+})

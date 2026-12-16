@@ -1,3 +1,5 @@
+import type { AccessFailure } from '#shared/access/results'
+import { MESSAGES } from '#shared/access/validation'
 import { deleteBlockedMessage, unitLockedMessage } from '#shared/catalog/rules'
 import type { CatalogFailure } from './catalog-repository'
 
@@ -19,9 +21,41 @@ export function failureMessage(failure: CatalogFailure<unknown>, kind: RecordKin
     case 'unitLocked':
       return unitLockedMessage(failure.models)
     case 'saveFailed':
-      return 'Não foi possível salvar: sem conexão ou erro no servidor. Tente de novo; o que você digitou foi mantido.'
+      return SAVE_FAILED
     case 'unauthenticated':
-      return 'Sua sessão expirou. Entre de novo; o que você digitou foi mantido.'
+      return SESSION_EXPIRED
+    case 'noStore':
+      return NO_STORE
+  }
+}
+
+const SAVE_FAILED = 'Não foi possível salvar: sem conexão ou erro no servidor. Tente de novo; o que você digitou foi mantido.'
+const SESSION_EXPIRED = 'Sua sessão expirou. Entre de novo; o que você digitou foi mantido.'
+const NO_STORE = 'Você não tem mais acesso a esta loja. Nada foi salvo.'
+
+/** pt-BR message for a failed account, team or stores-admin action. `invalid` errors go on their fields. */
+export function accessFailureMessage(failure: AccessFailure<unknown>): string {
+  switch (failure.reason) {
+    case 'invalid':
+      return 'Corrija os campos destacados.'
+    case 'conflict':
+      return 'Os dados mudaram em outra aba ou por outra pessoa. A lista foi atualizada; confira e tente de novo.'
+    case 'notFound':
+      return 'Não encontrado: já foi removido ou decidido por outra pessoa. A lista foi atualizada.'
+    case 'lastAdmin':
+      return 'A loja precisa de pelo menos um administrador.'
+    case 'unavailable':
+      return 'Este e-mail não pode ser adicionado.'
+    case 'nameTaken':
+      return MESSAGES.storeNameTaken
+    case 'noStore':
+      return NO_STORE
+    case 'forbidden':
+      return 'Você não tem permissão para fazer isso.'
+    case 'saveFailed':
+      return SAVE_FAILED
+    case 'unauthenticated':
+      return SESSION_EXPIRED
   }
 }
 
