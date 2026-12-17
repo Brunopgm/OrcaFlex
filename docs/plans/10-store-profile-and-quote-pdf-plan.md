@@ -1,6 +1,6 @@
 # Implementation plan — Step 10: Store profile and quote PDF
 
-- Spec: `docs/features/10-store-profile-and-quote-pdf.md` (**draft**, waiting for approval)
+- Spec: `docs/features/10-store-profile-and-quote-pdf.md` (approved 2026-12-17)
 - Branch: `feat/store-profile-and-quote-pdf` (from `dev` at `04abc2b`; rebase on `dev` after PR #21 is merged, before step 3)
 - Validation risk: **high** — new Firestore document and API routes, quote shape (server-set fields), image upload validation, personal data in a generated file.
 
@@ -40,4 +40,11 @@ Each step: tests first (TDD), then code; `npm run lint`, `npm run typecheck`, `n
 
 ## Approval
 
-Waiting for approval of the spec assumptions.
+Approved 2026-12-17 with the logo in Firebase Storage (structure ready; bucket configured later) and the PDF colour.
+
+## To finish the logo setup (later)
+
+1. Enable Firebase Storage in `orca-flex-dev` (and later `orca-flex`).
+2. Give the server's service account **Storage Object Admin** on that bucket.
+3. Set `NUXT_FIREBASE_STORAGE_BUCKET` on Vercel (e.g. `orca-flex-dev.firebasestorage.app`) and redeploy.
+4. Deploy the rules: `npx firebase deploy --only storage --project orca-flex-dev`.

@@ -18,7 +18,9 @@ const links = computed(() => {
     { label: 'Orçamentos', to: '/orcamentos', icon: 'i-lucide-file-text' },
     { label: 'Cadastro de itens', to: '/cadastros', icon: 'i-lucide-package' }
   ]
-  return me.value.store.role === 'admin' ? [...store, { label: 'Equipe', to: '/equipe', icon: 'i-lucide-users' }] : store
+  return me.value.store.role === 'admin'
+    ? [...store, { label: 'Equipe', to: '/equipe', icon: 'i-lucide-users' }, { label: 'Dados da loja', to: '/loja', icon: 'i-lucide-store' }]
+    : store
 })
 
 const storeName = computed(() => (me.value?.kind === 'member' ? me.value.store.name : ''))

@@ -11,6 +11,10 @@ export const STORE_REQUESTS = 'storeRequests'
 /** `storeNames/{storeNameKey}`: keeps store names unique. */
 export const STORE_NAMES = 'storeNames'
 
+/** `stores/{storeId}/settings/{name}`: one store's settings documents, e.g. its profile (step 10). */
+export const SETTINGS = 'settings'
+export const PROFILE = 'profile'
+
 /** A collection inside one store, e.g. `stores/{storeId}/items`. */
 export function storeCollection(db: Firestore, storeId: string, name: string) {
   if (!storeId) throw new Error('A store ID is required.')

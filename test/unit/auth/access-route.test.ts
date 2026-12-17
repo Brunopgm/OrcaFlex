@@ -27,7 +27,7 @@ describe('homeFor', () => {
 
 describe('routeFor', () => {
   it('keeps people on pages their situation allows', () => {
-    for (const path of ['/orcamentos', '/cadastros', '/equipe']) expect(routeFor(admin, path)).toBeUndefined()
+    for (const path of ['/orcamentos', '/cadastros', '/equipe', '/loja']) expect(routeFor(admin, path)).toBeUndefined()
     for (const path of ['/orcamentos', '/cadastros']) expect(routeFor(employee, path)).toBeUndefined()
     expect(routeFor(platform, '/lojas')).toBeUndefined()
     expect(routeFor(nobody, '/cadastro-loja')).toBeUndefined()
@@ -39,9 +39,12 @@ describe('routeFor', () => {
 
   it('sends everyone else home', () => {
     expect(routeFor(employee, '/equipe')).toBe('/orcamentos')
+    // Dados da loja: store admins only.
+    expect(routeFor(employee, '/loja')).toBe('/orcamentos')
     expect(routeFor(admin, '/lojas')).toBe('/orcamentos')
     expect(routeFor(platform, '/orcamentos')).toBe('/lojas')
     expect(routeFor(platform, '/equipe')).toBe('/lojas')
+    expect(routeFor(platform, '/loja')).toBe('/lojas')
     expect(routeFor(nobody, '/orcamentos')).toBe('/cadastro-loja')
     expect(routeFor(pending, '/cadastro-loja')).toBe('/acesso')
     expect(routeFor(suspended, '/orcamentos')).toBe('/acesso')
@@ -63,7 +66,7 @@ describe('routeFor', () => {
 describe('leavesStoreData', () => {
   it('is true when someone on a store page no longer has an active store', () => {
     for (const me of [suspended, nobody, pending, rejected, platform, null]) {
-      for (const path of ['/orcamentos', '/cadastros', '/equipe', '/Orcamentos/']) expect(leavesStoreData(me, path)).toBe(true)
+      for (const path of ['/orcamentos', '/cadastros', '/equipe', '/loja', '/Orcamentos/']) expect(leavesStoreData(me, path)).toBe(true)
     }
   })
 

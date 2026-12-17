@@ -58,6 +58,13 @@ export interface Quote {
   lines: QuoteLine[]
   totalCents: number
   revision: number
+  /**
+   * Last day the quote is valid ("YYYY-MM-DD"), and the store's notes, both copied from the store
+   * profile by the server on the first save (step 10) so a quote's PDF never changes afterwards.
+   * Absent on quotes saved before step 10.
+   */
+  validUntil?: string
+  notes?: string
 }
 
 /** What the screen sends to save a quote; number, dates, total and revision are set by storage. */

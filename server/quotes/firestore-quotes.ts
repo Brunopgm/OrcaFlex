@@ -11,6 +11,8 @@ import { storeCollection } from '../access/collections'
 import type { StoreAccess } from '../access/guards'
 import { recordHistory } from '../history/firestore-history'
 import { describeError } from '../log'
+import { quoteDefaults } from '../store/firestore-profile'
+import { addDays, brazilDate } from '#shared/store/validation'
 
 // Saved quotes on Firestore (docs/features/03d-quotes-api.md). Quotes hold personal data:
 // nothing from them is ever logged. Each store has its own quotes and quote numbers under
@@ -89,21 +91,25 @@ export async function saveQuote(
       }
 
       const counterRef = storeCollection(db, storeId, COUNTERS).doc(QUOTE_COUNTER)
-      const counter = await tx.get(counterRef)
+      const [counter, defaults] = await Promise.all([tx.get(counterRef), quoteDefaults(tx, db, storeId)])
       const lastNumber = counter.exists ? counter.get('lastNumber') : 0
       if (!Number.isInteger(lastNumber) || lastNumber < 0) throw new CorruptQuotesError('Quote counter is invalid.')
 
       const ref = storeCollection(db, storeId, QUOTES).doc()
+      const createdAt = now()
       const quote: Quote = {
         id: ref.id,
         number: lastNumber + 1,
-        createdAt: now().toISOString(),
+        createdAt: createdAt.toISOString(),
         createdBy: actor.name ? { email: actor.email, name: actor.name } : { email: actor.email },
         customer,
         lines,
         totalCents,
-        revision: 1
+        revision: 1,
+        // Frozen from the store profile now (step 10), so the quote's PDF never changes later.
+        validUntil: addDays(brazilDate(createdAt), defaults.validityDays)
       }
+      if (defaults.defaultNotes) quote.notes = defaults.defaultNotes
       tx.set(ref, stored(quote))
       tx.set(counterRef, { lastNumber: quote.number })
       recordHistory(tx, db, store, { entity: 'quote', entityId: quote.id, label: `Orçamento ${quote.number}`, action: 'created', changes: quoteChanges(undefined, quote) }, now())

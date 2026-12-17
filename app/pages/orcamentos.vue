@@ -59,7 +59,7 @@ const quoteSaving = useQuoteSaving({
   notify: title => toast.add({ title, color: 'success', icon: 'i-lucide-check' }),
   openWindow
 })
-const { saving, showErrors, failure, notCleared, customerErrors, quoteError, blockedLink } = quoteSaving
+const { saving, showErrors, failure, notCleared, customerErrors, quoteError, blockedLink, lastSaved } = quoteSaving
 const simulation = useTemplateRef<HTMLElement>('simulation')
 
 async function save(send: boolean) {
@@ -209,6 +209,23 @@ function onQuoteUnchanged(quote: Quote) {
                   rel="noopener noreferrer"
                   class="inline-flex min-h-11 items-center font-medium text-primary underline"
                 >Abrir WhatsApp</a>
+              </template>
+            </UAlert>
+            <UAlert
+              v-if="lastSaved"
+              role="status"
+              color="success"
+              variant="subtle"
+              icon="i-lucide-file-check"
+              :title="`Orçamento ${lastSaved.number} salvo. Envie ou baixe o PDF:`"
+              :close="{ size: 'xl' }"
+              @update:open="lastSaved = null"
+            >
+              <template #description>
+                <QuotesQuotePdfActions
+                  :quote="lastSaved"
+                  class="mt-2"
+                />
               </template>
             </UAlert>
             <QuotesQuoteActions

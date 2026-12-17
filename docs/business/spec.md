@@ -140,6 +140,12 @@ Rules:
 - Recorded by the server in the same save as the change, never edited. Customer name, phone and email are never copied into history: only which of them changed.
 - A deleted item or model keeps its history, but there is no screen for deleted records yet.
 
+### Dados da loja and quote PDF (step 10)
+
+- **Dados da loja** (`/loja`, store admins only): name on the quote (required), CNPJ or CPF, phone/WhatsApp, e-mail, address, site or social profile, logo (PNG/JPG, Firebase Storage), validity in days (1–365, default 7), default notes (≤ 1 000 characters) and the PDF colour (5 fixed options). A live preview of the PDF sits beside the form (below it on phones). Generic for any kind of store: nothing trade-specific.
+- A new quote stores **Válido até** (save date + the store's days) and the store's notes at its first save; later changes to the store defaults do not change it. Quotes saved before step 10 use the current defaults on their PDF.
+- **Enviar PDF / Baixar PDF**: in the saved quote dialog and after saving a quote. Phones and tablets share the file (WhatsApp, e-mail, any app); computers download it. The PDF is made on the device; its file name is `Orcamento-<n>.pdf`, without customer data. "Salvar e enviar" still opens WhatsApp with the text summary.
+
 ### Responsiveness
 
 Every screen and dialog works on phone (~390 px), tablet (768–1024 px) and desktop (≥ 1280 px): fluid layout (flex/grid, no fixed pixel widths that overflow the screen), no horizontal page scroll (wide tables scroll inside their own box), touch targets ≥ 44 px, and text readable without zooming.

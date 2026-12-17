@@ -1,9 +1,9 @@
 # Feature spec — Step 10: Store profile and quote PDF
 
-- Status: **draft** 2026-12-17 (TJ brainstorming; waiting for approval of the assumptions below).
+- Status: **approved** 2026-12-17 ("Implemente", after the PDF mockup and the "Dados da loja" canvas). Changes on approval: the logo goes to **Firebase Storage** (structure ready, bucket configured later; decision 5) and the store picks a **PDF colour** (decision 13). Implemented on `feat/store-profile-and-quote-pdf`.
 - Depends on: step 9 (`docs/features/09-per-meter-and-item-quantities.md`, PR #21) — the PDF lists items with their own quantity and measures. Implementation starts after PR #21 is merged into `dev`.
 - Builds on: step 7 (stores and roles, ADR 0007), step 8 (permissions and history, ADR 0008), the WhatsApp send of step 5.
-- Will need: an ADR (PDF generated in the browser; logo stored in Firestore), updates to `docs/business/spec.md`, `docs/architecture/overview.md`, `docs/api/`.
+- ADR: `docs/decisions/0009-quote-pdf-and-store-files.md` (PDF in the browser; logo in Cloud Storage), updates to `docs/business/spec.md`, `docs/architecture/overview.md`, `docs/api/`.
 
 ## Problem and outcome
 
@@ -25,13 +25,14 @@ Done means:
 | 2 | Sending | Phone/tablet: Web Share API with the file (`navigator.share({ files })`); the person picks WhatsApp, e-mail or any app. Where sharing files is not supported (most computers): the PDF is **downloaded** and WhatsApp opens with the text, as today. |
 | 3 | Buttons | Saved quotes: **"Enviar PDF"** and **"Baixar PDF"**. After "Salvar e enviar": the same choice plus the current "Enviar texto pelo WhatsApp". |
 | 4 | Store data fields | Shown name (default: the store name), **CNPJ ou CPF**, phone/WhatsApp, e-mail, address (one free-text field), website or social profile (one field), logo. All optional except the shown name. No trade-specific fields. |
-| 5 | Logo | PNG or JPEG only (**no SVG**: it can carry scripts). Resized in the browser to at most 400 × 400 px and re-encoded; at most 150 KB after resizing; kept in Firestore with the profile (no Firebase Storage for now). |
+| 5 | Logo | PNG or JPEG only (**no SVG**: it can carry scripts). Resized in the browser to at most 400 × 400 px and re-encoded; at most 150 KB after resizing. **Kept in Firebase Storage** (`stores/{storeId}/logo`), uploaded and read only through the API; until the bucket is configured (`NUXT_FIREBASE_STORAGE_BUCKET`) uploads answer `503 logoUnavailable` and the screen says so. |
 | 6 | Validity | A store default in days (1–365, default **7**). On each save the quote stores its **"Válido até"** date (save date + default days), so an old quote's PDF does not change when the default changes. |
 | 7 | Notes | One store default text, up to 1 000 characters (payment terms, warranty, delivery… each store writes its own). **Copied into the quote on its first save**, like the validity, so old PDFs stay the same. |
 | 8 | Editing per quote | **Out of scope** in this step: validity and notes come from the store defaults. Possible follow-up: edit them in the quote editor. |
 | 9 | Who edits store data | **Store admins** ("Dados da loja", in the menu next to "Equipe"). Employees see the data only through the PDF. The platform admin never edits it. |
 | 10 | Header data in old quotes | Logo, name and contacts come from the **current** store profile (a store that changes phone wants the new one on every PDF). Only validity and notes are frozen per quote. |
 | 11 | History | Store data changes are **not** recorded in the history panel in this step. |
+| 13 | PDF colour | One of 5 fixed colours (verde-azulado, azul, vinho, laranja, grafite), default verde-azulado. A fixed palette keeps every PDF readable. |
 | 12 | Personal data | The PDF has the customer's name, phone and e-mail. File name **without** customer data: `Orcamento-<number>.pdf`. Nothing from the PDF or profile is logged. |
 
 ## Behaviour
@@ -61,17 +62,18 @@ Quotes saved before this step have no "Válido até" or notes: the PDF uses the 
 
 ## Data and API (to report — CLAUDE.md)
 
-- **Firestore**: new document `stores/{storeId}/settings/profile` `{ displayName, document?, phone?, email?, address?, website?, logoDataUrl?, validityDays, defaultNotes?, revision, updatedAt, updatedBy }`.
+- **Firestore**: new document `stores/{storeId}/settings/profile` `{ displayName, document, phone, email, address, website, validityDays, defaultNotes, pdfColor, hasLogo, revision, updatedAt, updatedBy }` (empty texts as `''`; document and phone as digits).
+- **Storage**: `stores/{storeId}/logo` (PNG/JPEG), private; rules in `firebase/storage.rules` deny every browser.
 - **Quotes**: new optional fields `validUntil` (`YYYY-MM-DD`) and `notes` (string ≤ 1 000), set by the **server** on the first save from the profile (clients cannot send them; `400 badRequest` if they do). Old quotes stay readable.
-- **API**: `GET /api/store/profile` (any member), `PUT /api/store/profile` (admin; body = profile fields + `revision`; errors `400 invalid` with field errors, `403 forbidden`, `409 conflict`). `GET /api/quotes` returns `validUntil`/`notes` when present.
+- **API**: `GET /api/store/profile` → `{ profile, logoUploads }` (any member); `PUT /api/store/profile` (admin; body = every profile field + `revision`; errors `400 badRequest`, `400 invalid` with field errors, `403 forbidden`, `409 conflict`); `GET /api/store/logo` → `{ dataUrl }` or `404 notFound` (any member); `PUT /api/store/logo` `{ dataUrl }` (admin; `400 invalid { errors: { logo } }`, `503 logoUnavailable`); `DELETE /api/store/logo` (admin). `GET /api/quotes` returns `validUntil`/`notes` when present.
 - **Draft `localStorage`**: unchanged.
 - **Security**: logo validated on the server too (data URL prefix `data:image/png;base64,` or `data:image/jpeg;base64,`, decoded size ≤ 150 KB, magic bytes checked). Texts are rendered as text in the PDF and screens (no `v-html`). The store's own CNPJ/CPF, phone and e-mail are business data shown on every PDF; still never logged.
 
 ## Out of scope
 
-Editing validity/notes per quote; e-mail sending from the server; WhatsApp Business API; PDF templates or colours per store; store data history; Firebase Storage.
+Editing validity/notes per quote; e-mail sending from the server; WhatsApp Business API; PDF templates; store data history.
 
 ## Open questions
 
-- Keep the "Gerado com OrcaFlex" footer?
-- Should employees be able to edit store data?
+- Keep the "Gerado com OrcaFlex" footer? (kept for now)
+- Employees editing store data: **no**, admins only (confirmed 2026-12-17).

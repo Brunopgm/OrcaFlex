@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// Store files (step 10, ADR 0009): logos are written and read only by the server (Admin SDK,
+// which bypasses these rules). Browsers never reach the bucket directly.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

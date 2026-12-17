@@ -21,6 +21,9 @@ export function emptyDraft(): Draft {
  * Validates stored quotes (untrusted) and returns clean copies, or null when anything is
  * missing, invalid or inconsistent (including a stored total that doesn't match the lines).
  */
+/** Longest store notes copied into a quote (the store profile's limit). */
+const MAX_QUOTE_NOTES = 1000
+
 export function parseQuotes(data: unknown): Quote[] | null {
   if (!isFields(data) || !Array.isArray(data.quotes)) return null
 
@@ -116,6 +119,15 @@ function parseQuote(raw: unknown): Quote | null {
   if (Object.keys(quoteInputErrors({ customer, lines })).length > 0) return null
   if (quoteTotal(lines.map(line => priceLine(line)!.subtotalCents)).totalCents !== totalCents) return null
   const quote: Quote = { id, number, createdAt, customer, lines, totalCents, revision }
+  const { validUntil, notes } = raw
+  if (validUntil !== undefined) {
+    if (!isText(validUntil) || !/^\d{4}-\d{2}-\d{2}$/.test(validUntil)) return null
+    quote.validUntil = validUntil
+  }
+  if (notes !== undefined) {
+    if (!isText(notes) || notes.length > MAX_QUOTE_NOTES) return null
+    quote.notes = notes
+  }
   if (raw.createdBy !== undefined) {
     const createdBy = parseCreator(raw.createdBy)
     if (!createdBy) return null
