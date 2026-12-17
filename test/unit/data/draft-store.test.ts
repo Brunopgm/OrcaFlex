@@ -19,7 +19,7 @@ describe('draft store', () => {
   })
 
   it('never writes over a draft saved by a newer app version', async () => {
-    const raw = JSON.stringify({ version: 2, data: { from: 'a newer app' } })
+    const raw = JSON.stringify({ version: 3, data: { from: 'a newer app' } })
     storage.values.set(DRAFT_KEY, raw)
     const store = createLocalDraftStore({ storage })
     expect(await store.load()).toEqual({ status: 'newerVersion', draft: emptyDraft() })
@@ -29,7 +29,7 @@ describe('draft store', () => {
   })
 
   it('erases the draft and its backup on sign-out, even when saving is off', async () => {
-    storage.values.set(DRAFT_KEY, JSON.stringify({ version: 2, data: { from: 'a newer app' } }))
+    storage.values.set(DRAFT_KEY, JSON.stringify({ version: 3, data: { from: 'a newer app' } }))
     storage.values.set(DRAFT_BACKUP_KEY, '{"customer":{"name":"Maria Souza"}}')
     storage.values.set('orcaflex.other', 'untouched')
     const store = createLocalDraftStore({ storage })

@@ -3,6 +3,11 @@ import { emptyDraft, parseDraft, parseQuotes } from '#shared/quotes/parse'
 import type { Quote } from '#shared/quotes/types'
 import { draftWithLine, padraoLine } from './fixtures'
 
+function withoutGlassWidth() {
+  const line = padraoLine()
+  return { ...line, items: line.items.map((item, at) => at === 0 ? { ...item, widthCm: undefined } : item) }
+}
+
 const quote = (overrides: Partial<Quote> = {}): Quote => ({
   id: 'q1',
   number: 1,
@@ -43,10 +48,20 @@ describe('parseQuotes', () => {
     ['repeated ids', { quotes: [quote(), quote({ number: 2 })] }],
     ['a bad date', { quotes: [quote({ createdAt: 'ontem' })] }],
     ['a formatted phone', { quotes: [quote({ customer: { name: 'Maria', phone: '(11) 90000-0001' } })] }],
-    ['a line without measurements', { quotes: [quote({ lines: [{ ...padraoLine(), widthCm: undefined }] })] }],
+    ['an item without measurements', { quotes: [quote({ lines: [withoutGlassWidth()] })] }],
+    ['a width on a per-unit item', { quotes: [quote({ lines: [{ ...padraoLine(), items: padraoLine().items.map((item, at) => at === 1 ? { ...item, widthCm: 100 } : item) }] })] }],
     ['revision 0', { quotes: [quote({ revision: 0 })] }]
   ])('rejects %s', (_label, data) => {
     expect(parseQuotes(data)).toBeNull()
+  })
+})
+
+describe('parseQuotes, quotes saved before step 9', () => {
+  it('moves the line width × length to its per-m² items (same total)', () => {
+    const { items, ...line } = padraoLine()
+    const legacyItems = items.map(({ widthCm: _w, lengthCm: _l, ...item }) => item)
+    const legacy = { ...quote(), lines: [{ ...line, items: legacyItems, widthCm: 100, lengthCm: 120 }] }
+    expect(parseQuotes({ quotes: [legacy] })).toEqual([quote()])
   })
 })
 
@@ -68,5 +83,14 @@ describe('parseDraft', () => {
     ['an unknown origin', { ...draftWithLine(), lines: [{ ...draftWithLine().lines[0]!, origin: { kind: 'x' } }] }]
   ])('rejects %s', (_label, data) => {
     expect(parseDraft(data)).toBeNull()
+  })
+
+  it('converts a v1 draft line (measures on the line) to per-item measures', () => {
+    const current = draftWithLine().lines[0]!
+    const v1Items = current.items.map(item => ({
+      itemId: item.itemId, name: item.name, pricingUnit: item.pricingUnit, priceCents: item.priceCents, quantity: Number(item.quantityText)
+    }))
+    const v1 = { ...draftWithLine(), lines: [{ ...current, items: v1Items, widthText: '1,', lengthText: '' }] }
+    expect(parseDraft(v1)).toEqual(draftWithLine())
   })
 })

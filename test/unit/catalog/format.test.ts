@@ -13,9 +13,9 @@ describe('catalog display labels', () => {
     expect(priceWithUnit({ pricingUnit: 'perUnit', priceCents: 4500 })).toBe('R$ 45,00 / un')
   })
 
-  it('labels model items, showing per-unit quantities above 1', () => {
+  it('labels model items always as "n × name"', () => {
     const { items, models } = sampleCatalog()
     const stanley = models.find(model => model.id === 'model-stanley')!
-    expect(modelItemLabels(stanley, items)).toEqual(['Vidro A', 'Trilho', 'Roldanas × 4', 'Fechadura/trinco'])
+    expect(modelItemLabels(stanley, items)).toEqual(['1 × Vidro A', '1 × Trilho', '4 × Roldanas', '1 × Fechadura/trinco'])
   })
 })

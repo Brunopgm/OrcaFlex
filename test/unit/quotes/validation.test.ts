@@ -1,3 +1,4 @@
+import { withDraftMeasures, withMeasures } from '../../support/measures'
 import { describe, expect, it } from 'vitest'
 import { CUSTOMER_MESSAGES, customProductErrors, draftLineState, QUOTE_MESSAGES, quoteFromDraft, quoteInputErrors } from '#shared/quotes/validation'
 import { lineFromModel, newDraftLine } from '#shared/quotes/snapshot'
@@ -8,21 +9,17 @@ import { MAX_CENTS } from '#shared/money'
 import type { Draft, DraftLine, QuoteInput } from '#shared/quotes/types'
 
 const catalog = sampleCatalog()
-const padrao = (overrides: Partial<DraftLine> = {}): DraftLine => ({
+const padrao = (overrides: Partial<DraftLine> = {}, widthText = '1,00', lengthText = '1,20'): DraftLine => withDraftMeasures({
   ...newDraftLine(lineFromModel(catalog.models[0]!, catalog.items), 'line-1'),
   quantityText: '2',
-  widthText: '1,00',
-  lengthText: '1,20',
   ...overrides
-})
+}, widthText, lengthText)
 const kitOnly = (overrides: Partial<DraftLine> = {}): DraftLine => ({
   id: 'line-2',
   origin: { kind: 'custom' },
   name: 'Kit avulso',
-  items: [{ itemId: 'item-puxador', name: 'Puxador', pricingUnit: 'perUnit', priceCents: 1800, quantity: 1 }],
+  items: [{ itemId: 'item-puxador', name: 'Puxador', pricingUnit: 'perUnit', priceCents: 1800, quantityText: '1', widthText: '', lengthText: '' }],
   quantityText: '1',
-  widthText: '',
-  lengthText: '',
   ...overrides
 })
 const draft = (overrides: Partial<Draft> = {}): Draft => ({
@@ -36,20 +33,33 @@ describe('draftLineState', () => {
     const state = draftLineState(padrao())
     expect(state.errors).toEqual({})
     expect(state.price).toEqual({ unitCents: 29300, subtotalCents: 58600, overLimit: false })
-    expect(state.line).toEqual({ ...lineFromModel(catalog.models[0]!, catalog.items), id: 'line-1', quantity: 2, widthCm: 100, lengthCm: 120 })
+    expect(state.line).toEqual(withMeasures({ ...lineFromModel(catalog.models[0]!, catalog.items), id: 'line-1', quantity: 2 }, 100, 120))
   })
 
   it('reports each invalid field and has no price', () => {
-    const state = draftLineState(padrao({ quantityText: '0', widthText: '', lengthText: '12' }))
-    expect(state.errors).toEqual({ quantity: QUANTITY_MESSAGES.invalid, width: MEASURE_MESSAGES.required, length: MEASURE_MESSAGES.range })
+    const state = draftLineState(padrao({ quantityText: '0' }, '', '12'))
+    expect(state.errors).toEqual({ quantity: QUANTITY_MESSAGES.invalid, items: { 0: { width: MEASURE_MESSAGES.required, length: MEASURE_MESSAGES.range } } })
     expect(state.price).toBeNull()
     expect(state.line).toBeUndefined()
   })
 
-  it('ignores measurements on lines without per-m² items', () => {
-    const state = draftLineState(kitOnly({ widthText: 'lixo' }))
+  it('ignores measurements typed into per-unit items', () => {
+    const line = kitOnly()
+    const state = draftLineState({ ...line, items: [{ ...line.items[0]!, widthText: 'lixo' }] })
     expect(state.errors).toEqual({})
-    expect(state.line).toEqual({ id: 'line-2', origin: { kind: 'custom' }, name: 'Kit avulso', items: kitOnly().items, quantity: 1 })
+    expect(state.line).toEqual({
+      id: 'line-2', origin: { kind: 'custom' }, name: 'Kit avulso', quantity: 1,
+      items: [{ itemId: 'item-puxador', name: 'Puxador', pricingUnit: 'perUnit', priceCents: 1800, quantity: 1 }]
+    })
+  })
+
+  it('reads item quantities, also of per-m² items, and asks only the length per metre', () => {
+    const line = padrao()
+    const twoPanes = { ...line, items: line.items.map((item, at) => at === 0 ? { ...item, quantityText: '2' } : item) }
+    expect(draftLineState(twoPanes).line?.items[0]).toMatchObject({ quantity: 2, widthCm: 100, lengthCm: 120 })
+
+    const profile = kitOnly({ items: [{ itemId: 'item-perfil', name: 'Perfil', pricingUnit: 'perMeter', priceCents: 2500, quantityText: '1000', widthText: '', lengthText: '' }] })
+    expect(draftLineState(profile).errors).toEqual({ items: { 0: { quantity: QUANTITY_MESSAGES.invalid, length: MEASURE_MESSAGES.required } } })
   })
 
   it('flags a subtotal over the limit', () => {
@@ -86,10 +96,10 @@ describe('quoteFromDraft', () => {
   })
 
   it('requires the phone and reports invalid lines by id', () => {
-    const result = quoteFromDraft(draft({ customer: { name: 'Maria', phone: '', email: '' }, lines: [padrao({ widthText: '' })] }))
+    const result = quoteFromDraft(draft({ customer: { name: 'Maria', phone: '', email: '' }, lines: [padrao({}, '')] }))
     expect(result).toEqual({
       ok: false,
-      errors: { customer: { phone: CUSTOMER_MESSAGES.phoneRequired }, lines: { 'line-1': { width: MEASURE_MESSAGES.required } } }
+      errors: { customer: { phone: CUSTOMER_MESSAGES.phoneRequired }, lines: { 'line-1': { items: { 0: { width: MEASURE_MESSAGES.required } } } } }
     })
   })
 
@@ -121,8 +131,10 @@ describe('quoteInputErrors (untrusted input, e.g. from another client)', () => {
     ['an invalid email', (input: QuoteInput) => { input.customer.email = 'x' }, 'email'],
     ['no lines', (input: QuoteInput) => { input.lines = [] }, 'lines'],
     ['quantity 0', (input: QuoteInput) => { input.lines[0]!.quantity = 0 }, 'lines'],
-    ['a missing width', (input: QuoteInput) => { delete input.lines[0]!.widthCm }, 'lines'],
-    ['a width over 10 m', (input: QuoteInput) => { input.lines[0]!.widthCm = 1001 }, 'lines'],
+    ['a missing width', (input: QuoteInput) => { delete input.lines[0]!.items[0]!.widthCm }, 'lines'],
+    ['a width over 10 m', (input: QuoteInput) => { input.lines[0]!.items[0]!.widthCm = 1001 }, 'lines'],
+    ['a width on a per-unit item', (input: QuoteInput) => { input.lines[0]!.items[1]!.widthCm = 100 }, 'lines'],
+    ['an item quantity of 1000', (input: QuoteInput) => { input.lines[0]!.items[0]!.quantity = 1000 }, 'lines'],
     ['a negative item price', (input: QuoteInput) => { input.lines[0]!.items[0]!.priceCents = -1 }, 'lines'],
     ['a line without items', (input: QuoteInput) => { input.lines[0]!.items = [] }, 'lines'],
     ['a blank line name', (input: QuoteInput) => { input.lines[0]!.name = ' ' }, 'lines'],

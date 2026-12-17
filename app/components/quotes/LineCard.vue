@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { formatBRL } from '#shared/money'
 import { priceWithUnit } from '#shared/catalog/format'
-import { areaLabel, MAX_QUANTITY, MEASURE_MESSAGES, parseMeasure, parseQuantity, QUANTITY_MESSAGES } from '#shared/quotes/measures'
-import { needsMeasurements } from '#shared/quotes/pricing'
-import type { DraftLine, LineItemSnapshot } from '#shared/quotes/types'
+import { areaLabel, MEASURE_MESSAGES, parseMeasure, QUANTITY_MESSAGES } from '#shared/quotes/measures'
+import type { DraftItem, DraftLine } from '#shared/quotes/types'
 import { draftLineState } from '#shared/quotes/validation'
 
 const props = defineProps<{
@@ -17,13 +16,7 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:line': [line: DraftLine], 'remove': [] }>()
 
 const state = computed(() => draftLineState(props.line))
-const hasMeasurements = computed(() => needsMeasurements(props.line.items))
 const isFixed = computed(() => props.line.fixedPriceCents !== undefined)
-
-const width = computed(() => parseMeasure(props.line.widthText))
-const length = computed(() => parseMeasure(props.line.lengthText))
-const area = computed(() => width.value.ok && length.value.ok ? areaLabel(width.value.cm, length.value.cm) : undefined)
-const quantity = computed(() => parseQuantity(props.line.quantityText))
 
 /** Required errors only after a save attempt; format and range errors as soon as something is typed. */
 function visibleError(error: string | undefined, required: string) {
@@ -31,126 +24,111 @@ function visibleError(error: string | undefined, required: string) {
   return error === required && !props.showErrors ? undefined : error
 }
 
-const errors = computed(() => ({
-  quantity: visibleError(state.value.errors.quantity, QUANTITY_MESSAGES.required),
-  width: visibleError(state.value.errors.width, MEASURE_MESSAGES.required),
-  length: visibleError(state.value.errors.length, MEASURE_MESSAGES.required)
-}))
+const lineQuantityError = computed(() => visibleError(state.value.errors.quantity, QUANTITY_MESSAGES.required))
 
-function update(field: 'quantityText' | 'widthText' | 'lengthText', value: string | number) {
-  emit('update:line', { ...props.line, [field]: String(value) })
+function itemErrors(index: number) {
+  const errors = state.value.errors.items?.[index] ?? {}
+  return {
+    quantity: visibleError(errors.quantity, QUANTITY_MESSAGES.required),
+    width: visibleError(errors.width, MEASURE_MESSAGES.required),
+    length: visibleError(errors.length, MEASURE_MESSAGES.required)
+  }
 }
 
-/** Steps a valid quantity within 1–999; an invalid one becomes 1. */
-function step(delta: number) {
-  const next = quantity.value.ok ? quantity.value.value + delta : 1
-  update('quantityText', String(Math.min(MAX_QUANTITY, Math.max(1, next))))
+function updateLine(value: string) {
+  emit('update:line', { ...props.line, quantityText: value })
 }
 
-function itemPrice(item: LineItemSnapshot) {
-  if (item.pricingUnit === 'perSquareMeter') return area.value ? `${priceWithUnit(item)} · ${area.value}` : priceWithUnit(item)
-  return item.quantity > 1 ? `${item.quantity} × ${formatBRL(item.priceCents)}` : formatBRL(item.priceCents)
+function updateItem(index: number, field: 'quantityText' | 'widthText' | 'lengthText', value: string | number) {
+  const items = props.line.items.map((item, at) => at === index ? { ...item, [field]: String(value) } : item)
+  emit('update:line', { ...props.line, items })
 }
 
-const glassName = computed(() => props.line.items.find(item => item.pricingUnit === 'perSquareMeter')?.name)
+/** "1,20 m²" once both measures of a per-m² item are valid. */
+function itemArea(item: DraftItem) {
+  const width = parseMeasure(item.widthText)
+  const length = parseMeasure(item.lengthText)
+  return width.ok && length.ok ? areaLabel(width.cm, length.cm) : undefined
+}
+
+/** Title of an item: always "n × name" (step 9). */
+function itemTitle(item: DraftItem) {
+  return `${item.quantityText.trim() || '?'} × ${item.name}`
+}
 </script>
 
 <template>
   <article
-    class="grid gap-4 rounded-lg border border-default bg-default p-4 lg:grid-cols-[1fr_minmax(0,22rem)]"
+    class="flex flex-col gap-4 rounded-lg border border-default bg-default p-4"
     :aria-label="line.name"
   >
-    <div class="flex min-w-0 flex-col gap-3">
-      <div class="flex items-start justify-between gap-2">
-        <div class="min-w-0">
-          <h3 class="font-semibold break-words text-highlighted">
-            {{ line.name }}
-          </h3>
-          <p
-            v-if="isFixed"
-            class="text-sm text-muted"
-          >
-            Preço fechado do modelo: {{ formatBRL(line.fixedPriceCents!) }} por unidade.
-          </p>
-        </div>
-        <UButton
-          v-if="!hideRemove"
-          icon="i-lucide-trash-2"
-          color="error"
-          variant="ghost"
-          size="xl"
-          square
-          :aria-label="`Remover ${line.name}`"
-          @click="emit('remove')"
-        />
-      </div>
-      <ul
-        class="flex flex-col divide-y divide-default text-sm"
-        :aria-label="`Itens de ${line.name}`"
-      >
-        <li
-          v-for="item in line.items"
-          :key="item.itemId"
-          class="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2"
+    <div class="flex items-start justify-between gap-2">
+      <div class="min-w-0">
+        <h3 class="font-semibold break-words text-highlighted">
+          {{ line.name }}
+        </h3>
+        <p
+          v-if="isFixed"
+          class="text-sm text-muted"
         >
-          <span class="break-words text-default">{{ item.name }}</span>
-          <span class="text-muted">{{ itemPrice(item) }}</span>
-        </li>
-      </ul>
+          Preço fechado do modelo: {{ formatBRL(line.fixedPriceCents!) }} por unidade.
+        </p>
+      </div>
+      <UButton
+        v-if="!hideRemove"
+        icon="i-lucide-trash-2"
+        color="error"
+        variant="ghost"
+        size="xl"
+        square
+        :aria-label="`Remover ${line.name}`"
+        @click="emit('remove')"
+      />
     </div>
 
-    <div class="flex flex-col gap-4 rounded-lg bg-muted p-3">
-      <UFormField
-        label="Quantidade"
-        :error="errors.quantity"
+    <ul
+      class="flex flex-col divide-y divide-default text-sm"
+      :aria-label="`Itens de ${line.name}`"
+    >
+      <li
+        v-for="(item, index) in line.items"
+        :key="item.itemId"
+        class="flex flex-col gap-3 py-3"
+        :aria-label="item.name"
       >
-        <div class="flex items-center gap-2">
-          <UButton
-            icon="i-lucide-minus"
-            color="neutral"
-            variant="outline"
-            size="xl"
-            square
-            aria-label="Diminuir quantidade"
-            :disabled="!quantity.ok || quantity.value <= 1"
-            @click="step(-1)"
-          />
-          <UInput
-            :model-value="line.quantityText"
-            name="quantity"
-            size="xl"
-            inputmode="numeric"
-            maxlength="3"
-            autocomplete="off"
-            class="w-20"
-            :ui="{ base: 'text-center' }"
-            @update:model-value="update('quantityText', $event)"
-          />
-          <UButton
-            icon="i-lucide-plus"
-            color="neutral"
-            variant="outline"
-            size="xl"
-            square
-            aria-label="Aumentar quantidade"
-            :disabled="quantity.ok && quantity.value >= MAX_QUANTITY"
-            @click="step(1)"
-          />
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div class="min-w-0">
+            <p class="font-medium break-words text-default">
+              {{ itemTitle(item) }}
+            </p>
+            <p class="text-muted">
+              {{ priceWithUnit(item) }}
+            </p>
+          </div>
+          <UFormField :error="itemErrors(index).quantity">
+            <QuotesQuantityStepper
+              :model-value="item.quantityText"
+              :name="`item-quantity-${index}`"
+              :label="`quantidade de ${item.name}`"
+              size="md"
+              @update:model-value="updateItem(index, 'quantityText', $event)"
+            />
+          </UFormField>
         </div>
-      </UFormField>
 
-      <template v-if="hasMeasurements">
-        <p class="text-sm font-medium text-default">
-          {{ glassName }} (cada unidade)
-        </p>
-        <div class="grid grid-cols-2 gap-3">
+        <div
+          v-if="item.pricingUnit !== 'perUnit'"
+          class="grid gap-3"
+          :class="item.pricingUnit === 'perSquareMeter' ? 'grid-cols-2' : 'grid-cols-1'"
+        >
           <UFormField
+            v-if="item.pricingUnit === 'perSquareMeter'"
             label="Largura"
-            :error="errors.width"
+            :error="itemErrors(index).width"
           >
             <UInput
-              :model-value="line.widthText"
-              name="width"
+              :model-value="item.widthText"
+              :name="`width-${index}`"
               size="xl"
               inputmode="decimal"
               placeholder="0,00"
@@ -158,7 +136,7 @@ const glassName = computed(() => props.line.items.find(item => item.pricingUnit 
               autocomplete="off"
               class="w-full"
               :ui="{ trailing: 'pointer-events-none' }"
-              @update:model-value="update('widthText', $event)"
+              @update:model-value="updateItem(index, 'widthText', $event)"
             >
               <template #trailing>
                 <span class="text-sm text-muted">m</span>
@@ -167,11 +145,11 @@ const glassName = computed(() => props.line.items.find(item => item.pricingUnit 
           </UFormField>
           <UFormField
             label="Comprimento"
-            :error="errors.length"
+            :error="itemErrors(index).length"
           >
             <UInput
-              :model-value="line.lengthText"
-              name="length"
+              :model-value="item.lengthText"
+              :name="`length-${index}`"
               size="xl"
               inputmode="decimal"
               placeholder="0,00"
@@ -179,24 +157,40 @@ const glassName = computed(() => props.line.items.find(item => item.pricingUnit 
               autocomplete="off"
               class="w-full"
               :ui="{ trailing: 'pointer-events-none' }"
-              @update:model-value="update('lengthText', $event)"
+              @update:model-value="updateItem(index, 'lengthText', $event)"
             >
               <template #trailing>
                 <span class="text-sm text-muted">m</span>
               </template>
             </UInput>
           </UFormField>
+          <p
+            v-if="item.pricingUnit === 'perSquareMeter'"
+            data-testid="area"
+            class="col-span-2 flex justify-between rounded-md bg-muted px-3 py-2"
+          >
+            <span class="text-muted">Área de cada peça</span>
+            <span class="font-medium text-default">{{ itemArea(item) ?? '—' }}</span>
+          </p>
         </div>
-        <p
-          data-testid="area"
-          class="flex justify-between rounded-md bg-default px-3 py-2 text-sm"
-        >
-          <span class="text-muted">Área calculada</span>
-          <span class="font-medium text-default">{{ area ?? '—' }}</span>
-        </p>
-      </template>
+      </li>
+    </ul>
 
-      <dl class="flex flex-col gap-1 text-sm">
+    <div class="flex flex-col items-center gap-3 rounded-lg bg-muted p-3">
+      <UFormField
+        label="Quantidade deste produto"
+        :error="lineQuantityError"
+        :ui="{ root: 'flex flex-col items-center', label: 'text-center' }"
+      >
+        <QuotesQuantityStepper
+          :model-value="line.quantityText"
+          name="quantity"
+          label="quantidade deste produto"
+          @update:model-value="updateLine"
+        />
+      </UFormField>
+
+      <dl class="flex w-full flex-col gap-1 text-sm">
         <div
           data-testid="unit-price"
           class="flex justify-between gap-2"

@@ -12,8 +12,8 @@ describe('ModelPicker', () => {
     const rows = wrapper.findAll('[data-testid="model-option"]')
     expect(rows).toHaveLength(catalog.models.length)
     expect(rows[0]!.text()).toContain('Janela Padrão')
-    expect(rows[0]!.text()).toContain('Vidro A · Kit de instalação padrão · Fechadura/trinco')
-    expect(wrapper.text()).toContain('Roldanas × 4')
+    expect(rows[0]!.text()).toContain('1 × Vidro A · 1 × Kit de instalação padrão · 1 × Fechadura/trinco')
+    expect(wrapper.text()).toContain('4 × Roldanas')
   })
 
   it('emits a frozen product for the chosen model, every time it is chosen', async () => {

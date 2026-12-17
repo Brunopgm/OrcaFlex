@@ -35,7 +35,7 @@ test('shows the saved catalog with prices and model items', async ({ page }) => 
 
   await page.getByRole('tab', { name: 'Modelos (4)' }).click()
   const stanley = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Janela Stanley', exact: true }) })
-  await expect(stanley.getByRole('listitem').filter({ hasText: 'Roldanas × 4' })).toBeVisible()
+  await expect(stanley.getByRole('listitem').filter({ hasText: '4 × Roldanas' })).toBeVisible()
 })
 
 test('the items table scrolls inside its own box, not the page', async ({ page }) => {

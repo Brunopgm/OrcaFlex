@@ -38,21 +38,26 @@ function origin(value: unknown): LineOrigin | null {
 }
 
 function item(value: unknown): LineItemSnapshot | null {
-  if (!isFields(value) || !hasOnly(value, ['itemId', 'name', 'pricingUnit', 'priceCents', 'quantity'])) return null
-  const { itemId, name, pricingUnit, priceCents, quantity } = value
+  // Step 9: each item carries its own measures (per-m² width and length, per-metre length).
+  if (!isFields(value) || !hasOnly(value, ['itemId', 'name', 'pricingUnit', 'priceCents', 'quantity', 'widthCm', 'lengthCm'])) return null
+  const { itemId, name, pricingUnit, priceCents, quantity, widthCm, lengthCm } = value
   if (!isId(itemId) || typeof name !== 'string' || typeof pricingUnit !== 'string') return null
-  if (!isNumber(priceCents) || !isNumber(quantity)) return null
-  return { itemId, name, pricingUnit: pricingUnit as LineItemSnapshot['pricingUnit'], priceCents, quantity }
+  if (!isNumber(priceCents) || !isNumber(quantity) || !isOptionalNumber(widthCm) || !isOptionalNumber(lengthCm)) return null
+  const parsed: LineItemSnapshot = { itemId, name, pricingUnit: pricingUnit as LineItemSnapshot['pricingUnit'], priceCents, quantity }
+  if (widthCm !== undefined) parsed.widthCm = widthCm
+  if (lengthCm !== undefined) parsed.lengthCm = lengthCm
+  return parsed
 }
 
-const LINE_KEYS = ['id', 'origin', 'name', 'items', 'fixedPriceCents', 'quantity', 'widthCm', 'lengthCm'] as const
+// Line-level widthCm/lengthCm (before step 9) are refused: measures belong to each item.
+const LINE_KEYS = ['id', 'origin', 'name', 'items', 'fixedPriceCents', 'quantity'] as const
 
 function line(value: unknown): QuoteLine | null {
   if (!isFields(value) || !hasOnly(value, LINE_KEYS)) return null
-  const { id, name, items, fixedPriceCents, quantity, widthCm, lengthCm } = value
+  const { id, name, items, fixedPriceCents, quantity } = value
   const lineOrigin = origin(value.origin)
   if (!isId(id) || !lineOrigin || typeof name !== 'string' || !isNumber(quantity)) return null
-  if (!isOptionalNumber(fixedPriceCents) || !isOptionalNumber(widthCm) || !isOptionalNumber(lengthCm)) return null
+  if (!isOptionalNumber(fixedPriceCents)) return null
   if (!Array.isArray(items) || items.length > MAX_ITEMS_PER_LINE) return null
 
   const snapshots: LineItemSnapshot[] = []
@@ -64,8 +69,6 @@ function line(value: unknown): QuoteLine | null {
 
   const parsed: QuoteLine = { id, origin: lineOrigin, name, items: snapshots, quantity }
   if (fixedPriceCents !== undefined) parsed.fixedPriceCents = fixedPriceCents
-  if (widthCm !== undefined) parsed.widthCm = widthCm
-  if (lengthCm !== undefined) parsed.lengthCm = lengthCm
   return parsed
 }
 

@@ -5,10 +5,14 @@ export interface LineItemSnapshot {
   itemId: string
   name: string
   pricingUnit: PricingUnit
-  /** Price per m² or per unit, in cents. */
+  /** Price per m², per metre or per unit, in cents. */
   priceCents: number
-  /** Per-unit quantity inside one product (always 1 for per-m² items). */
+  /** Units (per-unit items) or pieces with the same measures (per-m² and per-metre items) in one product, 1–999. */
   quantity: number
+  /** Per-m² items in a quote: width of each piece, whole centimetres (step 9). */
+  widthCm?: number
+  /** Per-m² items: length of each piece; per-metre items: length of each piece. Whole centimetres. */
+  lengthCm?: number
 }
 
 export type LineOrigin = { kind: 'model', modelId: string } | { kind: 'custom' }
@@ -25,11 +29,8 @@ export interface LineProduct {
 /** A product line of a saved quote. */
 export interface QuoteLine extends LineProduct {
   id: string
-  /** Whole number from 1 to 999. */
+  /** How many identical products, 1 to 999. Measures belong to each item (step 9). */
   quantity: number
-  /** Present when the line has a per-m² item. Integer centimetres. */
-  widthCm?: number
-  lengthCm?: number
 }
 
 export interface Customer {
@@ -65,12 +66,20 @@ export interface QuoteInput {
   lines: QuoteLine[]
 }
 
-/** A product line of the quote being built, with quantity and measurements as typed. */
-export interface DraftLine extends LineProduct {
-  id: string
+/** An item of a product being built: its snapshot with quantity and measures as typed. */
+export interface DraftItem extends Omit<LineItemSnapshot, 'quantity' | 'widthCm' | 'lengthCm'> {
   quantityText: string
+  /** Per-m² items only; '' otherwise. */
   widthText: string
+  /** Per-m² and per-metre items; '' for per-unit items. */
   lengthText: string
+}
+
+/** A product line of the quote being built, with quantities and measures as typed. */
+export interface DraftLine extends Omit<LineProduct, 'items'> {
+  id: string
+  items: DraftItem[]
+  quantityText: string
 }
 
 /** The quote being built, as on screen (fields as typed). */

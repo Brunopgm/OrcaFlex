@@ -65,8 +65,20 @@ export function modelChanges(before: Model | undefined, after: Model, items: rea
 const linePart = (line: QuoteLine): Part => ({
   key: line.id,
   name: line.name,
-  values: { quantity: line.quantity, widthCm: line.widthCm ?? null, lengthCm: line.lengthCm ?? null }
+  values: { quantity: line.quantity, widthCm: null, lengthCm: null }
 })
+
+/**
+ * Items of the lines kept from `before` to `after` (step 9: each item has its own quantity and
+ * measures), named "Product · Item". Items of added or removed lines are not listed again.
+ */
+function itemParts(lines: QuoteLine[], kept: Set<string>): Part[] {
+  return lines.filter(line => kept.has(line.id)).flatMap(line => line.items.map(item => ({
+    key: `${line.id}/${item.itemId}`,
+    name: `${line.name} · ${item.name}`,
+    values: { quantity: item.quantity, widthCm: item.widthCm ?? null, lengthCm: item.lengthCm ?? null }
+  })))
+}
 
 /** Customer changes are recorded by field name only: their values are personal data. */
 export function quoteChanges(before: Quote | undefined, after: Pick<Quote, 'customer' | 'lines' | 'totalCents'>): HistoryChange[] {
@@ -77,6 +89,9 @@ export function quoteChanges(before: Quote | undefined, after: Pick<Quote, 'cust
       if ((before.customer[name] ?? '') !== (after.customer[name] ?? '')) changes.push({ kind: 'customer', field: name })
     }
   }
-  parts(changes, (before?.lines ?? []).map(linePart), after.lines.map(linePart))
+  const beforeLines = before?.lines ?? []
+  parts(changes, beforeLines.map(linePart), after.lines.map(linePart))
+  const kept = new Set(beforeLines.map(line => line.id).filter(id => after.lines.some(line => line.id === id)))
+  parts(changes, itemParts(beforeLines, kept), itemParts(after.lines, kept))
   return changes
 }

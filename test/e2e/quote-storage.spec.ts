@@ -1,7 +1,7 @@
 import { expect, test } from './helpers/test'
 import type { BrowserContext, Page } from '@playwright/test'
 import { sampleCatalog } from '../support/sample-catalog'
-import { lineFromModel, newDraftLine } from '../../shared/quotes/snapshot'
+import { lineFromModel } from '../../shared/quotes/snapshot'
 import { storedQuotes } from './helpers/backend'
 
 // The quote being built stays in this browser (orcaflex.draft); saved quotes go to the server.
@@ -9,11 +9,14 @@ import { storedQuotes } from './helpers/backend'
 const DRAFT_KEY = 'orcaflex.draft'
 const DRAFT_BACKUP_KEY = 'orcaflex.draft.backup'
 
-/** Fictitious customer only: Maria Souza, 2 × Janela Padrão 1,00 × 1,20 m = R$ 586,00. */
+/**
+ * Fictitious customer only: Maria Souza, 2 × Janela Padrão 1,00 × 1,20 m = R$ 586,00.
+ * Stored as a v1 draft (one width × length on the line, before step 9): the app converts it on read.
+ */
 function validDraftValue() {
   const catalog = sampleCatalog()
   const padrao = catalog.models.find(model => model.id === 'model-padrao')!
-  const line = { ...newDraftLine(lineFromModel(padrao, catalog.items), 'line-padrao'), quantityText: '2', widthText: '1,00', lengthText: '1,20' }
+  const line = { ...lineFromModel(padrao, catalog.items), id: 'line-padrao', quantityText: '2', widthText: '1,00', lengthText: '1,20' }
   return JSON.stringify({ version: 1, data: { customer: { name: 'Maria Souza', phone: '(11) 90000-0001', email: '' }, lines: [line] } })
 }
 

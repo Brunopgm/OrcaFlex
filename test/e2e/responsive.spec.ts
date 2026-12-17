@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 import { sampleCatalog } from '../support/sample-catalog'
 import { lineFromCustom, lineFromModel, newDraftLine } from '../../shared/quotes/snapshot'
 import { expectResponsive } from './helpers/responsive'
+import { withDraftMeasures } from '../support/measures'
 
 async function openCadastros(page: Page) {
   await page.goto('/cadastros')
@@ -84,7 +85,7 @@ const LONG_NAME = 'Janela'.padEnd(80, 'X')
 function draftWithLines() {
   const catalog = sampleCatalog()
   const padrao = catalog.models.find(model => model.id === 'model-padrao')!
-  const modelLine = { ...newDraftLine(lineFromModel(padrao, catalog.items), 'line-model'), quantityText: '2', widthText: '1,00', lengthText: '1,20' }
+  const modelLine = withDraftMeasures({ ...newDraftLine(lineFromModel(padrao, catalog.items), 'line-model'), quantityText: '2' }, '1,00', '1,20')
   const perUnitLine = newDraftLine(lineFromCustom('Kit de roldanas', [{ itemId: 'item-roldanas', quantity: 4 }, { itemId: 'item-puxador', quantity: 1 }], catalog.items), 'line-per-unit')
   const customLine = {
     ...newDraftLine(lineFromCustom(LONG_NAME, [{ itemId: 'item-vidro-b', quantity: 1 }, { itemId: 'item-puxador', quantity: 2 }], catalog.items), 'line-custom'),

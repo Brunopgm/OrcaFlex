@@ -56,9 +56,8 @@ function toInput(): ModelInput {
     name: name.value,
     items: entries.value.map(entry => ({
       itemId: entry.itemId,
-      quantity: itemById(entry.itemId)?.pricingUnit === 'perSquareMeter'
-        ? 1
-        : /^\d+$/.test(entry.quantityText.trim()) ? Number(entry.quantityText) : Number.NaN
+      // Every unit has a quantity (step 9): pieces of a measured item, units of the others.
+      quantity: /^\d+$/.test(entry.quantityText.trim()) ? Number(entry.quantityText) : Number.NaN
     })),
     fixedPriceCents: fixed === '' ? undefined : parseBRL(fixed) ?? Number.NaN
   }
@@ -124,12 +123,7 @@ async function submit() {
               data-testid="model-item-name"
               class="min-w-0 flex-1 text-sm break-words"
             >{{ itemById(entry.itemId)?.name ?? 'Item removido' }}</span>
-            <span
-              v-if="itemById(entry.itemId)?.pricingUnit === 'perSquareMeter'"
-              class="text-sm text-muted"
-            >por m²</span>
             <UInput
-              v-else
               v-model="entry.quantityText"
               :name="`quantity-${entry.itemId}`"
               :aria-label="`Quantidade de ${itemById(entry.itemId)?.name ?? 'item'}`"

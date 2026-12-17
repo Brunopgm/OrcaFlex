@@ -68,13 +68,16 @@ describe('quoteChanges', () => {
 
   it('reports total, measurement and line changes', () => {
     const before = quote()
-    const line = { ...before.lines[0]!, widthCm: 110 }
+    const kept = before.lines[0]!
+    const line = { ...kept, items: kept.items.map((item, at) => at === 0 ? { ...item, widthCm: 110, quantity: 2 } : item) }
     const added = padraoLine('line-2')
     const changes = quoteChanges(before, { customer: before.customer, lines: [line, added], totalCents: 99900 })
+    const glass = `${line.name} · ${line.items[0]!.name}`
     expect(changes).toEqual([
       { kind: 'field', field: 'totalCents', from: 58600, to: 99900 },
-      { kind: 'partChanged', name: line.name, field: 'widthCm', from: 100, to: 110 },
-      { kind: 'partAdded', name: added.name, quantity: 2 }
+      { kind: 'partAdded', name: added.name, quantity: 2 },
+      { kind: 'partChanged', name: glass, field: 'quantity', from: 1, to: 2 },
+      { kind: 'partChanged', name: glass, field: 'widthCm', from: 100, to: 110 }
     ])
   })
 

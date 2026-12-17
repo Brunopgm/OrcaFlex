@@ -51,3 +51,25 @@ export function parseQuantity(text: string): Parsed<{ value: number }> {
   if (quantity < 1 || quantity > MAX_QUANTITY) return { ok: false, error: QUANTITY_MESSAGES.invalid }
   return { ok: true, value: quantity }
 }
+
+/** A per-metre length, e.g. "4,40 m". */
+export function lengthLabel(lengthCm: number): string {
+  return `${formatMeters(lengthCm)} m`
+}
+
+/** A measured item's measures for display: "1,00 × 1,20 m" (per m²), "4,40 m" (per metre), or ''. */
+export function itemMeasureLabel(item: { pricingUnit: string, widthCm?: number, lengthCm?: number }): string {
+  if (item.pricingUnit === 'perSquareMeter' && item.widthCm !== undefined && item.lengthCm !== undefined) {
+    return `${formatMeters(item.widthCm)} × ${formatMeters(item.lengthCm)} m`
+  }
+  if (item.pricingUnit === 'perMeter' && item.lengthCm !== undefined) return lengthLabel(item.lengthCm)
+  return ''
+}
+
+/** A product's items in one line: "1 × Vidro 1,00 × 1,20 m, 4 × Roldanas" (always "n × name"). */
+export function itemsDetail(items: readonly { name: string, quantity: number, pricingUnit: string, widthCm?: number, lengthCm?: number }[]): string {
+  return items.map((item) => {
+    const measures = itemMeasureLabel(item)
+    return `${item.quantity} × ${item.name}${measures ? ` ${measures}` : ''}`
+  }).join(', ')
+}
