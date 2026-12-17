@@ -59,7 +59,18 @@ export async function authenticate(header: string | undefined, verify: TokenVeri
   catch (error) {
     // Never the token or the message (it can quote the token): only Firebase's error code.
     const code = typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : 'unknown'
-    console.warn('[auth] token refused:', code)
+    const response = typeof error === 'object' && error !== null && 'httpResponse' in error
+      ? error.httpResponse
+      : undefined
+    const status = typeof response === 'object' && response !== null && 'status' in response
+      ? response.status
+      : undefined
+    if (typeof status === 'number' && Number.isInteger(status) && status >= 100 && status <= 599) {
+      console.warn('[auth] token refused:', code, `http-${status}`)
+    }
+    else {
+      console.warn('[auth] token refused:', code)
+    }
     return undefined
   }
 }
