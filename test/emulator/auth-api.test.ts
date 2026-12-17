@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { resetFirestoreForTests } from '../../server/utils/firestore'
-import { signIn, startServer, type TestServer } from './helpers/server'
+import { signIn, signInWithPassword, startServer, type TestServer } from './helpers/server'
 
 // Sign-in check over HTTP (docs/features/03c-screens-on-api-and-login.md): the built server
 // against the Auth and Firestore emulators. Every /api path refuses a request without a valid
@@ -67,6 +67,17 @@ describe('without a valid sign-in', () => {
     expect(await server.callWithHeaders({ authorization }, 'GET', '/api/quotes')).toEqual(UNAUTHENTICATED)
   })
 
+  it('refuses a sign-in that is not Google (email and password)', async () => {
+    const authorization = `Bearer ${await signInWithPassword()}`
+    expect(await server.callWithHeaders({ authorization }, 'GET', '/api/catalog')).toEqual(UNAUTHENTICATED)
+  })
+
+  it('refuses a real Google sign-in whose email is not verified', async () => {
+    // Issued by the Auth emulator for an existing user, so only the email_verified check can refuse it.
+    const authorization = `Bearer ${await signIn(`nao.verificado+${Date.now()}@example.com`, 'Não Verificado', false)}`
+    expect(await server.callWithHeaders({ authorization }, 'GET', '/api/catalog')).toEqual(UNAUTHENTICATED)
+  })
+
   it('serves pages without a token (the app guards them itself)', async () => {
     const reply = await fetch(`${server.baseUrl}/login`)
     expect(reply.status).toBe(200)
@@ -74,10 +85,11 @@ describe('without a valid sign-in', () => {
 })
 
 describe('with a valid sign-in', () => {
-  it('reaches the routes', async () => {
+  it('passes the sign-in check; store data then needs a store (ADR 0007)', async () => {
     const authorization = `Bearer ${await signIn()}`
-    expect((await server.callWithHeaders({ authorization }, 'GET', '/api/catalog')).status).toBe(200)
-    expect((await server.callWithHeaders({ authorization }, 'GET', '/api/quotes')).status).toBe(200)
+    const noStore = { status: 403, body: { reason: 'noStore' } }
+    expect(await server.callWithHeaders({ authorization }, 'GET', '/api/catalog')).toEqual(noStore)
+    expect(await server.callWithHeaders({ authorization }, 'GET', '/api/quotes')).toEqual(noStore)
     expect(await server.callWithHeaders({ authorization }, 'GET', '/api/unknown')).toEqual({ status: 404, body: { reason: 'notFound' } })
   })
 })

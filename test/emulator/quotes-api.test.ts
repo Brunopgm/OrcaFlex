@@ -1,10 +1,11 @@
 import type { Firestore } from 'firebase-admin/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { getFirestoreFor, resetFirestoreForTests } from '../../server/utils/firestore'
-import { COUNTERS, QUOTES } from '../../server/quotes/firestore-quotes'
+import { storeCollection } from '../../server/access/collections'
+import { QUOTES } from '../../server/quotes/firestore-quotes'
 import { CUSTOMER_MESSAGES } from '#shared/quotes/validation'
 import { padraoLine, quoteInput } from '../unit/quotes/fixtures'
-import { clearCollections, startServer, type TestServer } from './helpers/server'
+import { clearStores, seedStore, startServer, TEST_STORE, type TestServer } from './helpers/server'
 
 // End to end over HTTP: the built Nuxt server against the Firestore emulator
 // (helpers/server.ts). Covers every quotes route and error. Fictitious customers only.
@@ -13,7 +14,10 @@ let server: TestServer
 let db: Firestore
 
 const call: TestServer['call'] = (...args) => server.call(...args)
-const clear = () => clearCollections(db, [QUOTES, COUNTERS])
+async function clear() {
+  await clearStores(db)
+  await seedStore(db)
+}
 const body = () => JSON.parse(JSON.stringify(quoteInput()))
 
 async function create() {
@@ -31,7 +35,7 @@ beforeEach(clear)
 
 afterAll(async () => {
   server?.stop()
-  if (db) await clear()
+  if (db) await clearStores(db)
   await resetFirestoreForTests()
 })
 
@@ -44,7 +48,7 @@ describe('GET /api/quotes', () => {
 
   it('answers 500 saveFailed when a stored quote is corrupted', async () => {
     const quote = await create()
-    await db.collection(QUOTES).doc(quote.id).update({ totalCents: 1 })
+    await storeCollection(db, TEST_STORE, QUOTES).doc(quote.id).update({ totalCents: 1 })
     expect(await call('GET', '/api/quotes')).toEqual({ status: 500, body: { reason: 'saveFailed' } })
   })
 })

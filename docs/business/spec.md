@@ -1,6 +1,7 @@
 # OrcaFlex — Business Spec
 
 Status: **approved** on 2026-12-12 (TJ brainstorming). Amended 2026-12-12: the quote being built is stored as a draft, phone, limits and after-save rules (step-5 brainstorming, `docs/features/05-quotes.md`); catalog editable in phase 1 with editing rules; phase-1 data in `localStorage` with failure, multi-tab and save rules; per-key backups, saving disabled when a backup can't be written, and revision checks (step-4 brainstorming, `docs/features/04-catalog.md`).
+Amended 2026-12-16: stores, sign-up approval and roles (step 7, `docs/features/07-stores-and-roles.md`, ADR 0007).
 Approved layout: https://claude.ai/artifact/ApSKtCt7QhWQWhZ496zPF7 (screens: Simulação desktop and phone, Orçamentos salvos, Cadastro de itens e modelos).
 
 ## 1. Problem and outcome
@@ -89,14 +90,20 @@ Rules:
 
 ### Quote record
 
-`id`, `number` (automatic, sequential; taken from the latest saved data at the moment of saving), `createdAt`, `customer { name, phone, email? }`, `lines` (with the item prices captured at the time), `totalCents`, `revision`.
+`id`, `number` (automatic, sequential; taken from the latest saved data at the moment of saving), `createdAt`, `createdBy { email, name? }` (the member who saved it first, set by the server; absent on quotes saved before step 8), `customer { name, phone, email? }`, `lines` (with the item prices captured at the time), `totalCents`, `revision`.
 
 ## 5. Screens (per approved layout)
 
 ### Navigation
 
 - Sidebar on desktop (Orçamentos, Cadastro de itens); ☰ menu on phones.
-- **Login** (`/login`, step 3c/6): "Entrar com Google" (Firebase Authentication, Google only). Every other screen requires a signed-in person; after signing in, the app returns to the screen that was asked for. "Sair" (log out) shows in the navigation with the person's name and email; it clears the quote being built on this device and returns to the login page. Any Google account may sign in until step 7 (users and roles); everyone signed in shares the same catalog and saved quotes.
+- **Login** (`/login`, step 3c/6): "Entrar com Google" (Firebase Authentication, Google only, verified email). Every other screen requires a signed-in person; after signing in, the app returns to the screen that was asked for when the person may open it. "Sair" (log out) shows in the navigation with the person's name and email; it clears the quote being built on this device and returns to the login page. The quote being built is also cleared when the session ends in another tab or the person loses access to their store.
+- **Stores and roles** (step 7, `docs/features/07-stores-and-roles.md`): each store has its own catalog, quotes and quote numbers, and nobody sees another store's data. After signing in, a person goes where their access allows:
+  - **Platform admin** (`orcflex0@gmail.com`, a server setting): only **Lojas** (`/lojas`): pending store requests (Aprovar / Recusar) and stores (admins, status, Suspender / Reativar, "Adicionar administrador" to recover a store). Never a store's catalog or quotes.
+  - **Store admin**: Orçamentos, Cadastro de itens and **Equipe** (`/equipe`): add a person by Google email as Administrador or Funcionário, change roles, remove people. A store always keeps at least one admin. An email that belongs to another store, has a pending request or is the platform admin's is refused with "Este e-mail não pode ser adicionado", never saying why.
+  - **Employee** (step 8, `docs/features/08-permissions-and-history.md`): Orçamentos and Cadastro de itens, **read everything, save quotes and edit only the quotes they created**. They cannot create, edit or delete items or models ("Somente administradores alteram os cadastros."), and open other people's quotes (and quotes saved before step 8) read-only. Nobody deletes quotes.
+  - **No store**: **Cadastrar minha loja** (`/cadastro-loja`, store name, unique ignoring case and accents, at most 80 characters); then **Acesso** (`/acesso`) shows "Solicitação enviada" (with "Cancelar solicitação"), "Solicitação recusada" (with "Enviar nova solicitação") or, for a suspended store, "Loja suspensa". A person in one store cannot request another; one Google account belongs to at most one store.
+  - The navigation shows the store's name. Removals, role changes and suspensions apply on the person's next action.
 
 ### Simulação de orçamento
 
@@ -109,15 +116,16 @@ Rules:
   - **Limpar** — clears the simulation.
 - Invalid input (empty, negative, text) shows a clear message.
 
-### Orçamentos salvos
+### Histórico (saved quotes; called "Orçamentos salvos" until step 8)
 
-- Table: Nº, Cliente, Valor, Editar (pencil); newest first. Wide tables scroll inside their own box.
+- Table: Nº, Cliente, Criado por, Valor, Ações; newest first. Wide tables scroll inside their own box.
+- Ações: pencil (edit) for quotes the person may edit, otherwise an eye ("Ver orçamento N", read-only: customer, products, total, "Fechar"); and a clock ("Ver alterações do orçamento N") for the **Alterações** panel.
 - One filter box ("Filtrar por nome ou telefone"): digits match the phone ignoring spaces, dashes and brackets; text matches the name ignoring case and accents.
 - Pencil opens "Orçamento N" dialog: created date, editable customer fields, products (tap to edit, delete, "Adicionar produto"), total, "Salvar alterações" / "Cancelar".
 
 ### Cadastros
 
-- Tabs **Itens (n)** and **Modelos (n)**, each with edit and delete actions.
+- Tabs **Itens (n)** and **Modelos (n)**, each with edit and delete actions (store admins only) and a clock button for the **Alterações** panel (everyone).
 - "Novo item": name, how it is charged (Por metro quadrado / Por unidade), value.
 - "Novo modelo": name, items (with per-unit quantities), optional fixed price ("Deixe vazio para somar os itens").
 - The catalog is **editable in phase 1** (create, edit, delete items and models). Changes are saved in the browser (see Constraints).
@@ -126,6 +134,12 @@ Rules:
 - Changing an item between per m² and per unit is allowed only while no model uses it.
 - Deleting a model or item does not affect saved quotes or lines already added to a quote being built.
 
+### Alterações (record history, step 8)
+
+- A side panel per quote, item or model: "Alterações · <name or Orçamento N>", newest first. Each entry: date and time, who (Google name, or email when there is none) and role, action (Criou, Editou, Excluiu, or "Salvou sem alterações", only for a direct API save that changed nothing: the screens don't send those) and one line per change ("Preço: R$ 120,00 → R$ 135,00", "+ 2 × Janela de correr", "Janela: largura 0,90 m → 1,00 m", "Telefone do cliente alterado").
+- Recorded by the server in the same save as the change, never edited. Customer name, phone and email are never copied into history: only which of them changed.
+- A deleted item or model keeps its history, but there is no screen for deleted records yet.
+
 ### Responsiveness
 
 Every screen and dialog works on phone (~390 px), tablet (768–1024 px) and desktop (≥ 1280 px): fluid layout (flex/grid, no fixed pixel widths that overflow the screen), no horizontal page scroll (wide tables scroll inside their own box), touch targets ≥ 44 px, and text readable without zooming.
@@ -133,6 +147,7 @@ Every screen and dialog works on phone (~390 px), tablet (768–1024 px) and des
 ## 6. Constraints
 
 - **Stack:** Nuxt 4 single app (see `docs/decisions/0001-nuxt-single-app.md`). Pages render in the browser (`ssr: false`). From the Firebase phase on, the backend is Nuxt server routes under `server/api`.
+- **Since step 7 (`docs/decisions/0007-stores-and-roles.md`):** every store's catalog and quotes live under its own path in Firestore; the server takes the store from the signed-in person's membership on every request, never from the browser. Membership is read on each request (no waiting for a token refresh). The fictitious data saved before step 7 was discarded.
 - **Since step 3c (`docs/decisions/0005-screens-on-api-and-google-login.md`):** the catalog and saved quotes live in Firestore and are reached only through `server/api` by a signed-in person; they are the same on every browser and device. Lists reload after each change and when the user comes back to the tab; a save of a record changed by someone else since it was opened is refused (revision check), and the server numbers quotes so numbers never repeat. A failed load shows a banner with "Tentar de novo"; a failed save keeps what was typed. Only the quote being built (draft) stays in the browser, as described below. The rest of this list describes phase 1 and applies today only to the draft.
 - **Phase 1 storage (`docs/decisions/0002-phase-1-local-storage.md`, superseded by 0005 except for the draft):** catalog and quotes were saved in the browser's `localStorage`. Data stayed in that browser only and survived reloads.
   - On first use (nothing stored yet), the catalog starts **empty** (amended 2026-12-14 after the step-5a validation); the user registers items and models in Cadastros.
@@ -155,7 +170,7 @@ Every screen and dialog works on phone (~390 px), tablet (768–1024 px) and des
 
 - **Firebase/Firestore**: collections `items`, `models`, `quotes`, accessed only from Nuxt server routes with the Firebase Admin SDK. Firestore rules deny all direct client access (never `if true`). Service-account credentials live in Nuxt private runtime config (environment variables), never in client code. A digits-only phone field (and likely an index) for filtering.
 - **Hosting** must run server code; static-only hosting is not enough once `server/api` exists. Phase 1, which has no server code, is deployed as a static site on Firebase Hosting (`docs/decisions/0003-phase-1-static-hosting.md`). The app and its API run on Vercel (`docs/decisions/0006-vercel-hosting.md`, replacing App Hosting from `0004-firebase-app-hosting.md`): Node functions in `gru1`, Firestore reached through Workload Identity Federation with Vercel's OIDC tokens (no service-account key); Firestore Standard edition in `southamerica-east1`, production mode. Configuration in `docs/features/03-firestore.md`; Firebase files are described in `firebase/README.md`.
-- Until login exists, the database holds only fictitious data (or the local emulator).
+- Until production is opened (step 7 done; the step 3c follow-ups in `docs/plans/03c-review-follow-ups.md` remain), the database holds only fictitious data (or the local emulator).
 
 ## 8. Roadmap (user-defined order)
 
@@ -169,9 +184,10 @@ Each step gets its own spec and plan before implementation (TJ methodology).
 | 4 | Catalog screen (items and models), on `localStorage` until 3 is done — **implemented** on `feat/catalog-screen` and validated | 1, 2 |
 | 5 | Quote screen (simulation, saved quotes, edit, send), on `localStorage` until 3 is done. Part **5a** (simulation, saving, WhatsApp, stored draft) **implemented** on `feat/quote-screen` and validated; part **5b** (saved-quotes list, filter, edit) **implemented** on `feat/quote-screen` (plan `docs/plans/05b-quotes-plan.md`) and validated (APROVADO COM RESSALVAS; suggestions S1–S5 closed in `a0a94cb`) | 1, 2, 4 |
 | 6 | Login — **Google sign-in** with Firebase Authentication, done together with 3c on `feat/screens-on-api-login` (`docs/features/03c-screens-on-api-and-login.md`); any Google account accepted until 7 | 3 |
-| 7 | Users, roles and permissions | 6 |
+| 7 | Users, roles and permissions — **stores, sign-up approval and admin/employee roles** on `feat/stores-and-roles` (`docs/features/07-stores-and-roles.md`, ADR 0007, plan `docs/plans/07-stores-and-roles-plan.md`) | 6 |
+| 8 | **Employee permissions and record history** (employees read all, save quotes, edit only their own; "Alterações" panel; tab "Histórico"), on the same branch `feat/stores-and-roles` (`docs/features/08-permissions-and-history.md`, ADR 0008, plan `docs/plans/08-permissions-and-history-plan.md`) | 7 |
 
-Screens (4, 5) arrived before login (6). Until users and roles exist (7), any Google account can sign in: use only fictitious data, deploy nothing to production, and Firestore rules are never open.
+Screens (4, 5) arrived before login (6). Since step 7 only approved stores and their members reach store data; until the step 3c follow-ups are closed, use only fictitious data and deploy nothing to production. Firestore rules are never open.
 
 ## 9. Test strategy
 

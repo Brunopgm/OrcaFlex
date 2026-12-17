@@ -30,7 +30,7 @@ const QUOTES = [
 
 async function openSaved(page: Page) {
   await page.goto('/orcamentos')
-  await page.getByRole('tab', { name: 'Orçamentos salvos' }).click()
+  await page.getByRole('tab', { name: 'Histórico' }).click()
   await expect(page.getByRole('table')).toBeVisible()
 }
 

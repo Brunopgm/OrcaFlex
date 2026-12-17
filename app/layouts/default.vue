@@ -1,7 +1,10 @@
 <script setup lang="ts">
 const menuOpen = ref(false)
-const { refresh: refreshCatalog } = useCatalog()
-const { refresh: refreshQuotes } = useQuotes()
+const { me } = useAccount()
+// Only store members have a catalog and quotes; the platform admin never loads them (ADR 0007).
+const inStore = me.value?.kind === 'member'
+const { refresh: refreshCatalog } = inStore ? useCatalog() : { refresh: () => {} }
+const { refresh: refreshQuotes } = inStore ? useQuotes() : { refresh: () => {} }
 const statuses = useStorageStatus()
 </script>
 
@@ -36,16 +39,18 @@ const statuses = useStorageStatus()
       </header>
 
       <main class="mx-auto w-full max-w-5xl flex-1 p-4 md:p-8">
-        <ServerDataBanner
-          data-set="catalog"
-          :status="statuses.catalog"
-          @retry="refreshCatalog"
-        />
-        <ServerDataBanner
-          data-set="quotes"
-          :status="statuses.quotes"
-          @retry="refreshQuotes"
-        />
+        <template v-if="inStore">
+          <ServerDataBanner
+            data-set="catalog"
+            :status="statuses.catalog"
+            @retry="refreshCatalog"
+          />
+          <ServerDataBanner
+            data-set="quotes"
+            :status="statuses.quotes"
+            @retry="refreshQuotes"
+          />
+        </template>
         <slot />
       </main>
     </div>

@@ -17,13 +17,18 @@ export interface Reply {
 }
 
 export interface TestServer {
+  /** Calls as `TEST_MEMBER` (seed their store with `seedStore` first). */
   call: (method: string, path: string, body?: unknown, raw?: string) => Promise<Reply>
+  /** Calls as the given fictitious Google account (signed in once per email). */
+  callAs: (email: string, method: string, path: string, body?: unknown) => Promise<Reply>
   callWithHeaders: (headers: Record<string, string>, method: string, path: string, body?: unknown) => Promise<Reply>
   baseUrl: string
   stop: () => void
 }
 
 const PROJECT_ID = 'demo-orcaflex'
+/** The fictitious platform admin the test server is configured with (ADR 0007). */
+export const PLATFORM_ADMIN_EMAIL = 'plataforma.teste@example.com'
 
 export function requireEmulator(): void {
   if (!process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_HOST) {
@@ -31,8 +36,34 @@ export function requireEmulator(): void {
   }
 }
 
-/** Creates a fictitious user in the Auth emulator and returns its ID token. */
-export async function signIn(email = `pessoa.teste+${Date.now()}@example.com`): Promise<string> {
+let people = 0
+
+/**
+ * Signs a fictitious person in to the Auth emulator **with Google** (the emulator accepts an
+ * unsigned Google ID token) and returns their Firebase ID token. The same email always gets the
+ * same account; a new email creates one.
+ */
+export async function signIn(email = `pessoa.teste+${Date.now()}.${people++}@example.com`, name = 'Pessoa Teste', emailVerified = true): Promise<string> {
+  requireEmulator()
+  const host = process.env.FIREBASE_AUTH_EMULATOR_HOST
+  const googleToken = JSON.stringify({ sub: `google-${email}`, email, email_verified: emailVerified, name })
+  const response = await fetch(`http://${host}/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=demo-key`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      postBody: `id_token=${encodeURIComponent(googleToken)}&providerId=google.com`,
+      requestUri: 'http://127.0.0.1',
+      returnIdpCredential: true,
+      returnSecureToken: true
+    })
+  })
+  const body = await response.json() as { idToken?: string }
+  if (!response.ok || !body.idToken) throw new Error(`Auth emulator Google sign-in failed (${response.status})`)
+  return body.idToken
+}
+
+/** Creates a fictitious email-and-password user (not Google): the API must refuse it. */
+export async function signInWithPassword(email = `senha.teste+${Date.now()}@example.com`): Promise<string> {
   requireEmulator()
   const host = process.env.FIREBASE_AUTH_EMULATOR_HOST
   const response = await fetch(`http://${host}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key`, {
@@ -65,7 +96,7 @@ export async function startServer(probePath = '/api/catalog'): Promise<TestServe
   const base = `http://127.0.0.1:${port}`
   let log = ''
   const child: ChildProcess = spawn(process.execPath, [SERVER], {
-    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', NUXT_FIREBASE_PROJECT_ID: PROJECT_ID },
+    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', NUXT_FIREBASE_PROJECT_ID: PROJECT_ID, NUXT_PLATFORM_ADMIN_EMAIL: PLATFORM_ADMIN_EMAIL },
     stdio: ['ignore', 'pipe', 'pipe']
   })
   child.stdout?.on('data', chunk => (log += chunk))
@@ -81,18 +112,22 @@ export async function startServer(probePath = '/api/catalog'): Promise<TestServe
     return { status: response.status, body: text ? JSON.parse(text) : null }
   }
 
-  let token: string | undefined
-  async function call(method: string, path: string, body?: unknown, raw?: string): Promise<Reply> {
-    token ??= await signIn()
-    return send({ authorization: `Bearer ${token}` }, method, path, body, raw)
+  const tokens = new Map<string, Promise<string>>()
+  function tokenFor(email: string): Promise<string> {
+    if (!tokens.has(email)) tokens.set(email, signIn(email))
+    return tokens.get(email)!
   }
+  async function callAs(email: string, method: string, path: string, body?: unknown, raw?: string): Promise<Reply> {
+    return send({ authorization: `Bearer ${await tokenFor(email)}` }, method, path, body, raw)
+  }
+  const call: TestServer['call'] = (method, path, body, raw) => callAs(TEST_MEMBER, method, path, body, raw)
   const callWithHeaders: TestServer['callWithHeaders'] = (headers, method, path, body) => send(headers, method, path, body)
 
   const deadline = Date.now() + 30_000
   while (Date.now() < deadline) {
     try {
       if ((await fetch(`${base}${probePath}`, { method: 'PATCH' })).status === 401) {
-        return { call, callWithHeaders, baseUrl: base, stop: () => child.kill() }
+        return { call, callAs, callWithHeaders, baseUrl: base, stop: () => child.kill() }
       }
     }
     catch {
@@ -102,6 +137,32 @@ export async function startServer(probePath = '/api/catalog'): Promise<TestServe
   }
   child.kill()
   throw new Error(`Nuxt server did not start:\n${log}`)
+}
+
+/** The store and member `call` uses (fictitious). */
+export const TEST_STORE = 'loja-teste'
+export const TEST_MEMBER = 'membro.teste@example.com'
+
+/** Creates an active store (or `status`) with these members, as an approval would. */
+export async function seedStore(
+  db: Firestore,
+  storeId = TEST_STORE,
+  members: { email: string, role: 'admin' | 'employee' }[] = [{ email: TEST_MEMBER, role: 'admin' }],
+  status: 'active' | 'suspended' = 'active'
+): Promise<void> {
+  const batch = db.batch()
+  const name = `Loja ${storeId}`
+  batch.set(db.collection('stores').doc(storeId), { name, nameKey: `k_${encodeURIComponent(name.toLowerCase())}`, status, createdAt: '2026-12-16T10:00:00.000Z', approvedBy: 'plataforma', revision: 1 })
+  batch.set(db.collection('storeNames').doc(`k_${encodeURIComponent(name.toLowerCase())}`), { storeId })
+  for (const { email, role } of members) {
+    batch.set(db.collection('members').doc(email), { email, storeId, role, addedAt: '2026-12-16T10:00:00.000Z', addedBy: 'plataforma', revision: 1 })
+  }
+  await batch.commit()
+}
+
+/** Deletes every store (with its data), member, request and name reservation. */
+export async function clearStores(db: Firestore): Promise<void> {
+  for (const name of ['stores', 'members', 'storeRequests', 'storeNames']) await db.recursiveDelete(db.collection(name))
 }
 
 /** Deletes every document of the given collections. */

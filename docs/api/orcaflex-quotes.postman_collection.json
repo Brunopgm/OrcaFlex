@@ -399,6 +399,47 @@
           }
         }
       ]
+    },
+    {
+      "name": "11. Alterações do orçamento criado (GET /api/history)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/history?entity=quote&id={{quoteId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "history"
+          ],
+          "query": [
+            {
+              "key": "entity",
+              "value": "quote"
+            },
+            {
+              "key": "id",
+              "value": "{{quoteId}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "const entries = pm.response.json().entries;",
+              "pm.test('created and edited, newest first', () => pm.expect(entries.map(e => e.action)).to.eql(['updated', 'created']));",
+              "pm.test('no emails in the reply', () => pm.expect(pm.response.text()).not.to.include('@'));"
+            ]
+          }
+        }
+      ]
     }
   ],
   "variable": [

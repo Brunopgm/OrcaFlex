@@ -3,8 +3,13 @@ import { formatBRL } from '#shared/money'
 import { modelItemLabels } from '#shared/catalog/format'
 import type { Item, Model } from '#shared/catalog/types'
 
-const props = defineProps<{ model: Model, items: Item[] }>()
-defineEmits<{ edit: [], delete: [] }>()
+const props = withDefaults(defineProps<{
+  model: Model
+  items: Item[]
+  /** False for employees (ADR 0008): the card only shows the model and its history. */
+  canEdit?: boolean
+}>(), { canEdit: true })
+defineEmits<{ edit: [], delete: [], history: [] }>()
 
 const labels = computed(() => modelItemLabels(props.model, props.items))
 </script>
@@ -25,6 +30,16 @@ const labels = computed(() => modelItemLabels(props.model, props.items))
       </div>
       <div class="flex shrink-0 gap-1">
         <UButton
+          icon="i-lucide-history"
+          color="neutral"
+          variant="ghost"
+          size="xl"
+          square
+          :aria-label="`Ver alterações de ${model.name}`"
+          @click="$emit('history')"
+        />
+        <UButton
+          v-if="canEdit"
           icon="i-lucide-pencil"
           color="neutral"
           variant="ghost"
@@ -34,6 +49,7 @@ const labels = computed(() => modelItemLabels(props.model, props.items))
           @click="$emit('edit')"
         />
         <UButton
+          v-if="canEdit"
           icon="i-lucide-trash-2"
           color="error"
           variant="ghost"

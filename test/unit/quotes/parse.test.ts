@@ -26,8 +26,16 @@ describe('parseQuotes', () => {
     expect(parseQuotes({ quotes: [withEmail] })).toEqual([withEmail])
   })
 
+  it('keeps the creator, normalising the email (ADR 0008)', () => {
+    const withCreator = quote({ createdBy: { email: 'bia@example.com', name: 'Bia Teste' } })
+    expect(parseQuotes({ quotes: [withCreator] })).toEqual([withCreator])
+    expect(parseQuotes({ quotes: [quote({ createdBy: { email: ' Bia@Example.com ' } })] })![0]!.createdBy).toEqual({ email: 'bia@example.com' })
+  })
+
   it.each([
     ['not an object', null],
+    ['a creator without an email', { quotes: [quote({ createdBy: { name: 'Bia' } as never })] }],
+    ['a creator with a bad email', { quotes: [quote({ createdBy: { email: 'bia' } })] }],
     ['missing list', {}],
     ['a stored total that does not match the lines', { quotes: [quote({ totalCents: 1 })] }],
     ['number 0', { quotes: [quote({ number: 0 })] }],

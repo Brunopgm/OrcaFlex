@@ -1,7 +1,7 @@
+import { withStore } from '../../access/guards'
 import { loadQuotes } from '../../quotes/firestore-quotes'
-import { withDb } from '../../http'
 
-/** GET /api/quotes → 200 { quotes }. Personal data: no login yet, dev and emulator only. */
+/** GET /api/quotes → 200 { quotes }. Only the caller's store; personal data. */
 export default defineEventHandler(event =>
-  withDb(event, async db => ({ status: 200, body: { quotes: await loadQuotes(db) } }))
+  withStore(event, async (db, { storeId }) => ({ status: 200, body: { quotes: await loadQuotes(db, storeId) } }))
 )

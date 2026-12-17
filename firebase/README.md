@@ -56,7 +56,7 @@ For `orca-flex-dev` (and later `orca-flex`); the emulators need none of this.
 **Google Cloud console (same project)** — no key is created (the organisation forbids them)
 
 5. **APIs & Services**: enable *IAM Service Account Credentials API* and *Security Token Service API*.
-6. **IAM & Admin → Service accounts → Create**: e.g. `orcaflex-server`, then in **IAM** grant it only **Cloud Datastore User** on the project.
+6. **IAM & Admin → Service accounts → Create**: e.g. `orcaflex-server`, then in **IAM** grant it only **Cloud Datastore User** and **Firebase Authentication Viewer** on the project (the second since step 7: every request checks the sign-in was not revoked, which reads the user from Firebase Auth).
 7. **IAM & Admin → Workload Identity Federation → Create pool**: pool id e.g. `vercel`; provider **OpenID Connect**, provider id e.g. `vercel-oidc`:
    - Issuer: `https://oidc.vercel.com/<team-slug>`; allowed audience: `https://vercel.com/<team-slug>`.
    - Attribute mapping: `google.subject = assertion.sub`, `attribute.project = assertion.project`, `attribute.environment = assertion.environment`.
@@ -68,12 +68,15 @@ For `orca-flex-dev` (and later `orca-flex`); the emulators need none of this.
 | Variable | Value |
 |---|---|
 | `NUXT_FIREBASE_PROJECT_ID` | `orca-flex-dev` |
+| `NUXT_PLATFORM_ADMIN_EMAIL` | `orcflex0@gmail.com`: the platform admin, who approves stores (ADR 0007). Required: without it every `/api` request answers `500 notConfigured` |
 | `NUXT_FIREBASE_FEDERATION_PROJECT_NUMBER` | the project **number** (Google Cloud console home), not its id |
 | `NUXT_FIREBASE_FEDERATION_POOL_ID` | `vercel` (step 7) |
 | `NUXT_FIREBASE_FEDERATION_PROVIDER_ID` | `vercel-oidc` (step 7) |
 | `NUXT_FIREBASE_FEDERATION_SERVICE_ACCOUNT` | `orcaflex-server@orca-flex-dev.iam.gserviceaccount.com` (step 6) |
 | `NUXT_PUBLIC_FIREBASE_API_KEY`, `NUXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NUXT_PUBLIC_FIREBASE_PROJECT_ID`, `NUXT_PUBLIC_FIREBASE_APP_ID` | the web app config from step 3 |
 
-**Running locally against `orca-flex-dev`** (instead of the emulators): set `NUXT_FIREBASE_PROJECT_ID` and the `NUXT_PUBLIC_FIREBASE_*` values in `.env`, run `gcloud auth application-default login` once, and leave the `NUXT_FIREBASE_FEDERATION_*` variables empty (outside Vercel they are ignored with a warning). Your own Google account then reaches Firestore, with its own permissions; no key is involved. Remember the data there is shared: fictitious only.
+**Running locally against `orca-flex-dev`** (instead of the emulators): set `NUXT_FIREBASE_PROJECT_ID` and the `NUXT_PUBLIC_FIREBASE_*` values in `.env`, run `gcloud auth application-default login` once, set `GOOGLE_CLOUD_QUOTA_PROJECT` to the same project id (the revocation check calls the Identity Toolkit API, which refuses user credentials without a quota project: every sign-in then fails and the app shows "Não foi possível verificar seu acesso"), and leave the `NUXT_FIREBASE_FEDERATION_*` variables empty (outside Vercel they are ignored with a warning). Your own Google account then reaches Firestore, with its own permissions; no key is involved. Remember the data there is shared: fictitious only.
 
-Redeploy after changing variables (the public ones are read at build time). Missing or malformed federation settings make the API answer `500 notConfigured` (logged on the server). If the settings are right but Google refuses the exchange, saving and loading fail (`loadFailed`/`saveFailed`) and the Vercel function log shows Google's reason: check the issuer, audience, attribute condition and the Workload Identity User grant. This can only be checked on a Vercel deployment.
+**Moving to stores (step 7, once per real project).** Catalog and quotes now live under `stores/{storeId}/`. The old root collections `items`, `models`, `quotes` and `counters` (fictitious data, decided 2026-12-16) are no longer read and must be deleted by hand, e.g. `firebase firestore:delete --project dev --recursive items` (and the same for `models`, `quotes`, `counters`). This is destructive: check the project first. Then sign in as the platform admin and approve the first store.
+
+Redeploy after changing variables (the public ones are read at build time). Missing or malformed federation settings make the API answer `500 notConfigured` (logged on the server). If the settings are right but Google refuses the exchange, saving and loading fail with a server error ("O servidor encontrou um erro…") and the Vercel function log shows Google's reason: check the issuer, audience, attribute condition and the Workload Identity User grant. This can only be checked on a Vercel deployment.

@@ -1,7 +1,8 @@
 import { PRICING_UNITS } from '../catalog/types'
 import type { PricingUnit } from '../catalog/types'
 import { priceLine, quoteTotal } from './pricing'
-import type { Customer, Draft, DraftLine, LineItemSnapshot, LineOrigin, LineProduct, Quote, QuoteLine } from './types'
+import { emailKey } from '../access/email'
+import type { Customer, Draft, DraftLine, LineItemSnapshot, LineOrigin, LineProduct, Quote, QuoteCreator, QuoteLine } from './types'
 import { isValidProduct, quoteInputErrors } from './validation'
 
 type Fields = Record<string, unknown>
@@ -71,7 +72,20 @@ function parseQuote(raw: unknown): Quote | null {
 
   if (Object.keys(quoteInputErrors({ customer, lines })).length > 0) return null
   if (quoteTotal(lines.map(line => priceLine(line)!.subtotalCents)).totalCents !== totalCents) return null
-  return { id, number, createdAt, customer, lines, totalCents, revision }
+  const quote: Quote = { id, number, createdAt, customer, lines, totalCents, revision }
+  if (raw.createdBy !== undefined) {
+    const createdBy = parseCreator(raw.createdBy)
+    if (!createdBy) return null
+    quote.createdBy = createdBy
+  }
+  return quote
+}
+
+function parseCreator(raw: unknown): QuoteCreator | null {
+  if (!isFields(raw)) return null
+  const email = emailKey(raw.email)
+  if (!email || (raw.name !== undefined && !isText(raw.name))) return null
+  return raw.name === undefined ? { email } : { email, name: raw.name }
 }
 
 function parseCustomer(raw: Fields): Customer | null {

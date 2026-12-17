@@ -1,3 +1,4 @@
+import type { AccessFailure } from '#shared/access/results'
 import type { CatalogFailure } from '#shared/catalog/results'
 
 // HTTP side of the data-access interfaces (docs/features/03c-screens-on-api-and-login.md):
@@ -71,6 +72,12 @@ export function failureFrom<E>(reply: ApiReply | null): CatalogFailure<E> {
   if (reply.status === 401) return { ok: false, reason: 'unauthenticated' }
   const body = isFields(reply.body) ? reply.body : {}
   switch (body.reason) {
+    case 'noStore':
+      if (reply.status === 403) return { ok: false, reason: 'noStore' }
+      break
+    case 'forbidden':
+      if (reply.status === 403) return { ok: false, reason: 'forbidden' }
+      break
     case 'invalid':
       if (reply.status === 400 && isFields(body.errors)) return { ok: false, reason: 'invalid', errors: messages(body.errors) as E }
       break
@@ -94,9 +101,45 @@ function messages(errors: Fields): Record<string, string> {
 }
 
 /** Load status for a reply that did not carry the data. */
-export function loadFailure(reply: ApiReply | null): 'unauthenticated' | 'serverError' | 'loadFailed' {
+export function loadFailure(reply: ApiReply | null): 'unauthenticated' | 'serverError' | 'loadFailed' | 'noStore' {
   if (!reply) return 'loadFailed'
-  return reply.status === 401 ? 'unauthenticated' : 'serverError'
+  if (reply.status === 401) return 'unauthenticated'
+  return isNoStore(reply) ? 'noStore' : 'serverError'
+}
+
+/** Load status for the access screens, which can also be `forbidden` (wrong role). */
+export function accessLoadFailure(reply: ApiReply | null): 'unauthenticated' | 'serverError' | 'loadFailed' | 'noStore' | 'forbidden' {
+  if (reply?.status === 403 && isFields(reply.body) && reply.body.reason === 'forbidden') return 'forbidden'
+  return loadFailure(reply)
+}
+
+function isNoStore(reply: ApiReply): boolean {
+  return reply.status === 403 && isFields(reply.body) && reply.body.reason === 'noStore'
+}
+
+const ACCESS_STATUS: Record<string, number> = {
+  conflict: 409,
+  notFound: 404,
+  lastAdmin: 409,
+  unavailable: 409,
+  nameTaken: 409,
+  noStore: 403,
+  forbidden: 403
+}
+
+/** Like `failureFrom`, for the account, team and stores-admin replies (shared/access/results.ts). */
+export function accessFailureFrom<E>(reply: ApiReply | null): AccessFailure<E> {
+  if (!reply) return { ok: false, reason: 'saveFailed' }
+  if (reply.status === 401) return { ok: false, reason: 'unauthenticated' }
+  const body = isFields(reply.body) ? reply.body : {}
+  const reason = body.reason
+  if (reason === 'invalid' && reply.status === 400 && isFields(body.errors)) {
+    return { ok: false, reason: 'invalid', errors: messages(body.errors) as E }
+  }
+  if (typeof reason === 'string' && ACCESS_STATUS[reason] === reply.status) {
+    return { ok: false, reason } as AccessFailure<E>
+  }
+  return { ok: false, reason: 'saveFailed' }
 }
 
 /** Path segment for a record id (ids come from the server, but are encoded anyway). */

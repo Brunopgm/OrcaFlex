@@ -1,10 +1,15 @@
 <script setup lang="ts">
+import { creatorLabel } from '#shared/access/permissions'
 import { formatBRL } from '#shared/money'
 import { filterQuotes, sortNewestFirst } from '#shared/quotes/saved'
 import type { Quote } from '#shared/quotes/types'
 
-const props = defineProps<{ quotes: Quote[] }>()
-const emit = defineEmits<{ edit: [quote: Quote] }>()
+const props = withDefaults(defineProps<{
+  quotes: Quote[]
+  /** Whether the signed-in person may edit this quote (ADR 0008); otherwise it opens read-only. */
+  canEdit?: (quote: Quote) => boolean
+}>(), { canEdit: () => true })
+const emit = defineEmits<{ edit: [quote: Quote], view: [quote: Quote], history: [quote: Quote] }>()
 
 const filter = ref('')
 const shown = computed(() => sortNewestFirst(filterQuotes(props.quotes, filter.value)))
@@ -46,7 +51,7 @@ const shown = computed(() => sortNewestFirst(filterQuotes(props.quotes, filter.v
         v-else
         class="overflow-x-auto rounded-lg border border-default"
       >
-        <table class="w-full min-w-[22rem] text-left text-sm">
+        <table class="w-full min-w-[30rem] text-left text-sm">
           <thead class="bg-elevated text-muted">
             <tr>
               <th
@@ -63,6 +68,12 @@ const shown = computed(() => sortNewestFirst(filterQuotes(props.quotes, filter.v
               </th>
               <th
                 scope="col"
+                class="px-4 py-3 font-medium"
+              >
+                Criado por
+              </th>
+              <th
+                scope="col"
                 class="px-4 py-3 text-right font-medium"
               >
                 Valor
@@ -71,7 +82,7 @@ const shown = computed(() => sortNewestFirst(filterQuotes(props.quotes, filter.v
                 scope="col"
                 class="px-4 py-3 text-right font-medium"
               >
-                Editar
+                Ações
               </th>
             </tr>
           </thead>
@@ -86,19 +97,44 @@ const shown = computed(() => sortNewestFirst(filterQuotes(props.quotes, filter.v
               <td class="px-4 py-2 break-words text-default">
                 {{ quote.customer.name }}
               </td>
+              <td class="px-4 py-2 break-words text-muted">
+                {{ creatorLabel(quote) }}
+              </td>
               <td class="px-4 py-2 text-right font-semibold whitespace-nowrap text-highlighted">
                 {{ formatBRL(quote.totalCents) }}
               </td>
-              <td class="px-4 py-2 text-right">
-                <UButton
-                  icon="i-lucide-pencil"
-                  color="neutral"
-                  variant="outline"
-                  size="xl"
-                  square
-                  :aria-label="`Editar orçamento ${quote.number}`"
-                  @click="emit('edit', quote)"
-                />
+              <td class="px-4 py-2">
+                <div class="flex justify-end gap-1">
+                  <UButton
+                    v-if="canEdit(quote)"
+                    icon="i-lucide-pencil"
+                    color="neutral"
+                    variant="outline"
+                    size="xl"
+                    square
+                    :aria-label="`Editar orçamento ${quote.number}`"
+                    @click="emit('edit', quote)"
+                  />
+                  <UButton
+                    v-else
+                    icon="i-lucide-eye"
+                    color="neutral"
+                    variant="outline"
+                    size="xl"
+                    square
+                    :aria-label="`Ver orçamento ${quote.number}`"
+                    @click="emit('view', quote)"
+                  />
+                  <UButton
+                    icon="i-lucide-history"
+                    color="neutral"
+                    variant="ghost"
+                    size="xl"
+                    square
+                    :aria-label="`Ver alterações do orçamento ${quote.number}`"
+                    @click="emit('history', quote)"
+                  />
+                </div>
               </td>
             </tr>
           </tbody>

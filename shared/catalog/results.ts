@@ -21,5 +21,9 @@ export type CatalogFailure<E = never> =
   | { ok: false, reason: 'saveFailed' }
   /** The sign-in is missing or expired (HTTP 401); nothing was saved. */
   | { ok: false, reason: 'unauthenticated' }
+  /** The person has no active store any more (HTTP 403, ADR 0007); nothing was saved. */
+  | { ok: false, reason: 'noStore' }
+  /** The person's role does not allow this (HTTP 403, ADR 0008): an employee changing the catalog or another person's quote. */
+  | { ok: false, reason: 'forbidden' }
 
 export type CatalogResult<T, E = never> = { ok: true, value: T } | CatalogFailure<E>

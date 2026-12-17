@@ -16,12 +16,12 @@ const quotes = [
 ]
 
 const rows = (wrapper: VueWrapper) =>
-  wrapper.findAll('tbody tr').map(row => row.findAll('td').slice(0, 3).map(cell => cell.text()))
+  wrapper.findAll('tbody tr').map(row => [0, 1, 3].map(index => row.findAll('td')[index]!.text()))
 
 describe('SavedQuotes', () => {
   it('lists the quotes newest first with number, customer and value', async () => {
     const wrapper = await mountSuspended(SavedQuotes, { props: { quotes } })
-    expect(wrapper.findAll('th').map(cell => cell.text())).toEqual(['Nº', 'Cliente', 'Valor', 'Editar'])
+    expect(wrapper.findAll('th').map(cell => cell.text())).toEqual(['Nº', 'Cliente', 'Criado por', 'Valor', 'Ações'])
     expect(rows(wrapper)).toEqual([
       ['3', 'Maria Souza', 'R$ 1.027,00'],
       ['2', 'Carlos Lima', 'R$ 1.440,00'],
@@ -60,6 +60,30 @@ describe('SavedQuotes', () => {
     const wrapper = await mountSuspended(SavedQuotes, { props: { quotes: [] } })
     expect(wrapper.text()).toContain('Nenhum orçamento salvo ainda.')
     expect(wrapper.find('input[name="quoteFilter"]').exists()).toBe(false)
+  })
+
+  it('shows who created each quote, and a dash for quotes saved before creators were recorded', async () => {
+    const own = { ...quotes[0]!, createdBy: { email: 'bia@example.com', name: '<i>Bia</i>' } }
+    const wrapper = await mountSuspended(SavedQuotes, { props: { quotes: [own, quotes[1]!] } })
+    const creators = wrapper.findAll('tbody tr').map(row => row.findAll('td')[2]!.text())
+    expect(creators).toEqual(['—', '<i>Bia</i>'])
+    expect(wrapper.find('tbody i').exists()).toBe(false)
+  })
+
+  it('offers "Ver" instead of "Editar" for quotes the person may not edit (ADR 0008)', async () => {
+    const canEdit = (q: Quote) => q.number !== 2
+    const wrapper = await mountSuspended(SavedQuotes, { props: { quotes, canEdit } })
+    expect(wrapper.find('button[aria-label="Editar orçamento 2"]').exists()).toBe(false)
+    await wrapper.get('button[aria-label="Ver orçamento 2"]').trigger('click')
+    expect(wrapper.emitted('view')).toEqual([[quotes[1]]])
+    expect(wrapper.find('button[aria-label="Editar orçamento 1"]').exists()).toBe(true)
+    expect(wrapper.find('button[aria-label="Ver orçamento 1"]').exists()).toBe(false)
+  })
+
+  it('emits the quote whose history to show', async () => {
+    const wrapper = await mountSuspended(SavedQuotes, { props: { quotes } })
+    await wrapper.get('button[aria-label="Ver alterações do orçamento 3"]').trigger('click')
+    expect(wrapper.emitted('history')).toEqual([[quotes[2]]])
   })
 
   it('shows a name with markup as text', async () => {

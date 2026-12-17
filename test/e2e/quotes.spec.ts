@@ -14,7 +14,7 @@ async function fillCustomer(page: Page) {
 test('the simulation keeps the quote in progress after a reload', async ({ page }) => {
   await page.goto('/orcamentos')
   await expect(page.getByRole('tab', { name: 'Simulação' })).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByRole('tab', { name: 'Orçamentos salvos' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Histórico' })).toBeVisible()
   await expect(page.getByText('O orçamento em andamento fica guardado neste navegador até você salvar ou limpar.')).toBeVisible()
   await expect(page.getByLabel('Data do orçamento (automática)')).toHaveValue(/^\d{2}\/\d{2}\/\d{4}$/)
 
@@ -28,7 +28,7 @@ test('the simulation keeps the quote in progress after a reload', async ({ page 
 
 test('the saved quotes tab says when nothing was saved yet', async ({ page }) => {
   await page.goto('/orcamentos')
-  await page.getByRole('tab', { name: 'Orçamentos salvos' }).click()
+  await page.getByRole('tab', { name: 'Histórico' }).click()
   await expect(page.getByText('Nenhum orçamento salvo ainda.')).toBeVisible()
 })
 

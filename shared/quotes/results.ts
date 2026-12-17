@@ -5,7 +5,7 @@ import type { CatalogFailure } from '../catalog/results'
 import type { QuoteErrors } from './validation'
 
 export type QuoteFailure = Extract<CatalogFailure<QuoteErrors>, {
-  reason: 'invalid' | 'conflict' | 'notFound' | 'saveFailed' | 'unauthenticated'
+  reason: 'invalid' | 'conflict' | 'notFound' | 'saveFailed' | 'unauthenticated' | 'noStore' | 'forbidden'
 }>
 
 export type QuoteResult<T> = { ok: true, value: T } | QuoteFailure

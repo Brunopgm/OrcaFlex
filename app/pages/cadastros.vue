@@ -1,11 +1,24 @@
 <script setup lang="ts">
 import { modelsUsingItem } from '#shared/catalog/rules'
 import type { Item, Model } from '#shared/catalog/types'
+import type { HistoryTarget } from '#shared/history/types'
 
 useHead({ title: 'Cadastros' })
 
 const { catalog, actions, refresh } = useCatalog()
+const { canEditCatalog } = usePermissions()
 const toast = useToast()
+
+/** The item or model whose "Alterações" are open (ADR 0008). */
+const historyTarget = ref<HistoryTarget | null>(null)
+
+function openItemHistory(item: Item) {
+  historyTarget.value = { entity: 'item', id: item.id, title: item.name }
+}
+
+function openModelHistory(model: Model) {
+  historyTarget.value = { entity: 'model', id: model.id, title: model.name }
+}
 
 const tab = ref('items')
 const tabs = computed(() => [
@@ -86,6 +99,13 @@ function onItemSaved() {
       <p class="text-muted">
         Cadastre os itens e monte os modelos fechados. É daqui que vêm as opções da simulação de orçamento.
       </p>
+      <UAlert
+        v-if="!canEditCatalog"
+        color="neutral"
+        variant="subtle"
+        icon="i-lucide-lock"
+        description="Somente administradores alteram os cadastros. Você pode consultar os itens, os modelos e as alterações."
+      />
     </header>
 
     <UTabs
@@ -96,7 +116,10 @@ function onItemSaved() {
     >
       <template #items>
         <div class="flex flex-col gap-4">
-          <div class="flex justify-end">
+          <div
+            v-if="canEditCatalog"
+            class="flex justify-end"
+          >
             <UButton
               icon="i-lucide-plus"
               size="xl"
@@ -106,14 +129,19 @@ function onItemSaved() {
           </div>
           <CatalogItemsTable
             :items="catalog.items"
+            :can-edit="canEditCatalog"
             @edit="openItem"
             @delete="askDeleteItem"
+            @history="openItemHistory"
           />
         </div>
       </template>
       <template #models>
         <div class="flex flex-col gap-4">
-          <div class="flex justify-end">
+          <div
+            v-if="canEditCatalog"
+            class="flex justify-end"
+          >
             <UButton
               icon="i-lucide-plus"
               size="xl"
@@ -127,8 +155,10 @@ function onItemSaved() {
               :key="model.id"
               :model="model"
               :items="catalog.items"
+              :can-edit="canEditCatalog"
               @edit="openModel(model)"
               @delete="askDeleteModel(model)"
+              @history="openModelHistory(model)"
             />
           </div>
           <p
@@ -161,5 +191,6 @@ function onItemSaved() {
       :remove="removePending"
       @deleted="onDeleted"
     />
+    <HistoryPanel v-model:target="historyTarget" />
   </section>
 </template>

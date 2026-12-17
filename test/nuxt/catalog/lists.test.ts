@@ -61,3 +61,23 @@ describe('ModelCard', () => {
     expect(wrapper.emitted('delete')).toHaveLength(1)
   })
 })
+
+describe('for employees (ADR 0008)', () => {
+  it('ItemsTable shows only the history button', async () => {
+    const { items } = sampleCatalog()
+    const wrapper = await mountSuspended(ItemsTable, { props: { items, canEdit: false } })
+    expect(wrapper.find('button[aria-label^="Editar"]').exists()).toBe(false)
+    expect(wrapper.find('button[aria-label^="Excluir"]').exists()).toBe(false)
+    await wrapper.get(`button[aria-label="Ver alterações de ${items[0]!.name}"]`).trigger('click')
+    expect(wrapper.emitted('history')).toEqual([[items[0]]])
+  })
+
+  it('ModelCard shows only the history button', async () => {
+    const { items, models } = sampleCatalog()
+    const wrapper = await mountSuspended(ModelCard, { props: { model: models[0]!, items, canEdit: false } })
+    expect(wrapper.find('button[aria-label^="Editar"]').exists()).toBe(false)
+    expect(wrapper.find('button[aria-label^="Excluir"]').exists()).toBe(false)
+    await wrapper.get(`button[aria-label="Ver alterações de ${models[0]!.name}"]`).trigger('click')
+    expect(wrapper.emitted('history')).toHaveLength(1)
+  })
+})
