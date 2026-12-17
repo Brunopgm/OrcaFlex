@@ -79,6 +79,19 @@ describe('authenticate', () => {
     expect(JSON.stringify(log.mock.calls)).not.toContain('abc.def.ghi')
   })
 
+  it('logs only the HTTP status alongside an Auth error code when the SDK provides one', async () => {
+    const log = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const verify = vi.fn().mockRejectedValue(Object.assign(new Error('response includes private details'), {
+      code: 'auth/internal-error',
+      httpResponse: { status: 500, data: { message: 'private response details' } }
+    }))
+
+    await expect(authenticate('Bearer abc.def.ghi', verify)).resolves.toBeUndefined()
+
+    expect(log).toHaveBeenCalledWith('[auth] token refused:', 'auth/internal-error', 'http-500')
+    expect(JSON.stringify(log.mock.calls)).not.toContain('private response details')
+  })
+
   it('refuses a verified token without uid', async () => {
     const verify = vi.fn().mockResolvedValue(google({ uid: '' }))
     await expect(authenticate('Bearer abc.def.ghi', verify)).resolves.toBeUndefined()
