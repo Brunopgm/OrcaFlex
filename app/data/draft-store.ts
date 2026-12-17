@@ -27,7 +27,9 @@ export type DraftWriteResult = 'ok' | 'reset' | 'saveFailed' | 'savingDisabled'
 const schema: VersionedSchema<Draft> = {
   key: DRAFT_KEY,
   backupKey: DRAFT_BACKUP_KEY,
-  version: 1,
+  // v2 (step 9): each item has its own quantity and measures. v1 drafts (one width × length on
+  // the line) are converted when read; see parseDraft.
+  version: 2,
   initial: emptyDraft,
   parse: data => parseDraft(data)
 }

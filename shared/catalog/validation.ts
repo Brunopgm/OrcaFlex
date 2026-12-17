@@ -5,6 +5,8 @@ import type { Catalog, Item, ItemInput, ModelInput } from './types'
 
 /** Longest item or model name, counted without surrounding spaces. */
 export const MAX_NAME_LENGTH = 80
+/** Units or pieces of one item in a model (step 9). Same bound as quote quantities. */
+export const MAX_ITEM_QUANTITY = 999
 
 export const MESSAGES = {
   itemNameRequired: 'Informe o nome do item.',
@@ -17,7 +19,7 @@ export const MESSAGES = {
   modelItemsRequired: 'Adicione pelo menos um item.',
   modelItemRepeated: 'Cada item só pode aparecer uma vez no modelo.',
   modelItemUnknown: 'Um dos itens não existe mais no cadastro.',
-  quantityInvalid: 'A quantidade deve ser um número inteiro de 1 ou mais (itens por m² usam 1).'
+  quantityInvalid: 'A quantidade deve ser um número inteiro de 1 a 999.'
 } as const
 
 export type ItemErrors = Partial<Record<keyof ItemInput, string>>
@@ -63,9 +65,8 @@ function modelItemsError({ items }: ModelInput, catalog: Catalog): string | unde
     const item = catalog.items.find(candidate => candidate.id === entry.itemId)
     if (!item) return MESSAGES.modelItemUnknown
 
-    const validQuantity = item.pricingUnit === 'perSquareMeter'
-      ? entry.quantity === 1
-      : Number.isInteger(entry.quantity) && entry.quantity >= 1
+    // Units for per-unit items, pieces for per-m² and per-metre items (step 9).
+    const validQuantity = Number.isInteger(entry.quantity) && entry.quantity >= 1 && entry.quantity <= MAX_ITEM_QUANTITY
     if (!validQuantity) return MESSAGES.quantityInvalid
   }
 

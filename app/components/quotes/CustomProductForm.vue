@@ -21,7 +21,7 @@ const errors = ref<Partial<Record<'name' | 'items', string>>>({})
 const quantityErrors = ref<Record<string, string>>({})
 
 const itemById = (id: string) => props.catalog.items.find(item => item.id === id)
-const isPerSquareMeter = (id: string) => itemById(id)?.pricingUnit === 'perSquareMeter'
+const isMeasuredItem = (id: string) => { const unit = itemById(id)?.pricingUnit; return unit === 'perSquareMeter' || unit === 'perMeter' }
 
 const picking = ref(false)
 const search = ref('')
@@ -48,18 +48,22 @@ function remove(itemId: string) {
   entries.value = entries.value.filter(entry => entry.itemId !== itemId)
 }
 
-/** Per-m² items always count once; per-unit quantities must be whole numbers from 1 to 999. */
+/** Every item has a quantity from 1 to 999 (step 9); measured items get their measures on the product card. */
 function quantityOf(entry: Entry) {
-  return isPerSquareMeter(entry.itemId) ? { ok: true as const, value: 1 } : parseQuantity(entry.quantityText)
+  return parseQuantity(entry.quantityText)
 }
 
-const squareMeterNames = computed(() => entries.value.filter(entry => isPerSquareMeter(entry.itemId)).map(entry => itemById(entry.itemId)?.name ?? ''))
+/** "Vidro por m²", "Perfil por metro": measured items, priced once their measures are typed. */
+const measuredLabels = computed(() => entries.value.filter(entry => isMeasuredItem(entry.itemId)).map((entry) => {
+  const item = itemById(entry.itemId)
+  return `${item?.name ?? ''} ${item?.pricingUnit === 'perMeter' ? 'por metro' : 'por m²'}`
+}))
 
 /** Sum of the per-unit items, or null while a quantity is invalid. */
 const perUnitCents = computed(() => {
   let total = 0
   for (const entry of entries.value) {
-    if (isPerSquareMeter(entry.itemId)) continue
+    if (isMeasuredItem(entry.itemId)) continue
     const quantity = quantityOf(entry)
     if (!quantity.ok) return null
     total += (itemById(entry.itemId)?.priceCents ?? 0) * quantity.value
@@ -70,7 +74,7 @@ const perUnitCents = computed(() => {
 const pricePreview = computed(() => {
   if (perUnitCents.value === null) return '—'
   const perUnit = formatBRL(perUnitCents.value)
-  return squareMeterNames.value.length === 0 ? perUnit : `${perUnit} + ${squareMeterNames.value.join(' + ')} por m²`
+  return measuredLabels.value.length === 0 ? perUnit : `${perUnit} + ${measuredLabels.value.join(' + ')}`
 })
 
 function submit() {
@@ -134,12 +138,7 @@ function submit() {
                 data-testid="product-item-name"
                 class="min-w-0 flex-1 text-sm break-words"
               >{{ itemById(entry.itemId)?.name ?? 'Item removido' }}</span>
-              <span
-                v-if="isPerSquareMeter(entry.itemId)"
-                class="text-sm text-muted"
-              >por m²</span>
               <UInput
-                v-else
                 v-model="entry.quantityText"
                 :name="`quantity-${entry.itemId}`"
                 :aria-label="`Quantidade de ${itemById(entry.itemId)?.name ?? 'item'}`"
@@ -237,10 +236,10 @@ function submit() {
         <span class="font-semibold text-highlighted">{{ pricePreview }}</span>
       </p>
       <p
-        v-if="squareMeterNames.length > 0"
+        v-if="measuredLabels.length > 0"
         class="text-muted"
       >
-        Os itens por m² entram no preço quando você preencher as medidas no produto.
+        Os itens por m² e por metro entram no preço quando você preencher as medidas no produto.
       </p>
     </div>
 

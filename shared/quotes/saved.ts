@@ -1,7 +1,7 @@
 import { matchesSearch } from '../catalog/names'
-import { formatMeters } from './measures'
+import { draftItem } from './snapshot'
 import { formatPhone } from './phone'
-import type { Draft, Quote, QuoteInput, QuoteLine } from './types'
+import type { Draft, LineItemSnapshot, Quote, QuoteInput, QuoteLine } from './types'
 
 /** Newest first: numbers only grow, so the highest number is the latest quote. */
 export function sortNewestFirst(quotes: readonly Quote[]): Quote[] {
@@ -47,11 +47,10 @@ export function draftFromQuote(quote: Quote): Draft {
   const { name, phone, email } = quote.customer
   return {
     customer: { name, phone: formatPhone(phone), email: email ?? '' },
-    lines: quote.lines.map(({ quantity, widthCm, lengthCm, ...product }) => ({
+    lines: quote.lines.map(({ quantity, items, ...product }) => ({
       ...JSON.parse(JSON.stringify(product)) as typeof product,
-      quantityText: String(quantity),
-      widthText: widthCm === undefined ? '' : formatMeters(widthCm),
-      lengthText: lengthCm === undefined ? '' : formatMeters(lengthCm)
+      items: (JSON.parse(JSON.stringify(items)) as typeof items).map(draftItem),
+      quantityText: String(quantity)
     }))
   }
 }
@@ -65,12 +64,15 @@ export function cleanQuoteInput(input: QuoteInput): QuoteInput {
       id: line.id,
       origin: line.origin.kind === 'model' ? { kind: 'model', modelId: line.origin.modelId } : { kind: 'custom' },
       name: line.name.trim(),
-      items: line.items.map(({ itemId, name: itemName, pricingUnit, priceCents, quantity }) => ({ itemId, name: itemName, pricingUnit, priceCents, quantity })),
+      items: line.items.map(({ itemId, name: itemName, pricingUnit, priceCents, quantity, widthCm, lengthCm }) => {
+        const item: LineItemSnapshot = { itemId, name: itemName, pricingUnit, priceCents, quantity }
+        if (widthCm !== undefined) item.widthCm = widthCm
+        if (lengthCm !== undefined) item.lengthCm = lengthCm
+        return item
+      }),
       quantity: line.quantity
     }
     if (line.fixedPriceCents !== undefined) clean.fixedPriceCents = line.fixedPriceCents
-    if (line.widthCm !== undefined) clean.widthCm = line.widthCm
-    if (line.lengthCm !== undefined) clean.lengthCm = line.lengthCm
     return clean
   })
   return { customer, lines }

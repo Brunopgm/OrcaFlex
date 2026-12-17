@@ -6,6 +6,7 @@ import { sampleCatalog } from '../support/sample-catalog'
 import { lineFromModel } from '../../shared/quotes/snapshot'
 import { priceLine, quoteTotal } from '../../shared/quotes/pricing'
 import type { Quote, QuoteLine } from '../../shared/quotes/types'
+import { withMeasures } from '../support/measures'
 
 const CREATED_AT = '2026-12-12T15:00:00.000Z'
 
@@ -13,7 +14,7 @@ const catalog = sampleCatalog()
 
 function line(modelId: string, id: string, quantity: number, widthCm: number, lengthCm: number): QuoteLine {
   const model = catalog.models.find(entry => entry.id === modelId)!
-  return { ...lineFromModel(model, catalog.items), id, quantity, widthCm, lengthCm }
+  return withMeasures({ ...lineFromModel(model, catalog.items), id, quantity }, widthCm, lengthCm)
 }
 
 /** Fictitious customers only. Quote 3 is the layout example: R$ 1.027,00. */
@@ -92,7 +93,7 @@ test('edits a saved quote: old lines keep their prices, a new product uses today
 
   await dialog.getByRole('button', { name: 'Editar Janela Padrão' }).click()
   const product = page.getByRole('dialog', { name: 'Editar produto' })
-  await product.getByRole('textbox', { name: 'Quantidade' }).fill('3')
+  await product.getByRole('textbox', { name: 'quantidade deste produto', exact: true }).fill('3')
   await expect(product.getByTestId('subtotal')).toContainText('R$ 879,00')
   await product.getByRole('button', { name: 'Salvar produto' }).click()
 

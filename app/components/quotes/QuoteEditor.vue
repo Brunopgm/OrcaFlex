@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatBRL } from '#shared/money'
-import { areaLabel } from '#shared/quotes/measures'
+import { itemsDetail } from '#shared/quotes/measures'
 import { needsMeasurements, quoteTotal } from '#shared/quotes/pricing'
 import { draftFromQuote, isUnchanged } from '#shared/quotes/saved'
 import { newDraftLine } from '#shared/quotes/snapshot'
@@ -27,10 +27,9 @@ const draft = ref<Draft>(draftFromQuote(props.quote))
 
 const rows = computed(() => draft.value.lines.map((line) => {
   const state = draftLineState(line)
-  const glass = line.items.find(item => item.pricingUnit === 'perSquareMeter')
-  const detail = glass && state.line?.widthCm !== undefined && state.line.lengthCm !== undefined
-    ? `${glass.name} ${areaLabel(state.line.widthCm, state.line.lengthCm)}`
-    : line.items.map(item => item.name).join(', ')
+  const detail = state.line
+    ? itemsDetail(state.line.items)
+    : line.items.map(item => `${item.quantityText.trim()} × ${item.name}`).join(', ')
   return {
     line,
     label: `${line.quantityText.trim()} × ${line.name}`,

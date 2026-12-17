@@ -25,13 +25,12 @@ async function submit(wrapper: Awaited<ReturnType<typeof mountForm>>['wrapper'])
 }
 
 describe('ModelForm', () => {
-  it('shows the model items, with quantity fields only for per-unit items', async () => {
+  it('shows the model items, each with a quantity field (pieces of per-m² items too)', async () => {
     const { wrapper } = await mountForm({ model: stanley })
 
     const rows = wrapper.findAll('[data-testid="model-item"]')
     expect(rows.map(row => row.find('[data-testid="model-item-name"]').text())).toEqual(['Vidro A', 'Trilho', 'Roldanas', 'Fechadura/trinco'])
-    expect(rows[0]!.find('input').exists()).toBe(false)
-    expect(rows[0]!.text()).toContain('por m²')
+    expect((rows[0]!.get('input').element as HTMLInputElement).value).toBe('1')
     expect((rows[2]!.get('input').element as HTMLInputElement).value).toBe('4')
   })
 

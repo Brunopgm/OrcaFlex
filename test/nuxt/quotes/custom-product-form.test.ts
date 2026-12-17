@@ -78,15 +78,14 @@ describe('CustomProductForm', () => {
     expect(wrapper.text()).toContain('Nenhum item adicionado ainda.')
   })
 
-  it('gives quantities only to per-unit items and hides items already added', async () => {
+  it('gives every item a quantity and hides items already added', async () => {
     const wrapper = await mountForm()
     await pickItem(wrapper, 'Vidro B')
     await pickItem(wrapper, 'Puxador')
 
     const rows = wrapper.findAll('[data-testid="product-item"]')
     expect(rows.map(row => row.get('[data-testid="product-item-name"]').text())).toEqual(['Vidro B', 'Puxador'])
-    expect(rows[0]!.find('input').exists()).toBe(false)
-    expect(rows[0]!.text()).toContain('por m²')
+    expect((rows[0]!.get('input[name="quantity-item-vidro-b"]').element as HTMLInputElement).value).toBe('1')
     expect((rows[1]!.get('input[name="quantity-item-puxador"]').element as HTMLInputElement).value).toBe('1')
 
     await openPicker(wrapper)
@@ -104,7 +103,7 @@ describe('CustomProductForm', () => {
     await pickItem(wrapper, 'Vidro B')
     const preview = wrapper.get('[data-testid="unit-price-preview"]').text()
     expect(preview).toContain('R$ 36,00 + Vidro B por m²')
-    expect(wrapper.text()).toContain('Os itens por m² entram no preço quando você preencher as medidas no produto.')
+    expect(wrapper.text()).toContain('Os itens por m² e por metro entram no preço quando você preencher as medidas no produto.')
   })
 
   it('refuses a quantity of 0 or 1000', async () => {

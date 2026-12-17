@@ -2,7 +2,8 @@ import { PRICING_UNITS } from '../catalog/types'
 import type { PricingUnit } from '../catalog/types'
 import { priceLine, quoteTotal } from './pricing'
 import { emailKey } from '../access/email'
-import type { Customer, Draft, DraftLine, LineItemSnapshot, LineOrigin, LineProduct, Quote, QuoteCreator, QuoteLine } from './types'
+import { draftItem } from './snapshot'
+import type { Customer, Draft, DraftItem, DraftLine, LineItemSnapshot, LineOrigin, LineProduct, Quote, QuoteCreator, QuoteLine } from './types'
 import { isValidProduct, quoteInputErrors } from './validation'
 
 type Fields = Record<string, unknown>
@@ -43,15 +44,57 @@ export function parseDraft(data: unknown): Draft | null {
 
   const lines: DraftLine[] = []
   for (const raw of data.lines) {
-    if (!isFields(raw)) return null
-    const product = parseProduct(raw)
-    const { id, quantityText, widthText, lengthText } = raw
-    if (!product || !isText(id) || !isText(quantityText) || !isText(widthText) || !isText(lengthText)) return null
-    lines.push({ ...product, id, quantityText, widthText, lengthText })
+    const line = isFields(raw) ? parseDraftLine(raw) : null
+    if (!line) return null
+    lines.push(line)
   }
 
   if (new Set(lines.map(line => line.id)).size !== lines.length) return null
   return { customer: { name, phone, email }, lines }
+}
+
+/**
+ * A draft line as stored. Current shape (step 9): items with their own `quantityText`,
+ * `widthText`, `lengthText`. Older shape: one `widthText`/`lengthText` on the line, which moves to
+ * its per-m² items (the measures a per-m² item used before step 9).
+ */
+function parseDraftLine(raw: Fields): DraftLine | null {
+  const { id, quantityText, name, fixedPriceCents } = raw
+  const origin = parseOrigin(raw.origin)
+  if (!isText(id) || !isText(quantityText) || !origin || !isText(name) || !optionalNumber(fixedPriceCents) || !Array.isArray(raw.items)) return null
+
+  const legacy = 'widthText' in raw || 'lengthText' in raw
+  if (legacy) {
+    const { widthText, lengthText } = raw
+    if (!isText(widthText) || !isText(lengthText)) return null
+    const product = parseProduct(raw)
+    if (!product) return null
+    const items = product.items.map((item) => {
+      const fields = draftItem(item)
+      return item.pricingUnit === 'perSquareMeter' ? { ...fields, widthText, lengthText } : fields
+    })
+    return { ...withoutItems(product), id, items, quantityText }
+  }
+
+  const items: DraftItem[] = []
+  for (const rawItem of raw.items) {
+    if (!isFields(rawItem)) return null
+    const { itemId, name: itemName, pricingUnit, priceCents, quantityText: itemQuantity, widthText, lengthText } = rawItem
+    if (!isText(itemId) || !isText(itemName) || !PRICING_UNITS.includes(pricingUnit as PricingUnit) || typeof priceCents !== 'number') return null
+    if (!isText(itemQuantity) || !isText(widthText) || !isText(lengthText)) return null
+    items.push({ itemId, name: itemName, pricingUnit: pricingUnit as PricingUnit, priceCents, quantityText: itemQuantity, widthText, lengthText })
+  }
+  // The frozen part (name, prices, units) must still be a valid product; quantities are as typed.
+  const check: LineProduct = { origin, name, items: items.map(({ itemId, name: n, pricingUnit, priceCents }) => ({ itemId, name: n, pricingUnit, priceCents, quantity: 1 })) }
+  if (fixedPriceCents !== undefined) check.fixedPriceCents = fixedPriceCents
+  if (!isValidProduct(check)) return null
+  const line: DraftLine = { origin, name, id, items, quantityText }
+  if (fixedPriceCents !== undefined) line.fixedPriceCents = fixedPriceCents
+  return line
+}
+
+function withoutItems({ items: _items, ...rest }: LineProduct): Omit<LineProduct, 'items'> {
+  return rest
 }
 
 function parseQuote(raw: unknown): Quote | null {
@@ -96,14 +139,20 @@ function parseCustomer(raw: Fields): Customer | null {
 
 function parseLine(raw: unknown): QuoteLine | null {
   if (!isFields(raw)) return null
-  const product = parseProduct(raw)
   const { id, quantity, widthCm, lengthCm } = raw
-  if (!product || !isText(id) || typeof quantity !== 'number' || !optionalNumber(widthCm) || !optionalNumber(lengthCm)) return null
+  if (!isText(id) || typeof quantity !== 'number' || !optionalNumber(widthCm) || !optionalNumber(lengthCm)) return null
 
-  const line: QuoteLine = { ...product, id, quantity }
-  if (widthCm !== undefined) line.widthCm = widthCm
-  if (lengthCm !== undefined) line.lengthCm = lengthCm
-  return line
+  // Saved before step 9: one width × length on the line, used by its per-m² items. Moved to those
+  // items here (same total); the quote is stored in the new shape on its next save.
+  const legacy = widthCm !== undefined || lengthCm !== undefined
+  const rawItems = legacy && Array.isArray(raw.items)
+    ? raw.items.map(item => (isFields(item) && item.pricingUnit === 'perSquareMeter' && item.widthCm === undefined && item.lengthCm === undefined
+      ? { ...item, widthCm, lengthCm }
+      : item))
+    : raw.items
+  const product = parseProduct({ ...raw, items: rawItems })
+  if (!product) return null
+  return { ...product, id, quantity }
 }
 
 function parseProduct(raw: Fields): LineProduct | null {
@@ -114,10 +163,13 @@ function parseProduct(raw: Fields): LineProduct | null {
   const items: LineItemSnapshot[] = []
   for (const rawItem of raw.items) {
     if (!isFields(rawItem)) return null
-    const { itemId, name: itemName, pricingUnit, priceCents, quantity } = rawItem
+    const { itemId, name: itemName, pricingUnit, priceCents, quantity, widthCm, lengthCm } = rawItem
     if (!isText(itemId) || !isText(itemName) || !PRICING_UNITS.includes(pricingUnit as PricingUnit)) return null
-    if (typeof priceCents !== 'number' || typeof quantity !== 'number') return null
-    items.push({ itemId, name: itemName, pricingUnit: pricingUnit as PricingUnit, priceCents, quantity })
+    if (typeof priceCents !== 'number' || typeof quantity !== 'number' || !optionalNumber(widthCm) || !optionalNumber(lengthCm)) return null
+    const item: LineItemSnapshot = { itemId, name: itemName, pricingUnit: pricingUnit as PricingUnit, priceCents, quantity }
+    if (widthCm !== undefined) item.widthCm = widthCm
+    if (lengthCm !== undefined) item.lengthCm = lengthCm
+    items.push(item)
   }
 
   const product: LineProduct = fixedPriceCents === undefined ? { origin, name, items } : { origin, name, items, fixedPriceCents }

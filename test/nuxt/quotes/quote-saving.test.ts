@@ -1,3 +1,4 @@
+import { withDraftMeasures } from '../../support/measures'
 import { describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { ref } from 'vue'
@@ -15,7 +16,7 @@ type Save = (input: QuoteInput) => Promise<QuoteResult<Quote>>
 function validDraft(): Draft {
   return {
     customer: { name: 'Maria Souza', phone: '(11) 90000-0001', email: '' },
-    lines: [draftLine('model-padrao', { quantityText: '2', widthText: '1,00', lengthText: '1,20' })]
+    lines: [withDraftMeasures(draftLine('model-padrao', { quantityText: '2' }), '1,00', '1,20')]
   }
 }
 

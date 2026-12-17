@@ -21,8 +21,8 @@ OrcaFlex is a general-purpose quoting app for the Brazilian market. A user build
 |---|---|
 | `id` | generated |
 | `name` | required; unique among items, ignoring case, accents and surrounding spaces |
-| `pricingUnit` | `perSquareMeter` or `perUnit`. **Any item can be per m²**, not only glass. Can be changed only while no model uses the item. |
-| `priceCents` | integer ≥ 0, price per m² or per unit |
+| `pricingUnit` | `perSquareMeter`, `perMeter` or `perUnit`. **Any item can be per m² or per metre**, not only glass. Can be changed only while no model uses the item. |
+| `priceCents` | integer ≥ 0, price per m², per metre or per unit |
 
 Example catalog from the approved layout. The app does **not** load it (it starts with an empty catalog); it is the test fixture `test/support/sample-catalog.ts`:
 
@@ -44,7 +44,7 @@ Example catalog from the approved layout. The app does **not** load it (it start
 |---|---|
 | `id` | generated |
 | `name` | required; unique among models, ignoring case, accents and surrounding spaces |
-| `items` | list of `{ itemId, quantity }`, at least one item, each item at most once. Per-unit items have their own quantity per model (e.g. Roldanas × 4). Per-m² items use the product line's measurements. |
+| `items` | list of `{ itemId, quantity }`, at least one item, each item at most once. Every item has a quantity from 1 to 999 per model (e.g. 4 × Roldanas, 2 × Vidro A): units of a per-unit item, pieces of a per-m² or per-metre item. Measures are typed in the quote (step 9). |
 | `fixedPriceCents` | optional. When set, it replaces the whole item sum of **that model only** (including the per-m² part). |
 
 Example models: Janela Padrão (Vidro A, Kit padrão, Fechadura/trinco), Janela Versolik (Vidro A, Kit Versolik, Fechadura/trinco), Janela Stanley (Vidro A, Trilho, Roldanas, Fechadura/trinco), Janela Stanley com tela (Vidro A, Tela mosquiteira, Trilho, Roldanas, Fechadura/trinco). Sample per-unit quantities: Roldanas × 4 in both Stanley models; every other per-unit item × 1.
@@ -61,22 +61,22 @@ Example models: Janela Padrão (Vidro A, Kit padrão, Fechadura/trinco), Janela 
 A quote has one or more product lines. Each line is:
 
 - **Fixed model** (`modelId`), or
-- **Custom product** (`name` + items picked from the catalog with a quantity for per-unit items). Custom products are always the sum of their items; they never have a fixed price.
+- **Custom product** (`name` + items picked from the catalog, each with a quantity). Custom products are always the sum of their items; they never have a fixed price.
 
 Rules:
 
 - `quantity` is an integer from 1 to 999. Width and length are from 0,01 m to 10,00 m (at most 2 decimals). A line subtotal and the quote total must not exceed R$ 1.000.000,00.
-- **One width × length per product line**, used by every per-m² item in that line. Asked only when the line contains at least one per-m² item.
+- **Measures per item** (step 9): each per-m² item has its own width × length and each per-metre item its own length, for one piece; the item quantity is the number of pieces. Per-unit items have no measures. Quotes saved before step 9 (one width × length on the line) are read with that size on each of their per-m² items, which keeps their total.
 - The **same model can be added more than once** as separate lines (e.g. different sizes).
-- Fixed-price models that include per-m² items still ask for and store the measurements, but the measurements do not change the price.
+- Fixed-price models that include per-m² or per-metre items still ask for and store the measurements, but the measurements do not change the price.
 
 ### Pricing
 
 - Money is always integer cents. No floating point.
-- Width and length are stored as integer **centimetres**. Area (cm²) = width × length.
+- Width and length are stored as integer **centimetres**, on each item. Area (cm²) = width × length.
 - Price of one unit of a line:
   - fixed model with `fixedPriceCents`: that price;
-  - otherwise the sum of its items: per-unit item = `priceCents × itemQuantity`; per-m² item = `priceCents × areaCm2 / 10000`.
+  - otherwise the sum of its items: per-unit item = `priceCents × itemQuantity`; per-m² item = `priceCents × areaCm2 / 10000 × itemQuantity`; per-metre item = `priceCents × lengthCm / 100 × itemQuantity`.
 - Line subtotal = unit price × quantity, rounded **half up once per line**, to cents.
 - Quote total = sum of line subtotals.
 - Pricing is a pure function with no UI dependency, built test-first.
@@ -126,12 +126,12 @@ Rules:
 ### Cadastros
 
 - Tabs **Itens (n)** and **Modelos (n)**, each with edit and delete actions (store admins only) and a clock button for the **Alterações** panel (everyone).
-- "Novo item": name, how it is charged (Por metro quadrado / Por unidade), value.
+- "Novo item": name, how it is charged (Por metro quadrado / Por metro / Por unidade), value.
 - "Novo modelo": name, items (with per-unit quantities), optional fixed price ("Deixe vazio para somar os itens").
 - The catalog is **editable in phase 1** (create, edit, delete items and models). Changes are saved in the browser (see Constraints).
 - Price changes never alter saved quotes or lines already in a quote being built (price snapshot, section 4).
 - Deleting an item used by any model is **blocked**, with a message naming the models that use it.
-- Changing an item between per m² and per unit is allowed only while no model uses it.
+- Changing how an item is charged (per m², per metre, per unit) is allowed only while no model uses it.
 - Deleting a model or item does not affect saved quotes or lines already added to a quote being built.
 
 ### Alterações (record history, step 8)

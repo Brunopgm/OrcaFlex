@@ -49,16 +49,23 @@ describe('lineFromCustom', () => {
     })
   })
 
-  it('uses quantity 1 for per-m² items', () => {
+  it('keeps the pieces of per-m² items and their measures when given', () => {
     const { items } = sampleCatalog()
-    expect(lineFromCustom('X', [{ itemId: 'item-vidro-b', quantity: 3 }], items).items[0]!.quantity).toBe(1)
+    expect(lineFromCustom('X', [{ itemId: 'item-vidro-b', quantity: 3 }], items).items[0]).toMatchObject({ quantity: 3 })
+    expect(lineFromCustom('X', [{ itemId: 'item-vidro-b', quantity: 2, widthCm: 100, lengthCm: 120 }], items).items[0])
+      .toMatchObject({ quantity: 2, widthCm: 100, lengthCm: 120 })
   })
 })
 
 describe('newDraftLine', () => {
-  it('starts with quantity 1 and empty measurements', () => {
+  it('starts with quantity 1, the model item quantities and empty measurements', () => {
     const { items, models } = sampleCatalog()
     const product = lineFromModel(models[0]!, items)
-    expect(newDraftLine(product, 'line-1')).toEqual({ ...product, id: 'line-1', quantityText: '1', widthText: '', lengthText: '' })
+    expect(newDraftLine(product, 'line-1')).toEqual({
+      ...product,
+      id: 'line-1',
+      quantityText: '1',
+      items: product.items.map(({ quantity, ...item }) => ({ ...item, quantityText: String(quantity), widthText: '', lengthText: '' }))
+    })
   })
 })

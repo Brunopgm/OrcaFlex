@@ -89,9 +89,10 @@ describe('modelErrors', () => {
     expect(modelErrors(model({ items }), catalog)).toEqual({ items: MESSAGES.quantityInvalid })
   })
 
-  it('requires quantity 1 for per-m² items (they use the line measurements)', () => {
-    const items = [{ itemId: vidroA.id, quantity: 2 }]
-    expect(modelErrors(model({ items }), catalog)).toEqual({ items: MESSAGES.quantityInvalid })
+  it('accepts pieces of a per-m² item and refuses quantities outside 1 to 999', () => {
+    expect(modelErrors(model({ items: [{ itemId: vidroA.id, quantity: 2 }] }), catalog)).toEqual({})
+    expect(modelErrors(model({ items: [{ itemId: vidroA.id, quantity: 1000 }] }), catalog)).toEqual({ items: MESSAGES.quantityInvalid })
+    expect(modelErrors(model({ items: [{ itemId: vidroA.id, quantity: 0 }] }), catalog)).toEqual({ items: MESSAGES.quantityInvalid })
   })
 
   it('accepts an optional fixed price of 0 or more', () => {

@@ -7,13 +7,14 @@ import { sampleCatalog } from '../support/sample-catalog'
 import { lineFromModel } from '../../shared/quotes/snapshot'
 import { priceLine, quoteTotal } from '../../shared/quotes/pricing'
 import type { Quote } from '../../shared/quotes/types'
+import { withMeasures } from '../support/measures'
 
 // Employee permissions and the "Alterações" panel (docs/features/08-permissions-and-history.md).
 // Fictitious people and customers only.
 
 function quote(number: number, name: string, createdBy?: Quote['createdBy']): Quote {
   const catalog = sampleCatalog()
-  const line = { ...lineFromModel(catalog.models[0]!, catalog.items), id: `line-${number}`, quantity: 1, widthCm: 100, lengthCm: 120 }
+  const line = withMeasures({ ...lineFromModel(catalog.models[0]!, catalog.items), id: `line-${number}`, quantity: 1 }, 100, 120)
   const totalCents = quoteTotal([priceLine(line)!.subtotalCents]).totalCents
   const base: Quote = { id: `quote-${number}`, number, createdAt: '2026-12-16T10:00:00.000Z', customer: { name, phone: '11900000001' }, lines: [line], totalCents, revision: 1 }
   return createdBy ? { ...base, createdBy } : base

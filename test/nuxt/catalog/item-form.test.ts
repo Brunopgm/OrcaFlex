@@ -19,6 +19,17 @@ async function submit(wrapper: Awaited<ReturnType<typeof mountForm>>['wrapper'])
 }
 
 describe('ItemForm', () => {
+  it('offers "Por metro" and saves a per-metre item', async () => {
+    const { wrapper, save } = await mountForm()
+    expect(wrapper.text()).toContain('Por metro')
+    await wrapper.get('input[name="name"]').setValue('Perfil de alumínio')
+    await wrapper.get('input[value="perMeter"]').setValue(true)
+    await wrapper.get('input[name="price"]').setValue('25')
+    await submit(wrapper)
+
+    expect(save).toHaveBeenCalledWith({ name: 'Perfil de alumínio', pricingUnit: 'perMeter', priceCents: 2500 }, undefined)
+  })
+
   it('saves a new item with the price in cents', async () => {
     const { wrapper, save } = await mountForm()
     await wrapper.get('input[name="name"]').setValue('  Vidro temperado ')

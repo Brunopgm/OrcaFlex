@@ -22,6 +22,7 @@ const emit = defineEmits<{ saved: [item: Item], cancel: [] }>()
 
 const UNITS: { value: PricingUnit, label: string }[] = [
   { value: 'perSquareMeter', label: 'Por metro quadrado' },
+  { value: 'perMeter', label: 'Por metro' },
   { value: 'perUnit', label: 'Por unidade' }
 ]
 

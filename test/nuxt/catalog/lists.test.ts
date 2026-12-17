@@ -42,7 +42,7 @@ describe('ModelCard', () => {
     const wrapper = await mountSuspended(ModelCard, { props: { model: models[2]!, items } })
 
     expect(wrapper.text()).toContain('Janela Stanley')
-    expect(wrapper.findAll('li').map(chip => chip.text())).toEqual(['Vidro A', 'Trilho', 'Roldanas × 4', 'Fechadura/trinco'])
+    expect(wrapper.findAll('li').map(chip => chip.text())).toEqual(['1 × Vidro A', '1 × Trilho', '4 × Roldanas', '1 × Fechadura/trinco'])
     expect(wrapper.text()).not.toContain('Preço fechado')
   })
 

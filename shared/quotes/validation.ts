@@ -4,9 +4,9 @@ import type { Item, ModelItem } from '../catalog/types'
 import { MAX_NAME_LENGTH, MESSAGES } from '../catalog/validation'
 import { MAX_MEASURE_CM, MAX_QUANTITY, MIN_MEASURE_CM, parseMeasure, parseQuantity } from './measures'
 import { isValidEmail, normalizePhone } from './phone'
-import { needsMeasurements, priceLine, quoteTotal } from './pricing'
+import { priceLine, quoteTotal } from './pricing'
 import type { LinePrice } from './pricing'
-import type { Customer, Draft, DraftLine, LineProduct, QuoteInput, QuoteLine } from './types'
+import type { Customer, Draft, DraftItem, DraftLine, LineItemSnapshot, LineProduct, QuoteInput, QuoteLine } from './types'
 
 export const CUSTOMER_MESSAGES = {
   nameRequired: 'Informe o nome do cliente.',
@@ -24,7 +24,15 @@ export const QUOTE_MESSAGES = {
 } as const
 
 export type CustomerErrors = Partial<Record<'name' | 'phone' | 'email', string>>
-export type LineErrors = Partial<Record<'quantity' | 'width' | 'length' | 'subtotal', string>>
+/** Errors of one item of a product line (its quantity and measures, step 9). */
+export type ItemErrors = Partial<Record<'quantity' | 'width' | 'length', string>>
+
+/** Errors of a product line: its own quantity and subtotal, and each item's, by item index. */
+export interface LineErrors {
+  quantity?: string
+  subtotal?: string
+  items?: Record<number, ItemErrors>
+}
 
 export interface DraftLineState {
   errors: LineErrors
@@ -41,32 +49,45 @@ export interface DraftErrors {
   quote?: string
 }
 
+/** Reads one item as typed: its snapshot with quantity and measures, or its errors. */
+export function draftItemState(draftItem: DraftItem): { errors: ItemErrors, item?: LineItemSnapshot } {
+  const errors: ItemErrors = {}
+  const { quantityText, widthText, lengthText, ...snapshot } = draftItem
+  const quantity = parseQuantity(quantityText)
+  if (!quantity.ok) errors.quantity = quantity.error
+
+  const item: LineItemSnapshot = { ...snapshot, quantity: quantity.ok ? quantity.value : 0 }
+  if (draftItem.pricingUnit === 'perSquareMeter') {
+    const width = parseMeasure(widthText)
+    if (width.ok) item.widthCm = width.cm
+    else errors.width = width.error
+  }
+  if (draftItem.pricingUnit !== 'perUnit') {
+    const length = parseMeasure(lengthText)
+    if (length.ok) item.lengthCm = length.cm
+    else errors.length = length.error
+  }
+  return Object.keys(errors).length > 0 ? { errors } : { errors, item }
+}
+
 /** Reads one line of the quote being built: parsed values, errors and price. */
 export function draftLineState(draftLine: DraftLine): DraftLineState {
   const errors: LineErrors = {}
   const quantity = parseQuantity(draftLine.quantityText)
   if (!quantity.ok) errors.quantity = quantity.error
 
-  let widthCm: number | undefined
-  let lengthCm: number | undefined
-  if (needsMeasurements(draftLine.items)) {
-    const width = parseMeasure(draftLine.widthText)
-    const length = parseMeasure(draftLine.lengthText)
-    if (width.ok) widthCm = width.cm
-    else errors.width = width.error
-    if (length.ok) lengthCm = length.cm
-    else errors.length = length.error
-  }
+  const items: LineItemSnapshot[] = []
+  draftLine.items.forEach((draftItem, index) => {
+    const state = draftItemState(draftItem)
+    if (state.item) items.push(state.item)
+    else errors.items = { ...errors.items, [index]: state.errors }
+  })
 
-  if (!quantity.ok || errors.width || errors.length) return { errors, price: null }
+  if (!quantity.ok || errors.items) return { errors, price: null }
 
-  const { id, origin, name, items, fixedPriceCents } = draftLine
+  const { id, origin, name, fixedPriceCents } = draftLine
   const line: QuoteLine = { id, origin, name, items, quantity: quantity.value }
   if (fixedPriceCents !== undefined) line.fixedPriceCents = fixedPriceCents
-  if (widthCm !== undefined && lengthCm !== undefined) {
-    line.widthCm = widthCm
-    line.lengthCm = lengthCm
-  }
 
   const price = priceLine(line)
   if (price?.overLimit) errors.subtotal = QUOTE_MESSAGES.subtotalOverLimit
@@ -151,14 +172,25 @@ export function quoteInputErrors(input: QuoteInput): QuoteErrors {
   return errors
 }
 
-function isValidLine(line: QuoteLine): boolean {
-  const isMeasure = (value: number | undefined) =>
-    value !== undefined && Number.isInteger(value) && value >= MIN_MEASURE_CM && value <= MAX_MEASURE_CM
+const isMeasure = (value: number | undefined) =>
+  value !== undefined && Number.isInteger(value) && value >= MIN_MEASURE_CM && value <= MAX_MEASURE_CM
 
+/** A line to save: valid product, valid quantity and every measured item with its measures. */
+function isValidLine(line: QuoteLine): boolean {
   if (!isValidProduct(line) || !isQuantity(line.quantity)) return false
-  return needsMeasurements(line.items)
-    ? isMeasure(line.widthCm) && isMeasure(line.lengthCm)
-    : line.widthCm === undefined && line.lengthCm === undefined
+  return line.items.every((item) => {
+    if (item.pricingUnit === 'perSquareMeter') return isMeasure(item.widthCm) && isMeasure(item.lengthCm)
+    if (item.pricingUnit === 'perMeter') return isMeasure(item.lengthCm)
+    return true
+  })
+}
+
+/** Measures an item may carry: per-m² width and length, per-metre length, per-unit none (any may be missing). */
+function hasAllowedMeasures(item: LineItemSnapshot): boolean {
+  const optionalMeasure = (value: number | undefined) => value === undefined || isMeasure(value)
+  if (item.pricingUnit === 'perSquareMeter') return optionalMeasure(item.widthCm) && optionalMeasure(item.lengthCm)
+  if (item.pricingUnit === 'perMeter') return item.widthCm === undefined && optionalMeasure(item.lengthCm)
+  return item.widthCm === undefined && item.lengthCm === undefined
 }
 
 const isQuantity = (value: number) => Number.isInteger(value) && value >= 1 && value <= MAX_QUANTITY
@@ -174,7 +206,8 @@ export function isValidProduct(product: LineProduct): boolean {
     item.name.trim() !== ''
     && PRICING_UNITS.includes(item.pricingUnit)
     && isValidCents(item.priceCents)
-    && (item.pricingUnit === 'perSquareMeter' ? item.quantity === 1 : isQuantity(item.quantity)))
+    && isQuantity(item.quantity)
+    && hasAllowedMeasures(item))
 }
 
 /** Checks a custom product before it is added to the quote. */

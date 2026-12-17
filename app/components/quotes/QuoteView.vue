@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatBRL } from '#shared/money'
-import { areaLabel } from '#shared/quotes/measures'
+import { itemsDetail } from '#shared/quotes/measures'
 import { formatPhone } from '#shared/quotes/phone'
 import { priceLine } from '#shared/quotes/pricing'
 import type { Quote } from '#shared/quotes/types'
@@ -10,11 +10,7 @@ const props = defineProps<{ quote: Quote }>()
 defineEmits<{ close: [] }>()
 
 const rows = computed(() => props.quote.lines.map((line) => {
-  const glass = line.items.find(item => item.pricingUnit === 'perSquareMeter')
-  const detail = glass && line.widthCm !== undefined && line.lengthCm !== undefined
-    ? `${glass.name} ${areaLabel(line.widthCm, line.lengthCm)}`
-    : line.items.map(item => item.name).join(', ')
-  return { id: line.id, label: `${line.quantity} × ${line.name}`, detail, subtotalCents: priceLine(line)?.subtotalCents ?? null }
+  return { id: line.id, label: `${line.quantity} × ${line.name}`, detail: itemsDetail(line.items), subtotalCents: priceLine(line)?.subtotalCents ?? null }
 }))
 </script>
 

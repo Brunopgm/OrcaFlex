@@ -87,8 +87,10 @@ describe('draftFromQuote', () => {
     }))
 
     expect(draft.customer).toEqual({ name: 'Maria Souza', phone: '(11) 90000-0001', email: 'maria@exemplo.com' })
-    expect(draft.lines[0]).toMatchObject({ id: 'line-1', quantityText: '2', widthText: '1,00', lengthText: '1,20' })
-    expect(draft.lines[1]).toMatchObject({ id: 'line-2', quantityText: '3', widthText: '', lengthText: '' })
+    expect(draft.lines[0]).toMatchObject({ id: 'line-1', quantityText: '2' })
+    expect(draft.lines[0]!.items[0]).toMatchObject({ name: 'Vidro A', quantityText: '1', widthText: '1,00', lengthText: '1,20' })
+    expect(draft.lines[1]).toMatchObject({ id: 'line-2', quantityText: '3' })
+    expect(draft.lines[1]!.items[0]).toMatchObject({ quantityText: '1', widthText: '', lengthText: '' })
   })
 
   it('gives back the same quote input when nothing is changed', () => {

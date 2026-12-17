@@ -1,6 +1,6 @@
 # Feature spec — Step 9: Per-meter pricing, item measures and item quantities
 
-- Status: **draft**, 2026-12-16, awaiting approval (TJ brainstorming). Decisions taken in chat: measures per item (option 2), per-meter length typed per item, branch covers shared rules, server and screens.
+- Status: **approved** 2026-12-16 (TJ brainstorming; assumptions 1–4 approved as written). Decisions taken in chat: measures per item (option 2), per-meter length typed per item, branch covers shared rules, server and screens.
 - Reference: the design canvas "OrcaFlex esboço da simulação" (Cadastros and Simulação artboards, versions of 2026-12-16). Base: `dev` at `04abc2b`.
 - Will need: an ADR amendment note in `docs/business/spec.md` (pricing rules), updates to `docs/features/04-catalog.md`, `05-quotes.md`, `docs/architecture/overview.md`.
 
@@ -80,4 +80,4 @@ Unit (pricing per unit, m², metre, pieces, fixed price; validation of every new
 
 ## Approval
 
-Not approved yet.
+Approved 2026-12-16.

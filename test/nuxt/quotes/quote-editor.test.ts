@@ -1,3 +1,4 @@
+import { withMeasures } from '../../support/measures'
 import { describe, expect, it, vi } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
@@ -16,8 +17,8 @@ const model = (id: string) => catalog.models.find(entry => entry.id === id)!
 
 /** Layout example, fictitious customer: 2 × Janela Padrão R$ 586,00 + 1 × Janela Versolik R$ 441,00. */
 function storedQuote(): Quote {
-  const padrao: QuoteLine = { ...lineFromModel(model('model-padrao'), catalog.items), id: 'line-1', quantity: 2, widthCm: 100, lengthCm: 120 }
-  const versolik: QuoteLine = { ...lineFromModel(model('model-versolik'), catalog.items), id: 'line-2', quantity: 1, widthCm: 120, lengthCm: 150 }
+  const padrao: QuoteLine = withMeasures({ ...lineFromModel(model('model-padrao'), catalog.items), id: 'line-1', quantity: 2 }, 100, 120)
+  const versolik: QuoteLine = withMeasures({ ...lineFromModel(model('model-versolik'), catalog.items), id: 'line-2', quantity: 1 }, 120, 150)
   return {
     id: 'quote-3',
     number: 3,
@@ -55,7 +56,7 @@ describe('QuoteEditor', () => {
 
     const rows = productRows(wrapper)
     expect(rows[0]).toContain('2 × Janela Padrão')
-    expect(rows[0]).toContain('Vidro A 1,20 m²')
+    expect(rows[0]).toContain('1 × Vidro A 1,00 × 1,20 m')
     expect(rows[0]).toContain('R$ 586,00')
     expect(rows[1]).toContain('1 × Janela Versolik')
     expect(rows[1]).toContain('R$ 441,00')
@@ -105,7 +106,7 @@ describe('QuoteEditor', () => {
   it('keeps the product view open while the product is invalid', async () => {
     const wrapper = await mount()
     await wrapper.get('button[aria-label="Editar Janela Padrão"]').trigger('click')
-    await wrapper.get('input[name="width"]').setValue('')
+    await wrapper.get('input[name="width-0"]').setValue('')
     await button(wrapper, 'Salvar produto').trigger('click')
     expect(wrapper.text()).toContain(MEASURE_MESSAGES.required)
     expect(wrapper.find('[data-testid="product-row"]').exists()).toBe(false)
@@ -134,8 +135,8 @@ describe('QuoteEditor', () => {
 
     wrapper.findComponent(AddProductDialog).vm.$emit('add', product)
     await nextTick()
-    await wrapper.get('input[name="width"]').setValue('1,00')
-    await wrapper.get('input[name="length"]').setValue('1,20')
+    await wrapper.get('input[name="width-0"]').setValue('1,00')
+    await wrapper.get('input[name="length-0"]').setValue('1,20')
     await button(wrapper, 'Salvar produto').trigger('click')
     expect(productRows(wrapper)).toHaveLength(3)
     expect(productRows(wrapper)[2]).toContain('R$ 879,00')
@@ -201,8 +202,8 @@ describe('QuoteEditor', () => {
       await wrapper.get(`button[aria-label="Editar ${name}"]`).trigger('click')
       // 55 × 100 m²: each line just under R$ 1.000.000,00, together over it.
       await wrapper.get('input[name="quantity"]').setValue('55')
-      await wrapper.get('input[name="width"]').setValue('10,00')
-      await wrapper.get('input[name="length"]').setValue('10,00')
+      await wrapper.get('input[name="width-0"]').setValue('10,00')
+      await wrapper.get('input[name="length-0"]').setValue('10,00')
       await button(wrapper, 'Salvar produto').trigger('click')
     }
     expect(productRows(wrapper)[0]).toContain('R$ 994.235,00')

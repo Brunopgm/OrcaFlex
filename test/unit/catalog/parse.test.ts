@@ -44,7 +44,8 @@ describe('parseCatalog', () => {
     ['two items with the same name', (c: Catalog) => { c.items[1]!.name = ` ${c.items[0]!.name.toUpperCase()} ` }],
     ['two models with the same name', (c: Catalog) => { c.models[1]!.name = c.models[0]!.name }],
     ['a model name over 80 characters', (c: Catalog) => { c.models[0]!.name = 'x'.repeat(81) }],
-    ['a per-m² item used more than once in a model', (c: Catalog) => { c.models[0]!.items[0]!.quantity = 2 }],
+    ['an item quantity of 1000 in a model', (c: Catalog) => { c.models[0]!.items[0]!.quantity = 1000 }],
+    ['an unknown pricing unit', (c: Catalog) => { (c.items[0] as { pricingUnit: string }).pricingUnit = 'perKilo' }],
     ['the same item twice in a model', (c: Catalog) => { c.models[0]!.items.push({ itemId: 'item-puxador', quantity: 1 }, { itemId: 'item-puxador', quantity: 2 }) }]
   ])('rejects %s', (_label, corrupt) => {
     const catalog = sampleCatalog()

@@ -83,7 +83,8 @@ describe('create', () => {
     ['bad email', quoteInput({ customer: { name: 'Maria', phone: '11900000001', email: 'x' } }), { email: CUSTOMER_MESSAGES.emailInvalid }],
     ['no lines', quoteInput({ lines: [] }), { lines: QUOTE_MESSAGES.linesRequired }],
     ['repeated line id', quoteInput({ lines: [padraoLine('a'), padraoLine('a')] }), { lines: QUOTE_MESSAGES.invalidLines }],
-    ['missing measurements', quoteInput({ lines: [{ ...padraoLine(), widthCm: undefined }] }), { lines: QUOTE_MESSAGES.invalidLines }],
+    ['missing measurements', quoteInput({ lines: [{ ...padraoLine(), items: padraoLine().items.map(({ widthCm: _w, ...item }) => item) }] }), { lines: QUOTE_MESSAGES.invalidLines }],
+    ['a per-metre item without length', quoteInput({ lines: [{ id: 'p', origin: { kind: 'custom' }, name: 'Moldura', quantity: 1, items: [{ itemId: 'item-perfil', name: 'Perfil', pricingUnit: 'perMeter', priceCents: 2500, quantity: 2 }] }] }), { lines: QUOTE_MESSAGES.invalidLines }],
     ['subtotal over the limit', quoteInput({ lines: [fixedLine('a', 100_000_000, 2)] }), { lines: QUOTE_MESSAGES.subtotalOverLimit }],
     ['total over the limit', quoteInput({ lines: [fixedLine('a', 60_000_000), fixedLine('b', 60_000_000)] }), { total: QUOTE_MESSAGES.totalOverLimit }]
   ])('refuses %s (invalid) without writing', async (_label, input, errors) => {

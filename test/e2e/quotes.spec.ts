@@ -3,6 +3,7 @@ import { storedQuotes } from './helpers/backend'
 import type { Locator, Page } from '@playwright/test'
 import { sampleCatalog } from '../support/sample-catalog'
 import { lineFromModel, newDraftLine } from '../../shared/quotes/snapshot'
+import { withDraftMeasures } from '../support/measures'
 
 /** Fictitious customer data only. */
 async function fillCustomer(page: Page) {
@@ -47,7 +48,7 @@ async function seedDraft(page: Page, draft: object) {
       localStorage.setItem(key!, value!)
       sessionStorage.setItem('seeded', '1')
     }
-  }, [DRAFT_KEY, JSON.stringify({ version: 1, data: draft })])
+  }, [DRAFT_KEY, JSON.stringify({ version: 2, data: draft })])
 }
 
 /** Stores a draft with one Janela Padrão line, no customer and no measurements. */
@@ -61,22 +62,22 @@ test('a line card prices quantity and measurements', async ({ page }) => {
   const card = page.getByRole('article', { name: 'Janela Padrão' })
   await expect(card).toBeVisible()
 
-  await expect(card.getByRole('button', { name: 'Diminuir quantidade' })).toBeDisabled()
+  await expect(card.getByRole('button', { name: 'Diminuir quantidade deste produto' })).toBeDisabled()
   await expect(card.getByTestId('subtotal')).toContainText('—')
   await expect(page.getByText('O total considera só os produtos com quantidade e medidas válidas.')).toBeVisible()
 
   await card.locator('input[name="quantity"]').fill('2')
-  await card.locator('input[name="width"]').fill('1,00')
-  await card.locator('input[name="length"]').fill('1,20')
+  await card.locator('input[name="width-0"]').fill('1,00')
+  await card.locator('input[name="length-0"]').fill('1,20')
   await expect(card.getByTestId('subtotal')).toContainText('R$ 586,00')
   await expect(page.getByTestId('total')).toContainText('R$ 586,00')
   await expect(page.getByText('O total considera só os produtos com quantidade e medidas válidas.')).toBeHidden()
 
   await card.locator('input[name="quantity"]').fill('999')
-  await expect(card.getByRole('button', { name: 'Aumentar quantidade' })).toBeDisabled()
-  await expect(card.getByRole('button', { name: 'Diminuir quantidade' })).toBeEnabled()
+  await expect(card.getByRole('button', { name: 'Aumentar quantidade deste produto' })).toBeDisabled()
+  await expect(card.getByRole('button', { name: 'Diminuir quantidade deste produto' })).toBeEnabled()
 
-  await card.locator('input[name="width"]').fill('1,234')
+  await card.locator('input[name="width-0"]').fill('1,234')
   await expect(card.getByTestId('subtotal')).toContainText('—')
   await expect(page.getByTestId('total')).toContainText('R$ 0,00')
   await expect(page.getByText('O total considera só os produtos com quantidade e medidas válidas.')).toBeVisible()
@@ -99,8 +100,8 @@ async function addModel(page: Page, name: string) {
 }
 
 async function fillMeasures(card: Locator, width: string, length: string) {
-  await card.locator('input[name="width"]').fill(width)
-  await card.locator('input[name="length"]').fill(length)
+  await card.locator('input[name="width-0"]').fill(width)
+  await card.locator('input[name="length-0"]').fill(length)
 }
 
 test('adds the same model twice as two lines', async ({ page }) => {
@@ -214,7 +215,7 @@ test('the add-product dialog goes back and cancels', async ({ page }) => {
 async function seedValidQuote(page: Page) {
   await seedDraft(page, {
     customer: { name: 'Maria Souza', phone: '(11) 90000-0001', email: '' },
-    lines: [{ ...padraoLine(), quantityText: '2', widthText: '1,00', lengthText: '1,20' }]
+    lines: [withDraftMeasures({ ...padraoLine(), quantityText: '2' }, '1,00', '1,20')]
   })
 }
 

@@ -1,5 +1,5 @@
 import { formatBRL } from '../money'
-import { formatMeters } from './measures'
+import { itemMeasureLabel } from './measures'
 import { priceLine } from './pricing'
 import type { Quote } from './types'
 
@@ -12,12 +12,13 @@ export function formatDateBR(date: Date): string {
 
 /** Plain-text quote summary sent to the customer by WhatsApp. */
 export function whatsappText(quote: Quote): string {
-  const lines = quote.lines.map((line) => {
-    const size = line.widthCm !== undefined && line.lengthCm !== undefined
-      ? ` (${formatMeters(line.widthCm)} × ${formatMeters(line.lengthCm)} m)`
-      : ''
+  // One line per product, then one indented line per measured item with its pieces and measures (step 9).
+  const lines = quote.lines.flatMap((line) => {
     const subtotal = priceLine(line)?.subtotalCents ?? 0
-    return `${line.quantity} × ${line.name}${size}: ${formatBRL(subtotal)}`
+    const measured = line.items
+      .filter(item => item.pricingUnit !== 'perUnit')
+      .map(item => `   ${item.quantity} × ${item.name} ${itemMeasureLabel(item)}`)
+    return [`${line.quantity} × ${line.name}: ${formatBRL(subtotal)}`, ...measured]
   })
 
   return [

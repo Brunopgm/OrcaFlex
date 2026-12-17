@@ -22,7 +22,8 @@ describe('parseNewQuote', () => {
 
   it('leaves business rules to the shared validation', () => {
     // Bad phone, zero quantity and missing measurements are shaped correctly: the store answers `invalid`.
-    expect(parseNewQuote({ customer: { name: '', phone: '1' }, lines: [{ ...line, quantity: 0, widthCm: undefined }] }).ok).toBe(true)
+    const unmeasured = line.items.map(({ widthCm: _w, lengthCm: _l, ...item }) => item)
+    expect(parseNewQuote({ customer: { name: '', phone: '1' }, lines: [{ ...line, quantity: 0, items: unmeasured }] }).ok).toBe(true)
   })
 
   it.each([
@@ -38,7 +39,10 @@ describe('parseNewQuote', () => {
     ['line extra field', withLine({ subtotalCents: 1 })],
     ['line id empty', withLine({ id: '' })],
     ['quantity as text', withLine({ quantity: '2' })],
-    ['width as text', withLine({ widthCm: '100' })],
+    ['line-level width (before step 9)', withLine({ widthCm: 100 })],
+    ['line-level length (before step 9)', withLine({ lengthCm: 120 })],
+    ['item width as text', withItem({ widthCm: '100' })],
+    ['item length as text', withItem({ lengthCm: '120' })],
     ['fixed price null', withLine({ fixedPriceCents: null })],
     ['unknown origin kind', withLine({ origin: { kind: 'other' } })],
     ['model origin without id', withLine({ origin: { kind: 'model' } })],

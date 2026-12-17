@@ -1,6 +1,6 @@
 # Implementation plan — Step 9: Per-meter pricing, item measures and item quantities
 
-- Spec: `docs/features/09-per-meter-and-item-quantities.md` (awaiting approval)
+- Spec: `docs/features/09-per-meter-and-item-quantities.md` (approved 2026-12-16)
 - Branch: `feat/per-meter-and-item-quantities` (from `dev` at `04abc2b`)
 - Validation risk: **high** — pricing rules, stored quote shape (read-time upgrade), API payloads, draft schema and most quote screens.
 
@@ -36,4 +36,4 @@ Each step: tests first (TDD), then code; `npm run lint`, `npm run typecheck`, `n
 
 ## Approval
 
-Not approved yet.
+Approved 2026-12-16.

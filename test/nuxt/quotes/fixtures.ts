@@ -14,10 +14,8 @@ export function unitOnlyLine(overrides: Partial<DraftLine> = {}): DraftLine {
     id: 'line-kit',
     origin: { kind: 'custom' },
     name: 'Kit avulso',
-    items: [{ itemId: 'item-roldanas', name: 'Roldanas', pricingUnit: 'perUnit', priceCents: 2800, quantity: 4 }],
+    items: [{ itemId: 'item-roldanas', name: 'Roldanas', pricingUnit: 'perUnit', priceCents: 2800, quantityText: '4', widthText: '', lengthText: '' }],
     quantityText: '1',
-    widthText: '',
-    lengthText: '',
     ...overrides
   }
 }
