@@ -5,6 +5,7 @@ import { getAuth, type Auth } from 'firebase-admin/auth'
 import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { FirestoreConfigError } from '../config-error'
 import { activeFederation, federationClientOptions, type FederationConfig } from './federation'
+import { federatedAdminCredential } from './federated-admin-credential'
 import { vercelOidcToken } from './vercel-oidc'
 
 export { FirestoreConfigError }
@@ -14,17 +15,17 @@ export { FirestoreConfigError }
 //
 // Credentials (ADR 0006): on Vercel, Workload Identity Federation. Vercel's short-lived OIDC
 // token is exchanged for access as a service account; no key exists (the organisation forbids
-// them). The Admin SDK's Firestore accepts only a key or Application Default Credentials, so the
-// federated Firestore client is built from @google-cloud/firestore (the library the Admin SDK
-// wraps, same types). Without federation settings: Application Default Credentials
-// (GOOGLE_APPLICATION_CREDENTIALS locally). FIRESTORE_EMULATOR_HOST: the local emulator, no credentials.
-// Checking sign-in tokens needs no credentials, only the project ID.
-// Sign-in tokens are checked with the same Admin app (FIREBASE_AUTH_EMULATOR_HOST: Auth emulator).
+// them). Firestore uses @google-cloud/firestore (the library the Admin SDK wraps, same types)
+// with the federated client; the Admin app adapts that client for Auth's revocation lookup.
+// Without federation settings the Admin SDK uses Application Default Credentials locally.
+// Emulators need no credentials. Token signature verification uses public certificates; checking
+// revocation and disabled status calls Firebase Auth and therefore needs the app credential.
 
 const APP_NAME = 'orcaflex'
 
-let federated: { projectId: string, db: CloudFirestore } | undefined
+let federated: { projectId: string, config: FederationConfig, client: IdentityPoolClient, db?: CloudFirestore } | undefined
 let warnedAboutFederation = false
+let adminAppUsesFederation = false
 
 /** Logs the off-Vercel federation warning once per server, not on every request. */
 function once(message: string): void {
@@ -39,8 +40,25 @@ function requireProjectId(projectId: string): void {
   }
 }
 
-/** The Admin app for `projectId`, initialised once (Auth, and Firestore when not federated). */
-function adminApp(projectId: string): App {
+/** The shared WIF client backs both Firebase Admin Auth and the custom Firestore client. */
+function federatedClient(projectId: string, federation: FederationConfig): IdentityPoolClient {
+  requireProjectId(projectId)
+  if (federated && federated.projectId !== projectId) {
+    throw new FirestoreConfigError(`Firestore was already initialised for project "${federated.projectId}", not "${projectId}".`)
+  }
+  if (federated && JSON.stringify(federated.config) !== JSON.stringify(federation)) {
+    throw new FirestoreConfigError('Workload Identity Federation was already initialised with different settings.')
+  }
+  const state = federated ??= {
+    projectId,
+    config: federation,
+    client: new IdentityPoolClient(federationClientOptions(federation, vercelOidcToken))
+  }
+  return state.client
+}
+
+/** The Admin app for `projectId`, initialised once with ADC or the configured WIF credential. */
+function adminApp(projectId: string, federation?: FederationConfig): App {
   requireProjectId(projectId)
 
   const existing = getApps().find(app => app.name === APP_NAME)
@@ -49,30 +67,33 @@ function adminApp(projectId: string): App {
       `Firestore was already initialised for project "${existing.options.projectId}", not "${projectId}".`
     )
   }
+  if (existing && adminAppUsesFederation !== Boolean(federation)) {
+    throw new FirestoreConfigError('Firebase Admin was already initialised with different credentials.')
+  }
 
-  return existing ?? initializeApp({ projectId }, APP_NAME)
+  if (existing) return existing
+  const app = initializeApp({
+    projectId,
+    ...(federation ? { credential: federatedAdminCredential(federatedClient(projectId, federation)) } : {})
+  }, APP_NAME)
+  adminAppUsesFederation = Boolean(federation)
+  return app
 }
 
 /** Firestore for `projectId`, created once: federated when `federation` is set, else through the Admin app. */
 export function getFirestoreFor(projectId: string, federation?: FederationConfig): Firestore {
   if (!federation) return getFirestore(adminApp(projectId))
-  requireProjectId(projectId)
-  if (federated && federated.projectId !== projectId) {
-    throw new FirestoreConfigError(`Firestore was already initialised for project "${federated.projectId}", not "${projectId}".`)
-  }
-  federated ??= {
-    projectId,
-    db: new CloudFirestore({
-      projectId,
-      authClient: new IdentityPoolClient(federationClientOptions(federation, vercelOidcToken))
-    })
-  }
-  return federated.db
+  const client = federatedClient(projectId, federation)
+  adminApp(projectId, federation)
+  const state = federated
+  if (!state) throw new FirestoreConfigError('Workload Identity Federation client was not initialised.')
+  state.db ??= new CloudFirestore({ projectId, authClient: client })
+  return state.db
 }
 
 /** Firebase Auth (Admin) for `projectId`: verifies sign-in tokens issued for that project. */
-export function getAuthFor(projectId: string): Auth {
-  return getAuth(adminApp(projectId))
+export function getAuthFor(projectId: string, federation?: FederationConfig): Auth {
+  return getAuth(adminApp(projectId, federation))
 }
 
 /** Firestore for the project in the private runtime config. Server routes call this. */
@@ -83,12 +104,14 @@ export function getDb(): Firestore {
 
 /** Auth for the project in the private runtime config. The API sign-in check calls this. */
 export function getAdminAuth(): Auth {
-  return getAuthFor(useRuntimeConfig().firebase.projectId)
+  const { projectId, federation } = useRuntimeConfig().firebase
+  return getAuthFor(projectId, activeFederation(federation, process.env, once))
 }
 
 /** Tears down the Admin app; for tests only. */
 export async function resetFirestoreForTests(): Promise<void> {
-  await federated?.db.terminate()
+  await federated?.db?.terminate()
   federated = undefined
   await Promise.all(getApps().filter(app => app.name === APP_NAME).map(app => deleteApp(app)))
+  adminAppUsesFederation = false
 }
