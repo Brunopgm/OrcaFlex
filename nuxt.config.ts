@@ -62,6 +62,9 @@ export default defineNuxtConfig({
     platformAdminEmail: '',
     firebase: {
       projectId: '',
+      // Cloud Storage bucket for store logos (step 10), e.g. orca-flex-dev.firebasestorage.app
+      // (NUXT_FIREBASE_STORAGE_BUCKET). Empty → logo uploads answer 503 logoUnavailable.
+      storageBucket: '',
       federation: {
         projectNumber: '',
         poolId: '',

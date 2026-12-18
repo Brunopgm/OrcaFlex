@@ -1,8 +1,10 @@
 import { Firestore as CloudFirestore } from '@google-cloud/firestore'
+import { Storage, type Bucket } from '@google-cloud/storage'
 import { IdentityPoolClient } from 'google-auth-library'
 import { deleteApp, getApps, initializeApp, type App } from 'firebase-admin/app'
 import { getAuth, type Auth } from 'firebase-admin/auth'
 import { getFirestore, type Firestore } from 'firebase-admin/firestore'
+import { getStorage } from 'firebase-admin/storage'
 import { FirestoreConfigError } from '../config-error'
 import { activeFederation, federationClientOptions, type FederationConfig } from './federation'
 import { federatedAdminCredential } from './federated-admin-credential'
@@ -23,7 +25,7 @@ export { FirestoreConfigError }
 
 const APP_NAME = 'orcaflex'
 
-let federated: { projectId: string, config: FederationConfig, client: IdentityPoolClient, db?: CloudFirestore } | undefined
+let federated: { projectId: string, config: FederationConfig, client: IdentityPoolClient, db?: CloudFirestore, storage?: Storage } | undefined
 let warnedAboutFederation = false
 let adminAppUsesFederation = false
 
@@ -94,6 +96,26 @@ export function getFirestoreFor(projectId: string, federation?: FederationConfig
 /** Firebase Auth (Admin) for `projectId`: verifies sign-in tokens issued for that project. */
 export function getAuthFor(projectId: string, federation?: FederationConfig): Auth {
   return getAuth(adminApp(projectId, federation))
+}
+
+/**
+ * The Cloud Storage bucket for store files (step 10: logos), with the same credentials as
+ * Firestore. Only called when a bucket name is configured.
+ */
+export function getBucketFor(projectId: string, bucketName: string, federation?: FederationConfig): Bucket {
+  if (!federation) return getStorage(adminApp(projectId)).bucket(bucketName)
+  const client = federatedClient(projectId, federation)
+  const state = federated
+  if (!state) throw new FirestoreConfigError('Workload Identity Federation client was not initialised.')
+  state.storage ??= new Storage({ projectId, authClient: client })
+  return state.storage.bucket(bucketName)
+}
+
+/** The store files bucket from the runtime config, or null until `NUXT_FIREBASE_STORAGE_BUCKET` is set. */
+export function getStoreFilesBucket(): Bucket | null {
+  const { projectId, federation, storageBucket } = useRuntimeConfig().firebase
+  if (!storageBucket?.trim()) return null
+  return getBucketFor(projectId, storageBucket.trim(), activeFederation(federation, process.env, once))
 }
 
 /** Firestore for the project in the private runtime config. Server routes call this. */

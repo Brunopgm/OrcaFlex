@@ -8,7 +8,7 @@ import { describeError } from './log'
 // (docs/features/03b-catalog-api.md, 03d-quotes-api.md).
 
 /** Server-only reasons, added to the repository failure reasons. */
-export type ServerReason = 'badRequest' | 'notConfigured' | 'methodNotAllowed' | 'unauthenticated'
+export type ServerReason = 'badRequest' | 'notConfigured' | 'methodNotAllowed' | 'unauthenticated' | 'logoUnavailable'
 
 export interface ApiResponse {
   status: number
@@ -32,7 +32,8 @@ const STATUS: Record<string, number> = {
   forbidden: 403,
   saveFailed: 500,
   notConfigured: 500,
-  methodNotAllowed: 405
+  methodNotAllowed: 405,
+  logoUnavailable: 503
 }
 
 export function failure(reason: ServerReason | 'saveFailed'): ApiResponse {
@@ -61,10 +62,10 @@ export function send(event: H3Event, response: ApiResponse): unknown {
   return response.body
 }
 
-/** JSON body, or undefined when missing, too large or not JSON. */
-export async function readJsonBody(event: H3Event): Promise<unknown> {
+/** JSON body, or undefined when missing, larger than `maxBytes` or not JSON. */
+export async function readJsonBody(event: H3Event, maxBytes = MAX_BODY_BYTES): Promise<unknown> {
   const raw = await readRawBody(event, 'utf8')
-  if (!raw || Buffer.byteLength(raw, 'utf8') > MAX_BODY_BYTES) return undefined
+  if (!raw || Buffer.byteLength(raw, 'utf8') > maxBytes) return undefined
   try {
     return JSON.parse(raw)
   }

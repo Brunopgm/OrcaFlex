@@ -12,7 +12,8 @@ function allowedPages(me: Me | null): string[] {
       return ['/lojas']
     case 'member':
       if (me.store.status !== 'active') return ['/acesso']
-      return me.store.role === 'admin' ? [...STORE_PAGES, '/equipe'] : STORE_PAGES
+      // Equipe and Dados da loja: store admins only (the server checks every write too).
+      return me.store.role === 'admin' ? [...STORE_PAGES, '/equipe', '/loja'] : STORE_PAGES
     case 'none':
       if (!me.request) return ['/cadastro-loja']
       return me.request.status === 'rejected' ? ['/acesso', '/cadastro-loja'] : ['/acesso']
@@ -40,5 +41,5 @@ export function routeFor(me: Me | null, path: string): string | undefined {
  */
 export function leavesStoreData(me: Me | null, path: string): boolean {
   const activeMember = me?.kind === 'member' && me.store.status === 'active'
-  return !activeMember && [...STORE_PAGES, '/equipe'].includes(normalise(path))
+  return !activeMember && [...STORE_PAGES, '/equipe', '/loja'].includes(normalise(path))
 }

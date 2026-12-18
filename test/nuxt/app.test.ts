@@ -24,12 +24,13 @@ describe('default layout', () => {
     ])
   })
 
-  it('adds Equipe for a store admin', async () => {
+  it('adds Equipe and Dados da loja for a store admin', async () => {
     const { links } = await layoutFor({ ...base, kind: 'member', store: { name: 'Loja Teste', role: 'admin', status: 'active' } })
     expect(links).toEqual([
       ['Orçamentos', '/orcamentos'],
       ['Cadastro de itens', '/cadastros'],
-      ['Equipe', '/equipe']
+      ['Equipe', '/equipe'],
+      ['Dados da loja', '/loja']
     ])
   })
 

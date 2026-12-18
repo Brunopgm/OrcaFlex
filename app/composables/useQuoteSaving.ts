@@ -33,6 +33,8 @@ export function useQuoteSaving({ draft, saveQuote, clear, notify, openWindow }: 
   const notCleared = ref('')
   /** WhatsApp link to offer when the browser blocked the new tab. */
   const blockedLink = ref<string>()
+  /** The quote saved last, offered as PDF until the next save or Limpar (step 10). */
+  const lastSaved = ref<Quote | null>(null)
 
   const validation = computed(() => quoteFromDraft(draft.value))
   const draftErrors = computed(() => showErrors.value && !validation.value.ok ? validation.value.errors : undefined)
@@ -45,6 +47,7 @@ export function useQuoteSaving({ draft, saveQuote, clear, notify, openWindow }: 
   const quoteError = computed(() => draftErrors.value?.quote ?? returnedErrors.value.lines ?? returnedErrors.value.total)
 
   function reset() {
+    lastSaved.value = null
     showErrors.value = false
     failure.value = ''
     returnedErrors.value = {}
@@ -80,6 +83,7 @@ export function useQuoteSaving({ draft, saveQuote, clear, notify, openWindow }: 
         if (!openWindow(link)) blockedLink.value = link
       }
       reset()
+      lastSaved.value = quote
       // Otherwise a reload would bring the saved quote back, and it could be saved twice.
       if (!await clear()) {
         notCleared.value = `O orçamento ${quote.number} foi salvo, mas a simulação não pôde ser apagada deste navegador. Se ela voltar ao recarregar a página, use Limpar em vez de salvar de novo.`
@@ -95,5 +99,5 @@ export function useQuoteSaving({ draft, saveQuote, clear, notify, openWindow }: 
     blockedLink.value = undefined
   }
 
-  return { saving, showErrors, failure, notCleared, customerErrors, quoteError, blockedLink, save, reset, dismissBlockedLink }
+  return { saving, showErrors, failure, notCleared, customerErrors, quoteError, blockedLink, lastSaved, save, reset, dismissBlockedLink }
 }

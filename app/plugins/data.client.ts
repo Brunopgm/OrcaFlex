@@ -4,6 +4,7 @@ import { createApiCatalogRepository } from '~/data/api-catalog-repository'
 import { createApiHistoryRepository } from '~/data/api-history-repository'
 import { createApiQuoteRepository } from '~/data/api-quote-repository'
 import { createApiStoresAdminRepository } from '~/data/api-stores-admin-repository'
+import { createApiStoreProfileRepository } from '~/data/api-store-profile-repository'
 import { createApiTeamRepository } from '~/data/api-team-repository'
 import { createLocalDraftStore } from '~/data/draft-store'
 import type { KeyValueStorage } from '~/data/versioned-store'
@@ -42,6 +43,8 @@ export default defineNuxtPlugin({
         storesAdminRepository: createApiStoresAdminRepository(client),
         // Step 8 (ADR 0008): who changed a quote, item or model, and when.
         historyRepository: createApiHistoryRepository(client),
+        // Step 10: the store's identity and quote defaults for PDFs (admins edit them).
+        storeProfileRepository: createApiStoreProfileRepository(client),
         draftStore: createLocalDraftStore({ storage })
       }
     }
