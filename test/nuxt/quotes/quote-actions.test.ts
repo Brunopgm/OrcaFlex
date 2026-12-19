@@ -1,7 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import type { VueWrapper } from '@vue/test-utils'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import QuoteActions from '~/components/quotes/QuoteActions.vue'
+import { sampleQuote } from '~/pdf/sample-quote'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+/** Menu items render in a portal on the document body. */
+const menuItems = () => [...document.body.querySelectorAll('[role="menuitem"]')].map(item => item.textContent?.trim())
 
 const button = (wrapper: VueWrapper, label: string) =>
   wrapper.findAll('button').find(candidate => candidate.text() === label)!
@@ -29,5 +37,24 @@ describe('QuoteActions', () => {
     expect(button(wrapper, 'Salvar orçamento').attributes('disabled')).toBeDefined()
     expect(button(wrapper, 'Salvar e enviar').attributes('disabled')).toBeDefined()
     expect(button(wrapper, 'Limpar').attributes('disabled')).toBeUndefined()
+  })
+
+  it('opens the send menu after "Salvar e enviar" saved: only Baixar PDF where files cannot be shared', async () => {
+    const wrapper = await mountSuspended(QuoteActions, { props: { sendMenu: null }, attachTo: document.body })
+    expect(menuItems()).toEqual([])
+    await wrapper.setProps({ sendMenu: sampleQuote() })
+    await flushPromises()
+    expect(menuItems()).toEqual(['Baixar PDF'])
+    wrapper.unmount()
+  })
+
+  it('offers Enviar PDF first where the browser can share files', async () => {
+    vi.stubGlobal('navigator', { ...navigator, share: vi.fn(), canShare: () => true })
+    const wrapper = await mountSuspended(QuoteActions, { props: { sendMenu: null }, attachTo: document.body })
+    await flushPromises()
+    await wrapper.setProps({ sendMenu: sampleQuote() })
+    await flushPromises()
+    expect(menuItems()).toEqual(['Enviar PDF', 'Baixar PDF'])
+    wrapper.unmount()
   })
 })

@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import type { VueWrapper } from '@vue/test-utils'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import SavedQuotes from '~/components/quotes/SavedQuotes.vue'
 import type { Quote } from '#shared/quotes/types'
 
@@ -90,5 +90,29 @@ describe('SavedQuotes', () => {
     const wrapper = await mountSuspended(SavedQuotes, { props: { quotes: [quote(1, '<b>Ana</b>', '1130000001', 100)] } })
     expect(wrapper.find('tbody b').exists()).toBe(false)
     expect(wrapper.get('tbody td:nth-child(2)').text()).toBe('<b>Ana</b>')
+  })
+
+  it('offers the PDF beside the other actions on wider screens', async () => {
+    const download = vi.spyOn(useNuxtApp().$storeProfileRepository, 'load').mockResolvedValue({ status: 'loadFailed', view: null })
+    const wrapper = await mountSuspended(SavedQuotes, { props: { quotes } })
+    await wrapper.get('button[aria-label="Baixar PDF do orçamento 2"]').trigger('click')
+    await flushPromises()
+    // The PDF needs the store data: its failure is explained above the list.
+    expect(wrapper.text()).toContain('Não foi possível carregar os dados da loja para o PDF.')
+    download.mockRestore()
+  })
+
+  it('puts every action in the "…" menu on narrow screens', async () => {
+    const wrapper = await mountSuspended(SavedQuotes, { props: { quotes, canEdit: (q: Quote) => q.number !== 1 } as never }, )
+    const items = async (number: number) => {
+      await wrapper.get(`button[aria-label="Ações do orçamento ${number}"]`).trigger('click')
+      await flushPromises()
+      const found = [...document.body.querySelectorAll('[role="menuitem"]')].map(item => item.textContent?.trim())
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+      await flushPromises()
+      return found
+    }
+    expect(await items(2)).toEqual(['Editar orçamento', 'Baixar PDF', 'Ver alterações'])
+    wrapper.unmount()
   })
 })

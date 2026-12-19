@@ -96,8 +96,9 @@ function itemTitle(item: DraftItem) {
         class="flex flex-col gap-3 py-3"
         :aria-label="item.name"
       >
-        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div class="min-w-0">
+        <!-- The stepper stays beside the item name on every width (the text wraps instead). -->
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0 flex-1">
             <p class="font-medium break-words text-default">
               {{ itemTitle(item) }}
             </p>
@@ -105,12 +106,15 @@ function itemTitle(item: DraftItem) {
               {{ priceWithUnit(item) }}
             </p>
           </div>
-          <UFormField :error="itemErrors(index).quantity">
+          <UFormField
+            :error="itemErrors(index).quantity"
+            class="flex-none"
+          >
             <QuotesQuantityStepper
               :model-value="item.quantityText"
               :name="`item-quantity-${index}`"
               :label="`quantidade de ${item.name}`"
-              size="md"
+              size="sm"
               @update:model-value="updateItem(index, 'quantityText', $event)"
             />
           </UFormField>

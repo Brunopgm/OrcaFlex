@@ -2,7 +2,6 @@ import type { Ref } from 'vue'
 import type { Draft, Quote, QuoteInput } from '#shared/quotes/types'
 import { quoteFromDraft } from '#shared/quotes/validation'
 import type { CustomerErrors, QuoteErrors } from '#shared/quotes/validation'
-import { whatsappLink } from '#shared/quotes/whatsapp'
 import { failureMessage } from '~/data/failure-messages'
 import type { QuoteResult } from '~/data/quote-repository'
 
@@ -13,15 +12,14 @@ export interface QuoteSavingDeps {
   clear: () => Promise<boolean>
   /** Shows a short success message. */
   notify: (message: string) => void
-  /** Opens a URL in a new tab; null when the browser blocked it. */
-  openWindow: (url: string) => Window | null
 }
 
 /**
  * The "Salvar orçamento" / "Salvar e enviar" flow: checks the draft, saves it, clears the
- * simulation and optionally opens WhatsApp. Messages follow the draft live once shown.
+ * simulation. "Salvar e enviar" then offers the PDF in a menu (Enviar PDF / Baixar PDF): the person
+ * picks the app in the share sheet, nothing opens by itself. Messages follow the draft live once shown.
  */
-export function useQuoteSaving({ draft, saveQuote, clear, notify, openWindow }: QuoteSavingDeps) {
+export function useQuoteSaving({ draft, saveQuote, clear, notify }: QuoteSavingDeps) {
   const saving = ref(false)
   /** True after a save attempt: also shows "required" messages. */
   const showErrors = ref(false)
@@ -31,10 +29,10 @@ export function useQuoteSaving({ draft, saveQuote, clear, notify, openWindow }: 
   const returnedErrors = ref<QuoteErrors>({})
   /** Shown when a saved quote's simulation could not be removed from the browser. */
   const notCleared = ref('')
-  /** WhatsApp link to offer when the browser blocked the new tab. */
-  const blockedLink = ref<string>()
-  /** The quote saved last, offered as PDF until the next save or Limpar (step 10). */
+  /** The quote saved last with "Salvar orçamento", offered as PDF until the next save or Limpar (step 10). */
   const lastSaved = ref<Quote | null>(null)
+  /** The quote saved with "Salvar e enviar": its send menu is open until closed. */
+  const sendMenu = ref<Quote | null>(null)
 
   const validation = computed(() => quoteFromDraft(draft.value))
   const draftErrors = computed(() => showErrors.value && !validation.value.ok ? validation.value.errors : undefined)
@@ -48,6 +46,7 @@ export function useQuoteSaving({ draft, saveQuote, clear, notify, openWindow }: 
 
   function reset() {
     lastSaved.value = null
+    sendMenu.value = null
     showErrors.value = false
     failure.value = ''
     returnedErrors.value = {}
@@ -59,7 +58,6 @@ export function useQuoteSaving({ draft, saveQuote, clear, notify, openWindow }: 
     if (saving.value) return false
     failure.value = ''
     returnedErrors.value = {}
-    blockedLink.value = undefined
 
     const result = validation.value
     if (!result.ok) {
@@ -77,13 +75,9 @@ export function useQuoteSaving({ draft, saveQuote, clear, notify, openWindow }: 
       }
       const quote = saved.value
       notify(`Orçamento ${quote.number} salvo.`)
-      // Open first, while the click's user activation is still fresh.
-      if (send) {
-        const link = whatsappLink(quote)
-        if (!openWindow(link)) blockedLink.value = link
-      }
       reset()
-      lastSaved.value = quote
+      if (send) sendMenu.value = quote
+      else lastSaved.value = quote
       // Otherwise a reload would bring the saved quote back, and it could be saved twice.
       if (!await clear()) {
         notCleared.value = `O orçamento ${quote.number} foi salvo, mas a simulação não pôde ser apagada deste navegador. Se ela voltar ao recarregar a página, use Limpar em vez de salvar de novo.`
@@ -95,9 +89,9 @@ export function useQuoteSaving({ draft, saveQuote, clear, notify, openWindow }: 
     }
   }
 
-  function dismissBlockedLink() {
-    blockedLink.value = undefined
+  function closeSendMenu() {
+    sendMenu.value = null
   }
 
-  return { saving, showErrors, failure, notCleared, customerErrors, quoteError, blockedLink, lastSaved, save, reset, dismissBlockedLink }
+  return { saving, showErrors, failure, notCleared, customerErrors, quoteError, lastSaved, sendMenu, save, reset, closeSendMenu }
 }

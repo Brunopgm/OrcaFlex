@@ -2,6 +2,7 @@
 import { creatorLabel } from '#shared/access/permissions'
 import { formatBRL } from '#shared/money'
 import { filterQuotes, sortNewestFirst } from '#shared/quotes/saved'
+import type { DropdownMenuItem } from '@nuxt/ui'
 import type { Quote } from '#shared/quotes/types'
 
 const props = withDefaults(defineProps<{
@@ -13,6 +14,27 @@ const emit = defineEmits<{ edit: [quote: Quote], view: [quote: Quote], history: 
 
 const filter = ref('')
 const shown = computed(() => sortNewestFirst(filterQuotes(props.quotes, filter.value)))
+
+// PDF of a saved quote (step 10): share sheet where the device can share files, else download.
+const { busy, message, ready, share, download } = useQuotePdf()
+const sharing = ref(false)
+onMounted(() => {
+  sharing.value = canShareFiles()
+})
+const shareLabel = computed(() => ready.value ? 'Compartilhar PDF' : 'Enviar PDF')
+
+/** Every action of a row, for the "…" menu on narrow screens. */
+function menuItems(quote: Quote): DropdownMenuItem[] {
+  const open: DropdownMenuItem = props.canEdit(quote)
+    ? { label: 'Editar orçamento', icon: 'i-lucide-pencil', onSelect: () => emit('edit', quote) }
+    : { label: 'Ver orçamento', icon: 'i-lucide-eye', onSelect: () => emit('view', quote) }
+  return [
+    open,
+    ...(sharing.value ? [{ label: shareLabel.value, icon: 'i-lucide-share-2', onSelect: () => share(quote) }] : []),
+    { label: 'Baixar PDF', icon: 'i-lucide-file-down', onSelect: () => download(quote) },
+    { label: 'Ver alterações', icon: 'i-lucide-history', onSelect: () => emit('history', quote) }
+  ]
+}
 </script>
 
 <template>
@@ -24,6 +46,13 @@ const shown = computed(() => sortNewestFirst(filterQuotes(props.quotes, filter.v
       Nenhum orçamento salvo ainda. Os orçamentos salvos na Simulação aparecem aqui.
     </p>
     <template v-else>
+      <p
+        v-if="message"
+        role="status"
+        class="text-sm text-muted"
+      >
+        {{ message }}
+      </p>
       <UFormField
         label="Filtrar por nome ou telefone"
         class="sm:max-w-sm"
@@ -104,7 +133,26 @@ const shown = computed(() => sortNewestFirst(filterQuotes(props.quotes, filter.v
                 {{ formatBRL(quote.totalCents) }}
               </td>
               <td class="px-4 py-2">
-                <div class="flex justify-end gap-1">
+                <!-- Narrow screens: one "…" with every action. -->
+                <div class="flex justify-end md:hidden">
+                  <UDropdownMenu
+                    :items="menuItems(quote)"
+                    :content="{ align: 'end' }"
+                    :ui="{ content: 'min-w-56', item: 'min-h-11 text-base' }"
+                  >
+                    <UButton
+                      icon="i-lucide-ellipsis"
+                      color="neutral"
+                      variant="outline"
+                      size="xl"
+                      square
+                      :loading="busy"
+                      :aria-label="`Ações do orçamento ${quote.number}`"
+                    />
+                  </UDropdownMenu>
+                </div>
+                <!-- Wider screens: the actions side by side. -->
+                <div class="hidden justify-end gap-1 md:flex">
                   <UButton
                     v-if="canEdit(quote)"
                     icon="i-lucide-pencil"
@@ -133,6 +181,29 @@ const shown = computed(() => sortNewestFirst(filterQuotes(props.quotes, filter.v
                     square
                     :aria-label="`Ver alterações do orçamento ${quote.number}`"
                     @click="emit('history', quote)"
+                  />
+                  <UButton
+                    v-if="sharing"
+                    icon="i-lucide-share-2"
+                    color="neutral"
+                    variant="ghost"
+                    size="xl"
+                    square
+                    :disabled="busy"
+                    :aria-label="`${shareLabel} do orçamento ${quote.number}`"
+                    :title="shareLabel"
+                    @click="share(quote)"
+                  />
+                  <UButton
+                    icon="i-lucide-file-down"
+                    color="neutral"
+                    variant="ghost"
+                    size="xl"
+                    square
+                    :disabled="busy"
+                    :aria-label="`Baixar PDF do orçamento ${quote.number}`"
+                    title="Baixar PDF"
+                    @click="download(quote)"
                   />
                 </div>
               </td>

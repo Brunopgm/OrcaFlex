@@ -5,7 +5,6 @@ import { ref } from 'vue'
 import { emptyDraft } from '#shared/quotes/parse'
 import type { Draft, Quote, QuoteInput } from '#shared/quotes/types'
 import { CUSTOMER_MESSAGES, QUOTE_MESSAGES, quoteFromDraft } from '#shared/quotes/validation'
-import { whatsappLink } from '#shared/quotes/whatsapp'
 import { useQuoteSaving } from '~/composables/useQuoteSaving'
 import type { QuoteResult } from '~/data/quote-repository'
 import { draftLine } from './fixtures'
@@ -34,10 +33,9 @@ function setup(draft: Draft, saveQuote?: ReturnType<typeof vi.fn<Save>>) {
   const save = saveQuote ?? vi.fn<Save>(async input => ({ ok: true, value: savedQuote(input) }))
   const clear = vi.fn<() => Promise<boolean>>().mockResolvedValue(true)
   const notify = vi.fn<(message: string) => void>()
-  const openWindow = vi.fn<(url: string) => Window | null>().mockReturnValue({} as Window)
   const draftRef = ref(draft)
-  const saving = useQuoteSaving({ draft: draftRef, saveQuote: save, clear, notify, openWindow })
-  return { saving, draftRef, save, clear, notify, openWindow }
+  const saving = useQuoteSaving({ draft: draftRef, saveQuote: save, clear, notify })
+  return { saving, draftRef, save, clear, notify }
 }
 
 describe('useQuoteSaving', () => {
@@ -64,7 +62,7 @@ describe('useQuoteSaving', () => {
   })
 
   it('saves a valid draft, announces its number and clears the simulation', async () => {
-    const { saving, save, clear, notify, openWindow } = setup(validDraft())
+    const { saving, save, clear, notify } = setup(validDraft())
     saving.showErrors.value = true
 
     expect(await saving.save()).toBe(true)
@@ -72,7 +70,6 @@ describe('useQuoteSaving', () => {
     expect(notify).toHaveBeenCalledWith('Orçamento 1 salvo.')
     expect(clear).toHaveBeenCalledTimes(1)
     expect(saving.showErrors.value).toBe(false)
-    expect(openWindow).not.toHaveBeenCalled()
   })
 
   it('warns not to save again when the saved simulation could not be removed from the browser', async () => {
@@ -118,28 +115,30 @@ describe('useQuoteSaving', () => {
     expect(saving.quoteError.value).toBe(QUOTE_MESSAGES.totalOverLimit)
   })
 
-  it('sends by WhatsApp after saving', async () => {
-    const { saving, openWindow } = setup(validDraft())
+  it('offers the send menu after "Salvar e enviar", without opening anything', async () => {
+    const { saving } = setup(validDraft())
+    const open = vi.spyOn(window, 'open')
     expect(await saving.save({ send: true })).toBe(true)
-    const quote = savedQuote(validInput())
-    expect(openWindow).toHaveBeenCalledWith(whatsappLink(quote))
-    expect(saving.blockedLink.value).toBeUndefined()
+    expect(saving.sendMenu.value).toEqual(savedQuote(validInput()))
+    expect(saving.lastSaved.value).toBeNull()
+    expect(open).not.toHaveBeenCalled()
+    saving.closeSendMenu()
+    expect(saving.sendMenu.value).toBeNull()
+    open.mockRestore()
   })
 
-  it('offers a link when the popup is blocked, until dismissed', async () => {
-    const { saving, openWindow } = setup(validDraft())
-    openWindow.mockReturnValue(null)
-    await saving.save({ send: true })
-    expect(saving.blockedLink.value).toMatch(/^https:\/\/wa\.me\/5511900000001\?text=/)
-    saving.dismissBlockedLink()
-    expect(saving.blockedLink.value).toBeUndefined()
+  it('offers the PDF block, not the menu, after "Salvar orçamento"', async () => {
+    const { saving } = setup(validDraft())
+    await saving.save()
+    expect(saving.lastSaved.value).toEqual(savedQuote(validInput()))
+    expect(saving.sendMenu.value).toBeNull()
   })
 
-  it('does not open WhatsApp when saving fails', async () => {
+  it('offers nothing when saving fails', async () => {
     const save = vi.fn<Save>().mockResolvedValue({ ok: false, reason: 'saveFailed' })
-    const { saving, openWindow } = setup(validDraft(), save)
+    const { saving } = setup(validDraft(), save)
     await saving.save({ send: true })
-    expect(openWindow).not.toHaveBeenCalled()
+    expect(saving.sendMenu.value).toBeNull()
   })
 
   it('reset hides the messages', async () => {
