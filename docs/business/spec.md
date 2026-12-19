@@ -144,7 +144,7 @@ Rules:
 
 - **Dados da loja** (`/loja`, store admins only): name on the quote (required), CNPJ or CPF, phone/WhatsApp, e-mail, address, site or social profile, logo (PNG/JPG, Firebase Storage), validity in days (1–365, default 7), default notes (≤ 1 000 characters) and the PDF colour (5 fixed options). A live preview of the PDF sits beside the form (below it on phones). Generic for any kind of store: nothing trade-specific.
 - A new quote stores **Válido até** (save date + the store's days) and the store's notes at its first save; later changes to the store defaults do not change it. Quotes saved before step 10 use the current defaults on their PDF.
-- **Enviar PDF / Baixar PDF**: in the saved quote dialog and after saving a quote. Phones and tablets share the file (WhatsApp, e-mail, any app); computers download it. The PDF is made on the device; its file name is `Orcamento-<n>.pdf`, without customer data. "Salvar e enviar" opens the same choice in a menu (2026-12-18).
+- **Enviar PDF / Baixar PDF**: in the Ações column of the saved quotes list (beside edit and history on tablets and computers; inside a "…" menu with every action on phones) and after saving a quote; no longer inside the quote dialog (2026-12-18). Phones and tablets share the file (WhatsApp, e-mail, any app); computers download it. The PDF is made on the device; its file name is `Orcamento-<n>.pdf`, without customer data. "Salvar e enviar" opens the same choice in a menu (2026-12-18).
 
 ### Responsiveness
 

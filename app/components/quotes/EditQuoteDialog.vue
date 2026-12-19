@@ -45,15 +45,6 @@ function onSaved(saved: Quote) {
     :close="{ size: 'xl' }"
   >
     <template #body>
-      <div
-        v-if="quote"
-        class="mb-4 flex flex-col gap-2 border-b border-default pb-4"
-      >
-        <p class="text-sm text-muted">
-          O PDF mostra o orçamento como está salvo.
-        </p>
-        <QuotesQuotePdfActions :quote="quote" />
-      </div>
       <QuotesQuoteView
         v-if="quote && props.readonly"
         :quote="quote"
