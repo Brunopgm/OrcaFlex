@@ -7,8 +7,11 @@ const props = defineProps<{
   name: string
   /** What is counted, for the buttons' accessible names ("quantidade de Vidro"). */
   label: string
-  size?: 'md' | 'xl'
+  /** `sm`: compact (36 px) for item rows, kept beside the item name; `xl`: the product quantity. */
+  size?: 'sm' | 'xl'
 }>()
+
+const compact = computed(() => props.size === 'sm')
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
@@ -22,13 +25,17 @@ function step(delta: number) {
 </script>
 
 <template>
-  <div class="flex items-center gap-2">
+  <div
+    class="flex flex-none items-center"
+    :class="compact ? 'gap-1.5' : 'gap-2'"
+  >
     <UButton
       icon="i-lucide-minus"
       color="neutral"
       variant="outline"
-      :size="size ?? 'xl'"
+      :size="compact ? 'md' : 'xl'"
       square
+      :class="compact ? 'size-9 justify-center' : undefined"
       :aria-label="`Diminuir ${label}`"
       :disabled="!quantity.ok || quantity.value <= 1"
       @click="step(-1)"
@@ -36,21 +43,22 @@ function step(delta: number) {
     <UInput
       :model-value="modelValue"
       :name="name"
-      :size="size ?? 'xl'"
+      :size="compact ? 'md' : 'xl'"
       inputmode="numeric"
       maxlength="3"
       autocomplete="off"
       :aria-label="label"
-      :class="size === 'md' ? 'w-14' : 'w-20'"
-      :ui="{ base: 'text-center' }"
+      :class="compact ? 'w-12' : 'w-20'"
+      :ui="{ base: compact ? 'h-9 px-1 text-center' : 'text-center' }"
       @update:model-value="emit('update:modelValue', String($event))"
     />
     <UButton
       icon="i-lucide-plus"
       color="neutral"
       variant="outline"
-      :size="size ?? 'xl'"
+      :size="compact ? 'md' : 'xl'"
       square
+      :class="compact ? 'size-9 justify-center' : undefined"
       :aria-label="`Aumentar ${label}`"
       :disabled="quantity.ok && quantity.value >= MAX_QUANTITY"
       @click="step(1)"

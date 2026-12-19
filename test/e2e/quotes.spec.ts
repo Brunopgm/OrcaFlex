@@ -263,41 +263,22 @@ test('an incomplete quote shows what is missing and saves nothing', async ({ pag
   expect(await storedQuotes()).toEqual([])
 })
 
-test('Salvar e enviar opens WhatsApp with the quote', async ({ page, context }) => {
-  let requested = ''
-  await context.route('https://wa.me/**', (route) => {
-    requested = route.request().url()
-    return route.abort()
-  })
+test('Salvar e enviar saves and offers the PDF in a menu, opening nothing by itself', async ({ page }) => {
+  let popups = 0
+  page.on('popup', () => { popups += 1 })
   await seedValidQuote(page)
   await page.goto('/orcamentos')
 
-  const popup = page.waitForEvent('popup')
   await page.getByRole('button', { name: 'Salvar e enviar' }).click()
-  await popup
-  await expect.poll(() => requested).toMatch(/^https:\/\/wa\.me\/5511900000001\?text=/)
-  expect(decodeURIComponent(requested)).toContain('Olá, Maria Souza! Segue o seu orçamento nº 1')
   await expect(page.getByText('Orçamento 1 salvo.', { exact: true })).toBeVisible()
   await expectCleared(page)
-  await expect(page.getByRole('link', { name: 'Abrir WhatsApp' })).toBeHidden()
-})
+  const menu = page.getByRole('menu')
+  await expect(menu.getByRole('menuitem', { name: 'Baixar PDF' })).toBeVisible()
 
-test('a blocked popup offers a link to WhatsApp', async ({ page }) => {
-  await page.addInitScript(() => {
-    window.open = () => null
-  })
-  await seedValidQuote(page)
-  await page.goto('/orcamentos')
-
-  await page.getByRole('button', { name: 'Salvar e enviar' }).click()
-  await expect(page.getByText('Orçamento 1 salvo.', { exact: true })).toBeVisible()
-  const link = page.getByRole('link', { name: 'Abrir WhatsApp' })
-  await expect(link).toHaveAttribute('href', /^https:\/\/wa\.me\/5511900000001\?text=/)
-  await expect(link).toHaveAttribute('target', '_blank')
-  await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-
-  await page.getByRole('status').filter({ hasText: 'bloqueou' }).getByRole('button').click()
-  await expect(link).toBeHidden()
+  const download = page.waitForEvent('download')
+  await menu.getByRole('menuitem', { name: 'Baixar PDF' }).click()
+  expect((await download).suggestedFilename()).toBe('Orcamento-1.pdf')
+  expect(popups).toBe(0)
 })
 
 test('Limpar asks before clearing the simulation', async ({ page }) => {

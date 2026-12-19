@@ -218,6 +218,6 @@ test('blocked WhatsApp popup fallback', async ({ page }) => {
   }
   await expect(page.getByRole('article')).toHaveCount(1)
   await page.getByRole('button', { name: 'Salvar e enviar' }).click()
-  await expect(page.getByRole('link', { name: 'Abrir WhatsApp' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Baixar PDF' })).toBeVisible()
   await expectResponsive(page)
 })

@@ -23,7 +23,7 @@ Done means:
 |---|---|---|
 | 1 | Where the PDF is made | **In the browser** (`pdfmake`, loaded only when a PDF is asked for). No server route, no public link: customer data never leaves the device. Server-side PDFs with links are out of scope (they would need expiring tokens). |
 | 2 | Sending | Phone/tablet: Web Share API with the file (`navigator.share({ files })`); the person picks WhatsApp, e-mail or any app. Where sharing files is not supported (most computers): the PDF is **downloaded** and WhatsApp opens with the text, as today. |
-| 3 | Buttons | Saved quotes: **"Enviar PDF"** and **"Baixar PDF"**. After "Salvar e enviar": the same choice plus the current "Enviar texto pelo WhatsApp". |
+| 3 | Buttons | Saved quotes: **"Enviar PDF"** and **"Baixar PDF"**. After "Salvar e enviar": the same choice in a menu under the button; WhatsApp is no longer opened automatically (changed 2026-12-18). |
 | 4 | Store data fields | Shown name (default: the store name), **CNPJ ou CPF**, phone/WhatsApp, e-mail, address (one free-text field), website or social profile (one field), logo. All optional except the shown name. No trade-specific fields. |
 | 5 | Logo | PNG or JPEG only (**no SVG**: it can carry scripts). Resized in the browser to at most 400 × 400 px and re-encoded; at most 150 KB after resizing. **Kept in Firebase Storage** (`stores/{storeId}/logo`), uploaded and read only through the API; until the bucket is configured (`NUXT_FIREBASE_STORAGE_BUCKET`) uploads answer `503 logoUnavailable` and the screen says so. |
 | 6 | Validity | A store default in days (1–365, default **7**). On each save the quote stores its **"Válido até"** date (save date + default days), so an old quote's PDF does not change when the default changes. |

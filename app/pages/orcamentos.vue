@@ -44,22 +44,13 @@ function addLine(product: LineProduct) {
   draft.value.lines.push(newDraftLine(product, crypto.randomUUID()))
 }
 
-/** Opens WhatsApp in a new tab without giving it access to this page. */
-function openWindow(url: string) {
-  // The 'noopener' feature would make window.open always return null, hiding a blocked popup.
-  const opened = window.open(url, '_blank')
-  if (opened) opened.opener = null
-  return opened
-}
-
 const quoteSaving = useQuoteSaving({
   draft,
   saveQuote,
   clear,
-  notify: title => toast.add({ title, color: 'success', icon: 'i-lucide-check' }),
-  openWindow
+  notify: title => toast.add({ title, color: 'success', icon: 'i-lucide-check' })
 })
-const { saving, showErrors, failure, notCleared, customerErrors, quoteError, blockedLink, lastSaved } = quoteSaving
+const { saving, showErrors, failure, notCleared, customerErrors, quoteError, lastSaved, sendMenu } = quoteSaving
 const simulation = useTemplateRef<HTMLElement>('simulation')
 
 async function save(send: boolean) {
@@ -193,25 +184,6 @@ function onQuoteUnchanged(quote: Quote) {
               :description="notCleared"
             />
             <UAlert
-              v-if="blockedLink"
-              role="status"
-              color="info"
-              variant="subtle"
-              icon="i-lucide-message-circle"
-              title="O navegador bloqueou a nova aba do WhatsApp."
-              :close="{ size: 'xl' }"
-              @update:open="quoteSaving.dismissBlockedLink()"
-            >
-              <template #description>
-                <a
-                  :href="blockedLink"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="inline-flex min-h-11 items-center font-medium text-primary underline"
-                >Abrir WhatsApp</a>
-              </template>
-            </UAlert>
-            <UAlert
               v-if="lastSaved"
               role="status"
               color="success"
@@ -230,6 +202,7 @@ function onQuoteUnchanged(quote: Quote) {
             </UAlert>
             <QuotesQuoteActions
               :saving="saving"
+              :send-menu="sendMenu"
               @save="save(false)"
               @send="save(true)"
               @clear="askClear"

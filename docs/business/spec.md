@@ -112,7 +112,7 @@ Rules:
 - "Adicionar produto" dialog: **Modelo fechado** (list of models, each with Adicionar) or **Personalizado** (product name, "Adicionar item" with a searchable item list, unit price preview, "Adicionar ao orçamento").
 - Resumo: one row per line, total, and buttons:
   - **Salvar orçamento** — saves.
-  - **Salvar e enviar** — saves, then opens WhatsApp via a `wa.me` link to the customer's phone (country code +55 added) with a text summary of the quote. The user presses send in WhatsApp.
+  - **Salvar e enviar** — saves, then opens a menu under the button with **Enviar PDF** (phones and tablets: the system share sheet, where the user picks WhatsApp, e-mail or any app) and **Baixar PDF**. Nothing opens by itself (no WhatsApp tab). Computers show only Baixar PDF.
   - **Limpar** — clears the simulation.
 - Invalid input (empty, negative, text) shows a clear message.
 
@@ -144,7 +144,7 @@ Rules:
 
 - **Dados da loja** (`/loja`, store admins only): name on the quote (required), CNPJ or CPF, phone/WhatsApp, e-mail, address, site or social profile, logo (PNG/JPG, Firebase Storage), validity in days (1–365, default 7), default notes (≤ 1 000 characters) and the PDF colour (5 fixed options). A live preview of the PDF sits beside the form (below it on phones). Generic for any kind of store: nothing trade-specific.
 - A new quote stores **Válido até** (save date + the store's days) and the store's notes at its first save; later changes to the store defaults do not change it. Quotes saved before step 10 use the current defaults on their PDF.
-- **Enviar PDF / Baixar PDF**: in the saved quote dialog and after saving a quote. Phones and tablets share the file (WhatsApp, e-mail, any app); computers download it. The PDF is made on the device; its file name is `Orcamento-<n>.pdf`, without customer data. "Salvar e enviar" still opens WhatsApp with the text summary.
+- **Enviar PDF / Baixar PDF**: in the saved quote dialog and after saving a quote. Phones and tablets share the file (WhatsApp, e-mail, any app); computers download it. The PDF is made on the device; its file name is `Orcamento-<n>.pdf`, without customer data. "Salvar e enviar" opens the same choice in a menu (2026-12-18).
 
 ### Responsiveness
 
@@ -199,7 +199,7 @@ Screens (4, 5) arrived before login (6). Since step 7 only approved stores and t
 
 - **Unit (Vitest):** pricing (fixed model, fixed price, custom product, per-m² and per-unit items), half-up rounding per line, invalid input (empty, zero, negative, text, very large), name/phone filter, catalog rules (blocked delete, unit change only when unused), price snapshot (saved quotes and lines in a quote being built keep their prices after the catalog entry is edited or deleted, including when quantity or measurements change), `localStorage` repository (first-use seed, separate keys, schema version and conversion of older versions, unreadable data kept as a single backup, backup that cannot be written, failed save, each save changes only its record, quote number from latest data).
 - **Component (Vitest, Nuxt environment):** customer fields, line subtotals and total, add-product dialog, saved-quotes table, edit dialog, catalog dialogs (including the blocked-delete message), and the "unreadable data" warning and "save failed" error shown to the user.
-- **End-to-end (Playwright) on phone, tablet and desktop:** fill in the customer, adjust quantity and measurements, add a fixed model, create two custom products, save, filter by name and by phone, edit via the pencil, create and edit a catalog item and see it in the add-product dialog, reload the page and still see the saved quote and the catalog change, edit a catalog price and see that a saved quote and a line already in the quote being built keep their prices, save in one tab and see the saved lists refresh in a second tab without losing the quote being built there, and "Salvar e enviar" opening the WhatsApp link.
+- **End-to-end (Playwright) on phone, tablet and desktop:** fill in the customer, adjust quantity and measurements, add a fixed model, create two custom products, save, filter by name and by phone, edit via the pencil, create and edit a catalog item and see it in the add-product dialog, reload the page and still see the saved quote and the catalog change, edit a catalog price and see that a saved quote and a line already in the quote being built keep their prices, save in one tab and see the saved lists refresh in a second tab without losing the quote being built there, and "Salvar e enviar" offering the PDF menu.
 - **Responsiveness checks in E2E:** on every screen and dialog, no horizontal page scroll and touch targets ≥ 44 px.
 - Each E2E test starts with empty `localStorage` (a fresh Playwright browser context).
 - Each implementation step starts with a failing test (TDD).
